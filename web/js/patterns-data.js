@@ -363,7 +363,7 @@ def bfs(graph, start):
   example: ['A–B, A–C, B–D, C–D, start A', 'queue [A] → visit A, add B,C → visit B, add D → visit C (D already seen) → visit D', 'order A B C D'],
   time: 'O(V + E)', space: 'O(V)', pitfalls: ['Mark nodes visited when <b>adding</b> to the queue, or you enqueue duplicates.', 'Disconnected graph? Loop over every node as a start.'] },
 
-{ id: 'topological-sort', reel: 15, cat: 'graphs', icon: '⇉', name: 'Topological Sort', lesson: null,
+{ id: 'topological-sort', reel: 15, cat: 'graphs', icon: '⇉', name: 'Topological Sort', lesson: 'toposort',
   tagline: 'Order tasks so every prerequisite comes first.',
   signals: ['<b>Prerequisites / dependencies</b>: courses, build steps', '“Can all tasks be finished?” (= no cycle)', 'Alien dictionary, task scheduling'],
   idea: 'Count each node’s <b>in-degree</b> (how many prerequisites it still waits for). Queue everything with in-degree 0, take one, “complete” it (decrease its neighbours’ in-degree), queue newly-free nodes. If you could not process all nodes there is a <b>cycle</b> — impossible.',
@@ -395,7 +395,7 @@ def topo_sort(n, edges):                     # edge (a, b): a must come before b
   example: ['Courses: 0 before 1, 0 before 2, 1 before 3, 2 before 3', 'in-degree: 0→0, 1→1, 2→1, 3→2', 'process 0 → frees 1,2 → process them → frees 3 → order 0,1,2,3'],
   time: 'O(V + E)', space: 'O(V + E)', pitfalls: ['Only works on <b>directed</b> graphs; a cycle means no valid order.', 'Check <code>order.length === n</code> to detect cycles.'] },
 
-{ id: 'union-find', reel: 16, cat: 'graphs', icon: '⊕', name: 'Union Find (DSU)', lesson: null,
+{ id: 'union-find', reel: 16, cat: 'graphs', icon: '⊕', name: 'Union Find (DSU)', lesson: 'unionfind',
   tagline: 'Track which items belong to the same group — merge groups fast.',
   signals: ['“Are x and y connected?” while edges keep arriving', 'Number of connected components', 'Redundant connection / is this graph a tree?', 'Kruskal’s minimum spanning tree'],
   idea: 'Every group has a <b>representative</b> (root). <code>find(x)</code> follows parents up to the root (and flattens the path — <i>path compression</i>). <code>union(a, b)</code> links two roots. Both run in nearly O(1).',
@@ -429,7 +429,7 @@ def topo_sort(n, edges):                     # edge (a, b): a must come before b
   example: ['5 nodes, edges (0,1), (1,2), (3,4)', 'unions → groups {0,1,2} and {3,4} → count = 2', 'Adding (0,2): find(0) = find(2) → already connected → that edge makes a cycle'],
   time: '≈ O(α(n)) per op', space: 'O(n)', pitfalls: ['Union the <b>roots</b>, not the raw nodes.', 'For a “tree?” check: exactly n−1 edges and no union returns false.'] },
 
-{ id: 'backtracking', reel: 17, cat: 'strategy', icon: '⎌', name: 'Backtracking', lesson: null,
+{ id: 'backtracking', reel: 17, cat: 'strategy', icon: '⎌', name: 'Backtracking', lesson: 'backtracking',
   tagline: 'Try a choice, explore, undo it — like exploring a maze.',
   signals: ['Generate <b>all</b> subsets / permutations / combinations', 'N-Queens, Sudoku, word search', '“Find all valid ways to …”'],
   idea: 'Build the answer one decision at a time: <b>choose</b> an option, <b>explore</b> deeper (recursion), then <b>un-choose</b> (pop it) to try the next option. Prune early when a partial answer can’t possibly work.',
@@ -458,7 +458,7 @@ def topo_sort(n, edges):                     # edge (a, b): a must come before b
   example: ['nums = [1, 2]', 'go(0): record [] → choose 1 → go(1): record [1] → choose 2 → record [1,2] → undo… → choose 2 → record [2]', 'result [], [1], [1,2], [2]'],
   time: 'O(2ⁿ) or O(n!)', space: 'O(n)', pitfalls: ['Copy the path when recording (<code>[...path]</code>), or later edits corrupt it.', 'Skip duplicates by sorting and checking <code>nums[i] == nums[i-1]</code>.'] },
 
-{ id: 'greedy', reel: 18, cat: 'strategy', icon: '🍯', name: 'Greedy', lesson: null,
+{ id: 'greedy', reel: 18, cat: 'strategy', icon: '🍯', name: 'Greedy', lesson: 'greedy',
   tagline: 'Take the best-looking choice now — and be able to prove it is safe.',
   signals: ['“Minimum number of …” / “maximum number of …” with a clear ordering', 'Interval scheduling, jump game, gas station', 'Sorting makes the right choice obvious'],
   idea: 'At each step pick the locally best option and never reconsider. It only works when a local choice can be <b>proven</b> not to hurt the global answer. If you can build a counter-example (coins 1,5,6 → amount 10) it is a DP problem, not greedy.',
@@ -498,7 +498,7 @@ def topo_sort(n, edges):                     # edge (a, b): a must come before b
   example: ['n = 4', 'dp1=1, dp2=2, dp3=3, dp4=5', 'You reach step 4 from step 3 or step 2 → ways = dp3 + dp2 = 5'],
   time: 'states × transitions', space: 'O(states) (often reducible)', pitfalls: ['Define the state precisely before the recurrence.', 'If a row only needs the previous row, keep two rows instead of the whole table.'] },
 
-{ id: 'bit-manipulation', reel: 20, cat: 'strategy', icon: '01', name: 'Bit Manipulation', lesson: null,
+{ id: 'bit-manipulation', reel: 20, cat: 'strategy', icon: '01', name: 'Bit Manipulation', lesson: 'bitmanip',
   tagline: 'Work directly with the binary digits for O(1) magic.',
   signals: ['“Single number”, missing number, power of two', 'Count set bits, reverse bits', 'Add without <code>+</code>, subsets via bitmasks'],
   idea: 'Cheat-sheet: <code>x ^ x = 0</code> and <code>x ^ 0 = x</code> (duplicates cancel out), <code>x &amp; (x-1)</code> clears the lowest 1-bit, <code>x &amp; 1</code> is the last bit, <code>x &gt;&gt; 1</code> halves, <code>1 &lt;&lt; k</code> is bit k.',
@@ -583,7 +583,7 @@ class MedianFinder:
   example: ['stream 5, 2, 8', 'after 5: lo={5} → median 5', 'after 2: lo={2}, hi={5} → median 3.5', 'after 8: lo={2,5}, hi={8} → median 5'],
   time: 'O(log n) add, O(1) median', space: 'O(n)', pitfalls: ['Python has only a min-heap: negate values for the max-heap.', 'Re-balance after <b>every</b> insert.'] },
 
-{ id: 'trie', extra: true, cat: 'graphs', icon: '🔤', name: 'Trie (Prefix Tree)', lesson: null,
+{ id: 'trie', extra: true, cat: 'graphs', icon: '🔤', name: 'Trie (Prefix Tree)', lesson: 'trie',
   tagline: 'A tree of letters — words that share a prefix share a path.',
   signals: ['<b>Prefix</b> search, autocomplete, spell-check', 'Dictionary with wildcard (<code>b.d</code>) search', 'Word Search II (many words on a board)'],
   idea: 'Each node is a letter; a path from the root spells a prefix; a flag marks “a word ends here”. Looking up a word costs O(length) — independent of how many words are stored.',
@@ -654,7 +654,7 @@ def dijkstra(graph, start):
   example: ['Open the Dijkstra lesson: node B first gets 9, then improves to 8 via C → E.'],
   time: 'O((V+E) log V)', space: 'O(V)', pitfalls: ['Never use with negative edges.', 'Skip stale heap entries (<code>d &gt; dist[u]</code>).'] },
 
-{ id: 'grid', extra: true, cat: 'graphs', icon: '▦', name: 'Matrix / Grid Traversal', lesson: null,
+{ id: 'grid', extra: true, cat: 'graphs', icon: '▦', name: 'Matrix / Grid Traversal', lesson: 'grid',
   tagline: 'A grid is just a graph where each cell touches 4 (or 8) neighbours.',
   signals: ['Number of <b>islands</b>, flood fill, rotten oranges', 'Spiral order, rotate image, set zeroes', 'Word search on a board, shortest path in a maze'],
   idea: 'Treat each cell <code>(r, c)</code> as a node. Use a <b>directions array</b> <code>[[1,0],[-1,0],[0,1],[0,-1]]</code>, check bounds, and run DFS/BFS with a visited set (or mark cells in place). Spiral/rotate problems are about careful index bookkeeping instead.',

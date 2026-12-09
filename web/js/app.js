@@ -25,8 +25,15 @@ import prefixsum from './topics/prefixsum.js';
 import monostack from './topics/monostack.js';
 import mergeintervals from './topics/mergeintervals.js';
 import cyclicsort from './topics/cyclicsort.js';
+import toposort from './topics/toposort.js';
+import unionfind from './topics/unionfind.js';
+import backtracking from './topics/backtracking.js';
+import greedy from './topics/greedy.js';
+import bitmanip from './topics/bitmanip.js';
+import trie from './topics/trie.js';
+import grid from './topics/grid.js';
 
-const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion, dijkstra, dp, twopointers, slidingwindow, fastslow, prefixsum, monostack, mergeintervals, cyclicsort];
+const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion, dijkstra, dp, twopointers, slidingwindow, fastslow, prefixsum, monostack, mergeintervals, cyclicsort, toposort, unionfind, backtracking, greedy, bitmanip, trie, grid];
 const GROUPS = ['Data Structures', 'Algorithms', 'Patterns'];
 const $ = (s, r = document) => r.querySelector(s);
 const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
