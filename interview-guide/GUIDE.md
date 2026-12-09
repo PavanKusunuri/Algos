@@ -2,6 +2,8 @@
 
 Eight easy and medium questions. Each one shows the brute-force idea, the better approach, **time and space complexity listed separately**, and why the pattern works. All code is in [`solutions.js`](./solutions.js) and is tested (`node interview-guide/solutions.js`).
 
+**More questions:** see [Part 2](./GUIDE-2.md) for 11 more most-asked problems (linked lists, trees, DP, 3Sum, anagrams and more).
+
 ## First, a 60-second complexity primer
 
 | Term | Meaning | Example |
