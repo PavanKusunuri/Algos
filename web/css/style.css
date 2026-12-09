@@ -118,7 +118,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:26px 0 40px;colo
 .tab.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .tab i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .codeh .ttl{margin-left:auto;font:.75rem var(--mono);color:var(--faint);padding-right:6px}
-pre.code{font-variant-ligatures:none;margin:0;padding:10px 0;background:var(--code-bg);font:13.5px/1.7 var(--mono);overflow:auto;max-height:520px;tab-size:2}
+pre.code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;margin:0;padding:10px 0;background:var(--code-bg);font:13.5px/1.7 var(--mono);overflow:auto;max-height:520px;tab-size:2}
 .ln{display:flex;padding:0 14px 0 0;border-left:3px solid transparent;white-space:pre;transition:background .2s,border-color .2s}
 .ln .no{width:38px;flex:none;text-align:right;padding-right:12px;color:var(--faint);user-select:none}
 .ln.hl{background:color-mix(in srgb,var(--accent) 20%,transparent);border-left-color:var(--accent)}
@@ -144,7 +144,7 @@ table.cx td:last-child{text-align:right;font-family:var(--mono);color:var(--good
 .lang h4 i{width:10px;height:10px;border-radius:50%}
 
 /* playground */
-.play textarea{font-variant-ligatures:none;width:100%;min-height:300px;resize:vertical;border:0;background:var(--code-bg);color:var(--ink);font:13.5px/1.65 var(--mono);padding:14px 16px;tab-size:2;outline:none;white-space:pre;overflow:auto;display:block}
+.play textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;width:100%;min-height:300px;resize:vertical;border:0;background:var(--code-bg);color:var(--ink);font:13.5px/1.65 var(--mono);padding:14px 16px;tab-size:2;outline:none;white-space:pre;overflow:auto;display:block}
 .out{margin:0;padding:12px 16px;background:#050810;color:#b9f5d0;font:13px/1.55 var(--mono);min-height:84px;max-height:280px;overflow:auto;white-space:pre-wrap;border-top:1px solid var(--line)}
 [data-theme=light] .out{background:#0f172a}
 .out .e{color:#ff9aa8}.out .m{color:#7c8db5}

@@ -2,7 +2,7 @@
 
 Interactive, animated lessons on data structures and algorithms, with the matching **JavaScript** and **Python** code highlighted line by line. Static site, no build step: the site lives in [`web/`](web) and is deployed to Vercel (`vercel.json` sets `outputDirectory: web`).
 
-Topics: Array, Linked List, Stack, Queue, Hash Table, BST, Min-Heap, Graph (BFS/DFS), Sorting (5 algorithms), Binary Search, Recursion & Memoization, Big-O explorer.
+Topics: Array, Linked List, Stack, Queue, Hash Table, BST, Min-Heap, Graph (BFS/DFS), Sorting (5 algorithms), Binary Search, Recursion & Memoization, Dijkstra, Dynamic Programming (coin change, LCS, knapsack), Big-O explorer.
 
 Run locally: `cd web && python3 -m http.server 8000` (or any static server).
 

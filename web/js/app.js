@@ -14,8 +14,10 @@ import graph from './topics/graph.js';
 import sorting from './topics/sorting.js';
 import binarysearch from './topics/binarysearch.js';
 import recursion from './topics/recursion.js';
+import dijkstra from './topics/dijkstra.js';
+import dp from './topics/dp.js';
 
-const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion];
+const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion, dijkstra, dp];
 const GROUPS = ['Data Structures', 'Algorithms'];
 const $ = (s, r = document) => r.querySelector(s);
 const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
