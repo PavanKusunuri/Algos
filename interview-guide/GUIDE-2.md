@@ -1,6 +1,6 @@
 # Coding Interview Guide, Part 2: 11 More Most-Asked Questions
 
-Continues from [Part 1](./GUIDE.md) (questions 1-8). Code is in [`solutions2.js`](./solutions2.js) and is tested (`node interview-guide/solutions2.js`). Time and space are always listed **separately**.
+Continues from [Part 1](./GUIDE.md) (questions 1-8). Next: [Part 3](./GUIDE-3.md) (questions 20-27: BFS, grids, DP, LRU Cache). Code is in [`solutions2.js`](./solutions2.js) and is tested (`node interview-guide/solutions2.js`). Time and space are always listed **separately**.
 
 **Quick reminder:** *Time* = how the number of steps grows with input size `n`. *Space* = how the **extra** memory grows with `n` (the input itself isn't counted).
 
