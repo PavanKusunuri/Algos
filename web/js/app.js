@@ -3,6 +3,8 @@ import { parseSnippet } from './kit.js';
 import { highlight } from './highlight.js';
 import { runJS, runPy } from './playground.js';
 import { mountBigO } from './bigo.js';
+import { mountPatterns, mountPattern, mountBlind75 } from './prep.js';
+import { byId as PBY } from './patterns-data.js';
 import array from './topics/array.js';
 import linkedlist from './topics/linkedlist.js';
 import stack from './topics/stack.js';
@@ -16,9 +18,16 @@ import binarysearch from './topics/binarysearch.js';
 import recursion from './topics/recursion.js';
 import dijkstra from './topics/dijkstra.js';
 import dp from './topics/dp.js';
+import twopointers from './topics/twopointers.js';
+import slidingwindow from './topics/slidingwindow.js';
+import fastslow from './topics/fastslow.js';
+import prefixsum from './topics/prefixsum.js';
+import monostack from './topics/monostack.js';
+import mergeintervals from './topics/mergeintervals.js';
+import cyclicsort from './topics/cyclicsort.js';
 
-const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion, dijkstra, dp];
-const GROUPS = ['Data Structures', 'Algorithms'];
+const TOPICS = [array, linkedlist, stack, queue, hashtable, bst, heap, graph, sorting, binarysearch, recursion, dijkstra, dp, twopointers, slidingwindow, fastslow, prefixsum, monostack, mergeintervals, cyclicsort];
+const GROUPS = ['Data Structures', 'Algorithms', 'Patterns'];
 const $ = (s, r = document) => r.querySelector(s);
 const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const md = (s) => s; // narration is authored HTML
@@ -38,7 +47,7 @@ function shell() {
     <a class="navbtn" href="#/bigo">⏱ <span class="lbl">Big-O</span></a>
     <button class="navbtn" id="themeBtn" aria-label="Toggle light/dark theme">🌓</button>
   </div>
-  <nav class="menu" id="menu"><div class="wrap cols">${GROUPS.map((g) => `<div><h4>${g}</h4>${TOPICS.filter((t) => t.group === g).map((t) => `<a class="item" href="#/t/${t.id}"><span class="dot" style="--c:${t.color}">${t.icon}</span>${t.title}</a>`).join('')}</div>`).join('')}<div><h4>Foundations</h4><a class="item" href="#/bigo"><span class="dot" style="--c:#fbbf24">⏱</span>Big-O Explorer</a></div></div></nav></header>
+  <nav class="menu" id="menu"><div class="wrap cols">${GROUPS.map((g) => `<div><h4>${g}</h4>${TOPICS.filter((t) => t.group === g).map((t) => `<a class="item" href="#/t/${t.id}"><span class="dot" style="--c:${t.color}">${t.icon}</span>${t.title}</a>`).join('')}</div>`).join('')}<div><h4>Interview prep</h4><a class="item" href="#/patterns"><span class="dot" style="--c:#f97316">🧩</span>Interview Patterns (28)</a><a class="item" href="#/blind75"><span class="dot" style="--c:#fb7185">✅</span>Blind 75 Tracker</a></div><div><h4>Foundations</h4><a class="item" href="#/bigo"><span class="dot" style="--c:#fbbf24">⏱</span>Big-O Explorer</a></div></div></nav></header>
   <main id="view" class="wrap"></main>
   <footer><div class="wrap">Built to be explored: click, step, break things. Every animation is generated from the same logic as the code you see beside it.</div></footer>`;
   const menu = $('#menu'), mb = $('#menuBtn');
@@ -57,12 +66,14 @@ function home() {
     <div>
       <h1>See algorithms <span class="grad">think.</span></h1>
       <p class="lead">Interactive, step-by-step animations of the data structures and algorithms every developer should know — with the matching <b>JavaScript</b> and <b>Python</b> code lighting up line by line as it runs.</p>
-      <div class="cta"><a class="btn" href="#/t/array">Start with Arrays →</a><a class="btn ghost" href="#/t/sorting">Watch sorting race</a></div>
+      <div class="cta"><a class="btn" href="#/t/array">Start with Arrays →</a><a class="btn ghost" href="#/patterns">Interview patterns</a></div>
       <div class="chips"><span class="chip"><b>${TOPICS.length}</b> interactive lessons</span><span class="chip"><b>JS</b> + <b>Python</b></span><span class="chip">Run code in your browser</span><span class="chip">Quizzes</span></div>
     </div>
     <div class="herovis"><svg id="heroSvg" viewBox="0 0 860 320"></svg><div class="cap"><span id="heroCap">Insertion sort, live</span><a href="#/t/sorting">Try it yourself →</a></div></div>
   </section>
-  ${GROUPS.map((g) => `<div class="section-title"><h2>${g}</h2><span>${g === 'Data Structures' ? 'How data is organised' : 'How problems get solved'}</span></div><div class="cards">${TOPICS.filter((t) => t.group === g).map((t) => `<a class="card" href="#/t/${t.id}" style="--c:${t.color}"><span class="dot" style="--c:${t.color}">${t.icon}</span><h3>${t.title}</h3><p>${t.tagline}</p><div class="meta"><span>${t.ops.length} operations</span><span>${t.complexity[0][1]}</span></div></a>`).join('')}</div>`).join('')}
+  ${GROUPS.map((g) => `<div class="section-title"><h2>${g}</h2><span>${g === 'Data Structures' ? 'How data is organised' : g === 'Patterns' ? 'Reusable interview techniques' : 'How problems get solved'}</span></div><div class="cards">${TOPICS.filter((t) => t.group === g).map((t) => `<a class="card" href="#/t/${t.id}" style="--c:${t.color}"><span class="dot" style="--c:${t.color}">${t.icon}</span><h3>${t.title}</h3><p>${t.tagline}</p><div class="meta"><span>${t.ops.length} operations</span><span>${t.complexity[0][1]}</span></div></a>`).join('')}</div>`).join('')}
+  <div class="section-title"><h2>Interview prep</h2><span>Crack the coding interview</span></div>
+  <div class="cards"><a class="card" href="#/patterns" style="--c:#f97316"><span class="dot" style="--c:#f97316">🧩</span><h3>Interview Patterns</h3><p>The 20 patterns every interviewer expects — plus 8 important ones most checklists miss. Signals, templates, examples.</p><div class="meta"><span>28 patterns</span><span>JS + Python</span></div></a><a class="card" href="#/blind75" style="--c:#fb7185"><span class="dot" style="--c:#fb7185">✅</span><h3>Blind 75 Tracker</h3><p>The classic 75-question list, each tagged with its pattern and a hint. Tick them off and track progress.</p><div class="meta"><span>75 problems</span><span>saves progress</span></div></a></div>
   <div class="section-title"><h2>Foundations</h2><span>The idea behind every chart above</span></div>
   <div class="cards"><a class="card" href="#/bigo" style="--c:#fbbf24"><span class="dot" style="--c:#fbbf24">⏱</span><h3>Big-O Explorer</h3><p>Plot growth curves, hover to compare, and see how long n² really takes at a million items.</p><div class="meta"><span>interactive chart</span></div></a></div>
   <section class="features">
@@ -273,6 +284,10 @@ function route() {
     const i = TOPICS.findIndex((t) => t.id === id);
     if (i >= 0) { document.title = `${TOPICS[i].title} — AlgoLab`; return topicView(TOPICS[i], i); }
   }
+  const lessons = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
+  if (kind === 'patterns') { document.title = 'Interview Patterns — AlgoLab'; mountPatterns($('#view'), lessons); return; }
+  if (kind === 'pattern' && PBY[id]) { document.title = `${PBY[id].name} pattern — AlgoLab`; mountPattern($('#view'), id, lessons); return; }
+  if (kind === 'blind75') { document.title = 'Blind 75 Tracker — AlgoLab'; mountBlind75($('#view')); return; }
   if (kind === 'bigo') { document.title = 'Big-O Explorer — AlgoLab'; mountBigO($('#view')); return; }
   document.title = 'AlgoLab — see algorithms think';
   home();
