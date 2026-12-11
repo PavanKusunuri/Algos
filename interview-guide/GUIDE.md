@@ -121,6 +121,8 @@ function validParentheses(s) {
 
 ## 4. Binary Search (Easy), Pattern: Divide and Conquer on Sorted Data
 
+**▶ Watch:** [Binary Search](../visualizer/index.html#binary-search)
+
 **Problem:** Find `target` in a **sorted** array. Return its index, or `-1`.
 
 **Brute force:** scan left to right. Time O(n), space O(1).

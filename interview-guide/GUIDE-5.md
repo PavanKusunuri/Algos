@@ -71,6 +71,8 @@ function lengthOfLIS(nums) {
 
 ## 38. Partition Equal Subset Sum (Medium), Pattern: 0/1 Knapsack
 
+**▶ Watch:** [0/1 Knapsack](../visualizer/index.html#knapsack)
+
 **Problem:** Can the array be split into two subsets with equal sums? (`[1,5,11,5]` gives `true`: `[1,5,5]` and `[11]`.)
 
 **Reduction:** if the total is odd, no. Otherwise, is there a subset summing to `total / 2`? That is the 0/1 knapsack decision problem: each item is taken once or not at all.
@@ -99,6 +101,8 @@ function canPartition(nums) {
 
 ## 39. Longest Common Subsequence (Medium), Pattern: Two-String DP
 
+**▶ Watch:** [Longest Common Subsequence](../visualizer/index.html#lcs)
+
 **Problem:** Length of the longest subsequence present in both strings (`"abcde"`, `"ace"` gives `3`).
 
 ```js
@@ -125,6 +129,8 @@ function longestCommonSubsequence(a, b) {
 ---
 
 ## 40. Edit Distance (Hard), Pattern: Two-String DP with Three Operations
+
+**▶ Watch:** [Edit Distance](../visualizer/index.html#edit-distance)
 
 **Problem:** Minimum number of insert, delete or replace operations to turn `word1` into `word2` (`"horse"` to `"ros"` gives `3`).
 

@@ -21,7 +21,7 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 | Prefix sums | 🟡 | Guide Q17 |
 | Intervals | 🟡 | Guide Q8 |
 | String basics | 🟡 | `exercises/` reversestring, palindrome, anagrams, vowels, capitalize, maxchar (mostly stubs) |
-| String algorithms (KMP, Rabin-Karp, Z) | ⬜ | |
+| String algorithms (KMP, Rabin-Karp, Z) | 🟡 | KMP Q49, rolling hash Q50 (Z-algorithm ⬜) |
 
 ## Phase 2: Linear structures
 | Topic | Status | Where |
@@ -34,8 +34,8 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 | Topic | Status | Where |
 |-------|--------|-------|
 | Binary search (incl. on answer) | 🟡 | Guide Q4, Q22 |
-| Bubble, selection, merge sort | 🟡 | `exercises/sorting` (stubs) |
-| Quick sort, heap sort, counting/radix | ⬜ | |
+| Bubble, merge sort | ✅ | Guide sorting section + animations (`exercises/sorting` still a stub to solve) |
+| Quick sort, heap sort, counting sort | ✅ | `solutions6.js`, guide sorting section, animations (radix ⬜) |
 
 ## Phase 4: Trees
 | Topic | Status | Where |
@@ -45,7 +45,8 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 | Heaps and priority queues | ✅ | Guide Q28, Q31 (`MinHeap` in `solutions4.js`) |
 | Tries | ✅ | Guide Q32 |
 | Balanced trees (AVL, red-black), B-trees | ⬜ | |
-| Segment tree, Fenwick tree | ⬜ | |
+| Fenwick tree | ✅ | Guide Q48 |
+| Segment tree (incl. lazy propagation) | ⬜ | |
 
 ## Phase 5: Graphs
 | Topic | Status | Where |
@@ -53,9 +54,10 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 | Representations, BFS, DFS | ✅ | Guide Q23, Q33 |
 | Topological sort | ✅ | Guide Q29 |
 | Union-find | ✅ | Guide Q30 |
-| Shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall) | 🟡 | Dijkstra: Guide Q31 |
-| MST (Kruskal, Prim) | ⬜ | |
-| SCC, bridges, bipartite | ⬜ | |
+| Shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall) | ✅ | Guide Q31, Q45, Q46 + animations |
+| MST (Kruskal, Prim) | 🟡 | Kruskal: Guide Q44 + animation (Prim described, not a full problem) |
+| Bipartite, bridges | ✅ | Guide Q47, Q51 |
+| SCC (Tarjan/Kosaraju), articulation points | ⬜ | |
 
 ## Phase 6: Paradigms
 | Topic | Status | Where |
@@ -78,13 +80,13 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 ## Platform features (beyond content)
 - ⬜ In-browser code runner with instant test feedback
 - ⬜ Progress tracking and spaced repetition
-- ⬜ Algorithm visualizations
+- ✅ Algorithm visualizations: [`visualizer/`](visualizer/) (16 step-by-step animations, tested). Still to animate: trie, heap insert/extract as a standalone, union-find, backtracking, sliding window, two pointers, LRU, Fenwick tree
 - ⬜ Hints and AI-tutor feedback
 - ⬜ Python / Java / C++ solutions alongside JavaScript
 - ⬜ Mock-interview mode and timed sets
 
 ## Next milestones
 1. Finish the stub exercises and add reference solutions with complexity notes.
-2. ~~Write graphs, heaps and tries~~ done in Part 4. Next: MST, Bellman-Ford/Floyd-Warshall, SCC, segment/Fenwick trees, string algorithms, interval/tree/bitmask DP.
-3. Grow the guide from 43 to about 150 questions, same pattern-first format.
-4. Add the web front end with runner, progress and visualizations.
+2. ~~Graphs, heaps, tries (Part 4), DP (Part 5), MST/shortest paths/Fenwick/strings/sorting (Part 6)~~ done. Next: interval/tree/bitmask/state-machine DP, SCC, segment tree, greedy, number theory, balanced trees.
+3. Grow the guide from 51 to about 150 questions, same pattern-first format.
+4. Extend the web front end: in-browser code runner, progress tracking, and animations for the remaining patterns.

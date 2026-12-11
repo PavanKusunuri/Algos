@@ -8,6 +8,8 @@ This part moves into trees, graphs/grids, binary-search variations, DP and desig
 
 ## 20. Binary Tree Level Order Traversal (Medium), Pattern: BFS with a Queue
 
+**▶ Watch:** [Breadth-First Search](../visualizer/index.html#bfs)
+
 **Problem:** Return node values level by level. A tree `3 / (9, 20 / (15, 7))` gives `[[3],[9,20],[15,7]]`.
 
 ```js
@@ -96,6 +98,8 @@ function searchRotated(nums, target) {
 ---
 
 ## 23. Number of Islands (Medium), Pattern: Grid DFS / Flood Fill
+
+**▶ Watch:** [Depth-First Search](../visualizer/index.html#dfs)
 
 **Problem:** In a grid of `'1'` (land) and `'0'` (water), count connected groups of land (4-directional).
 

@@ -37,6 +37,8 @@ function findKthLargest(nums, k) {
 
 ## 29. Course Schedule (Medium), Pattern: Topological Sort (Cycle Detection)
 
+**▶ Watch:** [Topological Sort](../visualizer/index.html#topo-sort)
+
 **Problem:** `numCourses` courses, and `[a, b]` means "take `b` before `a`". Can you finish all of them? (Equivalently: does the directed graph have a cycle?)
 
 ```js
@@ -67,6 +69,8 @@ function canFinish(numCourses, prerequisites) {
 ---
 
 ## 30. Number of Connected Components (Medium), Pattern: Union-Find (Disjoint Set)
+
+**▶ Watch:** [Kruskal's MST (union-find at work)](../visualizer/index.html#kruskal)
 
 **Problem:** `n` nodes labelled `0..n-1` and an undirected edge list. Count the connected components.
 
@@ -106,6 +110,8 @@ function countComponents(n, edges) {
 ---
 
 ## 31. Network Delay Time (Medium), Pattern: Dijkstra's Shortest Path
+
+**▶ Watch:** [Dijkstra's Shortest Path](../visualizer/index.html#dijkstra)
 
 **Problem:** A directed weighted graph given as `[u, v, w]` edges and `n` nodes labelled `1..n`. A signal starts at node `k`. How long until all nodes receive it? Return `-1` if some node is unreachable.
 

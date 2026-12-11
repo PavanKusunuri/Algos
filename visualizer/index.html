@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algos Visualizer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Algos <span>Visualizer</span></h1>
+  <p>Watch each algorithm run one step at a time. Pair it with the written <a href="../interview-guide/GUIDE.md">interview guide</a>.</p>
+</header>
+
+<div class="layout">
+  <nav id="menu" aria-label="Algorithms"></nav>
+
+  <main>
+    <section class="head">
+      <h2 id="title"></h2>
+      <p id="about"></p>
+      <p class="meta"><span>Time <b id="time"></b></span><span>Space <b id="space"></b></span><a id="guide" href="#">Read the guide section</a></p>
+    </section>
+
+    <section id="stage" class="stage" aria-label="Animation"></section>
+    <section id="aux" class="aux"></section>
+
+    <p id="caption" class="caption" role="status" aria-live="polite"></p>
+
+    <section class="controls" aria-label="Playback controls">
+      <button id="first" title="Back to start" aria-label="Back to start">⏮</button>
+      <button id="prev" title="Previous step (←)" aria-label="Previous step">◀</button>
+      <button id="play" class="primary" title="Play / pause (space)" aria-label="Play">▶ Play</button>
+      <button id="next" title="Next step (→)" aria-label="Next step">▶|</button>
+      <button id="last" title="Jump to end" aria-label="Jump to end">⏭</button>
+      <input id="scrub" type="range" min="0" value="0" aria-label="Step">
+      <span id="count" class="count"></span>
+      <label class="speed">Speed <input id="speed" type="range" min="1" max="6" value="3" aria-label="Speed"></label>
+      <button id="example" title="Load another input">New input</button>
+    </section>
+
+    <section class="legend" id="legend" aria-label="Colour legend"></section>
+    <section class="codebox"><h3>Pseudo-code</h3><ol id="code"></ol></section>
+  </main>
+</div>
+<script src="algorithms.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
