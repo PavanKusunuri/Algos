@@ -12,6 +12,12 @@
     --bar: #3a475a;
   }
 }
+:root[data-theme="dark"] {
+    --bg: #0f141b; --surface: #171e28; --text: #e6ebf2; --muted: #9aa6b8; --line: #2a3442;
+    --accent: #5b92ff; --accent-ink: #0b1220;
+    --c-active: #5b92ff; --c-compare: #f2b72f; --c-swap: #ff6b70; --c-pivot: #b583f0; --c-done: #43c08a; --c-queued: #7fb0ff; --c-tree: #43c08a; --c-dim: #55606f;
+    --bar: #3a475a;
+  }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); }

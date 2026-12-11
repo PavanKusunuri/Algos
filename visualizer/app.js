@@ -23,7 +23,7 @@
 
   function select(id, updateHash) {
     algo = window.ALGOS.find((a) => a.id === id) || window.ALGOS[0];
-    if (updateHash) history.replaceState(null, '', '#' + algo.id);
+    if (updateHash) { try { history.replaceState(null, '', '#' + algo.id); } catch (e) { /* sandboxed frame: ignore */ } }
     menu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === algo.id)));
     $('title').textContent = algo.title; $('about').textContent = algo.about;
     $('time').textContent = algo.time; $('space').textContent = algo.space;
