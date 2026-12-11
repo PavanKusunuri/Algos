@@ -42,18 +42,18 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 |-------|--------|-------|
 | Binary tree traversals (DFS/BFS) | ✅ | Guide Q16, Q20, `exercises/tree`, levelwidth |
 | BST | ✅ | Guide Q21, `exercises/bst`, validate |
-| Heaps and priority queues | ⬜ | |
-| Tries | ⬜ | |
+| Heaps and priority queues | ✅ | Guide Q28, Q31 (`MinHeap` in `solutions4.js`) |
+| Tries | ✅ | Guide Q32 |
 | Balanced trees (AVL, red-black), B-trees | ⬜ | |
 | Segment tree, Fenwick tree | ⬜ | |
 
 ## Phase 5: Graphs
 | Topic | Status | Where |
 |-------|--------|-------|
-| Representations, BFS, DFS | 🟡 | Guide Q23 (grid DFS only) |
-| Topological sort | ⬜ | |
-| Union-find | ⬜ | |
-| Shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall) | ⬜ | |
+| Representations, BFS, DFS | ✅ | Guide Q23, Q33 |
+| Topological sort | ✅ | Guide Q29 |
+| Union-find | ✅ | Guide Q30 |
+| Shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall) | 🟡 | Dijkstra: Guide Q31 |
 | MST (Kruskal, Prim) | ⬜ | |
 | SCC, bridges, bipartite | ⬜ | |
 
@@ -62,7 +62,7 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 |-------|--------|-------|
 | Dynamic programming, 1D | ✅ | Guide Q6, Q15, Q25 |
 | DP: knapsack, LCS, edit distance, grid, tree, bitmask | ⬜ | |
-| Backtracking (subsets, permutations, N-Queens) | ⬜ | |
+| Backtracking (subsets, permutations, N-Queens) | 🟡 | Guide Q34, Q35 |
 | Greedy (with proof sketches) | ⬜ | |
 | Divide and conquer | 🟡 | Guide Q4 |
 
@@ -84,6 +84,6 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 
 ## Next milestones
 1. Finish the stub exercises and add reference solutions with complexity notes.
-2. Write Phase 5 (graphs) and Phase 4 (heaps, tries): the largest content gap.
-3. Grow the guide from 27 to about 150 questions, same pattern-first format.
+2. ~~Write graphs, heaps and tries~~ done in Part 4. Next: MST, Bellman-Ford/Floyd-Warshall, SCC, segment/Fenwick trees, string algorithms, advanced DP.
+3. Grow the guide from 35 to about 150 questions, same pattern-first format.
 4. Add the web front end with runner, progress and visualizations.

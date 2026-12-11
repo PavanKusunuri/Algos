@@ -7,7 +7,7 @@ A pattern-first DSA curriculum in JavaScript: explained interview questions, han
 | Path | What it is |
 |------|------------|
 | `exercises/` | Practice problems. Each folder has an `index.js` stub and a `test.js`. Implement the stub until the tests pass. |
-| `interview-guide/` | 27 explained interview questions (Parts 1 to 3) with reference solutions in `solutions*.js`. |
+| `interview-guide/` | 35 explained interview questions (Parts 1 to 4) with reference solutions in `solutions*.js`. |
 | `ROADMAP.md` | The full curriculum, what is done, and what is still missing. |
 
 ## How to use it
@@ -23,4 +23,4 @@ Suggested loop: read the pattern in the guide, close it, solve the matching exer
 
 ## Status
 
-See [ROADMAP.md](ROADMAP.md) for the honest coverage map. In short: arrays, strings, hashing, two pointers, sliding window, linked lists, trees and basic DP are covered. Graphs, heaps, tries, advanced DP, string algorithms and theory are still to come.
+See [ROADMAP.md](ROADMAP.md) for the honest coverage map. In short: arrays, strings, hashing, two pointers, sliding window, linked lists, trees and basic DP are covered. Heaps, tries, graph basics (BFS/DFS, topological sort, union-find, Dijkstra) and backtracking are in Part 4. MST, Bellman-Ford, SCC, advanced DP, string algorithms and theory are still to come.
