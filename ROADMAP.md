@@ -60,8 +60,9 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 ## Phase 6: Paradigms
 | Topic | Status | Where |
 |-------|--------|-------|
-| Dynamic programming, 1D | ✅ | Guide Q6, Q15, Q25 |
-| DP: knapsack, LCS, edit distance, grid, tree, bitmask | ⬜ | |
+| Dynamic programming, 1D | ✅ | Guide Q6, Q15, Q25, Q36, Q37, Q42, Q43 |
+| DP: knapsack, LCS, edit distance, grid | ✅ | Guide Q36 to Q43 |
+| DP: interval, tree, bitmask, state machines, digit | ⬜ | |
 | Backtracking (subsets, permutations, N-Queens) | 🟡 | Guide Q34, Q35 |
 | Greedy (with proof sketches) | ⬜ | |
 | Divide and conquer | 🟡 | Guide Q4 |
@@ -84,6 +85,6 @@ Work through the phases in order. Each later phase assumes the earlier ones.
 
 ## Next milestones
 1. Finish the stub exercises and add reference solutions with complexity notes.
-2. ~~Write graphs, heaps and tries~~ done in Part 4. Next: MST, Bellman-Ford/Floyd-Warshall, SCC, segment/Fenwick trees, string algorithms, advanced DP.
-3. Grow the guide from 35 to about 150 questions, same pattern-first format.
+2. ~~Write graphs, heaps and tries~~ done in Part 4. Next: MST, Bellman-Ford/Floyd-Warshall, SCC, segment/Fenwick trees, string algorithms, interval/tree/bitmask DP.
+3. Grow the guide from 43 to about 150 questions, same pattern-first format.
 4. Add the web front end with runner, progress and visualizations.
