@@ -18,7 +18,7 @@ Requires Node.js 18 or newer.
 ```bash
 # Interview guide: each file checks its own answers with assertions
 node interview-guide/solutions.js       # Part 1
-npm run test:guides                     # all 5 parts
+for f in interview-guide/solutions*.js; do node "$f" || break; done   # all 5 parts
 
 # Warm-up exercises (Jest)
 cd exercises
