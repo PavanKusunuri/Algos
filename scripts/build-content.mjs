@@ -1,0 +1,271 @@
+// Builds web/js/content-data.js from the repository's interview guide and
+// warm-up exercises, so the AlgoLab site can show them.
+//
+//   node scripts/build-content.mjs          write web/js/content-data.js
+//   node scripts/build-content.mjs --check  fail if the file is out of date (used by validate.mjs)
+//
+// Sources (edit these, not the generated file):
+//   interview-guide/GUIDE*.md                 the 5 guide parts
+//   exercises/<name>/{index,test,...}.js      starter code, tests and helper files
+//   exercises/linkedlist/directions.html      the linked list API table
+//   exercises/solutions/<name>/*.js           reference solutions
+//
+// No dependencies. The Markdown converter supports exactly what the guides use
+// (headings, paragraphs, lists, tables, blockquotes, rules, fenced code, and
+// inline code/bold/italic/links) and throws on anything it can't place, such
+// as an unknown link target, so problems show up at build time.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'web/js/content-data.js');
+const REPO = 'https://github.com/PavanKusunuri/Algos';
+const { highlight } = await import(pathToFileURL(path.join(ROOT, 'web/js/highlight.js')).href);
+
+/* ---------------------------------------------------------------- warm-up exercises: order and titles */
+// Same stages and order as the README's learning path (Stage 1).
+export const STAGES = [
+  { id: '1a', title: 'Strings and numbers', learn: 'Loops, character maps (frequency counting), array slicing',
+    items: [['reversestring', 'Reverse a String'], ['palindrome', 'Palindrome'], ['reverseint', 'Reverse an Integer'], ['maxchar', 'Most Common Character'], ['fizzbuzz', 'FizzBuzz'], ['vowels', 'Count the Vowels'], ['capitalize', 'Capitalize Each Word'], ['chunk', 'Array Chunking'], ['anagrams', 'Anagrams']] },
+  { id: '1b', title: 'Printing patterns and recursion', learn: 'Nested loops, boundary tracking, recursion vs iteration, memoization',
+    items: [['steps', 'Steps'], ['pyramid', 'Pyramid'], ['matrix', 'Spiral Matrix'], ['fib', 'Fibonacci']] },
+  { id: '1c', title: 'Stacks and queues', learn: 'LIFO vs FIFO, building one structure from another, simple design',
+    items: [['stack', 'Stack'], ['queue', 'Queue'], ['weave', 'Weave Two Queues'], ['qfroms', 'Queue from Two Stacks'], ['events', 'Event Emitter']] },
+  { id: '1d', title: 'Linked lists', learn: 'Pointer handling, fast/slow pointers, fixed-gap pointers',
+    items: [['linkedlist', 'Linked List'], ['midpoint', 'Midpoint of a List'], ['circular', 'Circular List'], ['fromlast', 'Nth from Last']] },
+  { id: '1e', title: 'Trees and sorting', learn: 'BFS vs DFS, BST insert/search, range validation, O(n²) vs O(n log n) sorts',
+    items: [['tree', 'Tree Traversal'], ['levelwidth', 'Level Width'], ['bst', 'Binary Search Tree'], ['validate', 'Validate a BST'], ['sorting', 'Sorting Algorithms']] },
+];
+// Files the learner edits (besides index.js). Every other helper file is read-only.
+const EXTRA_EDITABLE = { weave: ['queue.js'] };
+// These two index.js files hold the repository owner's own solutions, not the
+// starter stub, so the site gets a fresh stub with the same directions.
+const STARTER_STUB = {
+  palindrome: 'function palindrome(str) {}\n\nmodule.exports = palindrome;\n',
+  reversestring: 'function reverse(str) {}\n\nmodule.exports = reverse;\n',
+};
+
+/* ---------------------------------------------------------------- markdown */
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function mapUrl(url) {
+  let m;
+  if ((m = url.match(/^\.\/GUIDE(?:-(\d))?\.md$/))) return { href: `#/guide/part/${m[1] || 1}` };
+  if (url === '../README.md') return { href: '#/guide' }; // the learning path lives on the guide's home page
+  if (/^\.\/[\w.-]+\.js$/.test(url)) return { href: `${REPO}/blob/master/interview-guide/${url.slice(2)}`, external: true };
+  if (/^https:\/\//.test(url)) return { href: url, external: true };
+  throw new Error(`build-content: don't know where to point the link "${url}"`);
+}
+
+export function inline(text) {
+  const codes = [];
+  let s = text.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+    const { href, external } = mapUrl(url.replace(/&amp;/g, '&'));
+    return `<a href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
+  });
+  s = s.replace(/\*\*([^*]+?)\*\*/g, '<b>$1</b>');
+  s = s.replace(/(^|[^*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)/g, '$1<i>$2</i>');
+  if (/(^|[^\\])\*\*/.test(s)) throw new Error(`build-content: unbalanced ** in: ${text}`);
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+}
+
+export function codeBlock(code, lang) {
+  const hl = lang === 'js' || lang === 'javascript' ? 'js' : lang === 'py' || lang === 'python' ? 'py' : null;
+  const label = hl === 'js' ? 'JavaScript' : hl === 'py' ? 'Python' : lang || 'code';
+  const lines = code.split('\n').map((ln, k) => `<div class="ln"><span class="no">${k + 1}</span><span>${(hl ? highlight(ln, hl) : esc(ln)) || ' '}</span></div>`).join('');
+  return `<div class="panel mdcode"><div class="codeh"><span class="ttl" style="margin-left:0">${esc(label)}</span><button class="sm" data-copy title="Copy code" aria-label="Copy code">⧉</button></div><pre class="code" tabindex="0">${lines}</pre></div>`;
+}
+
+function splitRow(row) {
+  const cells = []; let cur = '', tick = false;
+  const body = row.trim().replace(/^\|/, '').replace(/\|$/, '');
+  for (const ch of body) {
+    if (ch === '`') tick = !tick;
+    if (ch === '|' && !tick) { cells.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function table(rows) {
+  if (rows.length < 2 || !/^\|\s*:?-{2,}/.test(rows[1])) throw new Error(`build-content: malformed table starting: ${rows[0]}`);
+  const head = splitRow(rows[0]), body = rows.slice(2).map(splitRow);
+  for (const r of body) if (r.length !== head.length) throw new Error(`build-content: table row has ${r.length} cells, header has ${head.length}: ${r.join(' | ')}`);
+  return `<div class="tablewrap"><table class="mdtable"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+const BLOCK_START = /^(```|#{1,4} |---\s*$|\||> |- |\d+\. )/;
+export function markdown(md) {
+  const lines = md.split('\n'), out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    let m;
+    if (!line.trim()) { i++; continue; }
+    if ((m = line.match(/^```(\w*)\s*$/))) {
+      const buf = []; i++;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) buf.push(lines[i++]);
+      if (i >= lines.length) throw new Error('build-content: unclosed ``` code fence');
+      i++;
+      out.push(codeBlock(buf.join('\n'), m[1]));
+    } else if ((m = line.match(/^(#{1,4}) (.*)$/))) {
+      const level = Math.min(6, m[1].length + 2); // # -> h3: pages already have h1/h2
+      out.push(`<h${level}>${inline(m[2])}</h${level}>`); i++;
+    } else if (/^---\s*$/.test(line)) {
+      out.push('<hr>'); i++;
+    } else if (line.startsWith('|')) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      out.push(table(rows));
+    } else if (line.startsWith('> ')) {
+      const buf = [];
+      while (i < lines.length && /^>( |$)/.test(lines[i])) buf.push(lines[i++].replace(/^> ?/, ''));
+      out.push(`<blockquote>${markdown(buf.join('\n'))}</blockquote>`);
+    } else if (/^(- |\d+\. )/.test(line)) {
+      const ordered = /^\d/.test(line), re = ordered ? /^\d+\. / : /^- /, start = ordered ? parseInt(line, 10) : 1;
+      const items = [];
+      while (i < lines.length && (re.test(lines[i]) || (items.length && /^\s{2,}\S/.test(lines[i])))) {
+        if (re.test(lines[i])) items.push(lines[i].replace(re, '')); else items[items.length - 1] += ' ' + lines[i].trim();
+        i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      out.push(`<${tag}${ordered && start !== 1 ? ` start="${start}"` : ''}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
+    } else {
+      const buf = [];
+      while (i < lines.length && lines[i].trim() && !BLOCK_START.test(lines[i])) buf.push(lines[i++].trim());
+      out.push(`<p>${inline(buf.join(' '))}</p>`);
+    }
+  }
+  return out.join('\n');
+}
+
+const plain = (s) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+const trimRules = (lines) => {
+  while (lines.length && (!lines[0].trim() || /^---\s*$/.test(lines[0]))) lines.shift();
+  while (lines.length && (!lines[lines.length - 1].trim() || /^---\s*$/.test(lines[lines.length - 1]))) lines.pop();
+  return lines;
+};
+
+/* ---------------------------------------------------------------- guide */
+const Q_HEADING = /^(\d+)\. (.+) \((Easy|Medium|Hard)\), Pattern: (.+)$/;
+function parsePart(file, n) {
+  const lines = fs.readFileSync(path.join(ROOT, 'interview-guide', file), 'utf8').replace(/\r\n/g, '\n').split('\n');
+  if (!lines[0].startsWith('# ')) throw new Error(`build-content: ${file} must start with a "# " title`);
+  const title = lines[0].slice(2).trim();
+  const sections = []; let cur = { heading: null, lines: [] };
+  for (const line of lines.slice(1)) {
+    if (line.startsWith('## ')) { sections.push(cur); cur = { heading: line.slice(3).trim(), lines: [] }; } else cur.lines.push(line);
+  }
+  sections.push(cur);
+  const intro = markdown(trimRules(sections.shift().lines).join('\n'));
+  const items = sections.map(({ heading, lines: body }) => {
+    const text = trimRules(body).join('\n');
+    const q = heading.match(Q_HEADING);
+    if (!q) return { type: 'section', title: plain(heading), html: markdown(text) };
+    const problem = text.match(/^\*\*Problem:\*\*\s*([^\n]+)/m);
+    if (!problem) throw new Error(`build-content: question ${q[1]} in ${file} has no "**Problem:**" line`);
+    return { type: 'question', n: +q[1], title: plain(q[2]), difficulty: q[3], pattern: plain(q[4]), summary: plain(problem[1]), html: markdown(text) };
+  });
+  return { n, file, title, subtitle: title.replace(/^Coding Interview Guide(, Part \d)?:\s*/, ''), intro, items };
+}
+
+function buildGuide() {
+  const files = ['GUIDE.md', 'GUIDE-2.md', 'GUIDE-3.md', 'GUIDE-4.md', 'GUIDE-5.md'];
+  const parts = files.map((f, k) => parsePart(f, k + 1));
+  const numbers = parts.flatMap((p) => p.items.filter((x) => x.type === 'question').map((x) => x.n));
+  numbers.forEach((num, k) => { if (num !== k + 1) throw new Error(`build-content: guide questions must be numbered 1..N in order; found ${num} at position ${k + 1}`); });
+  return { parts };
+}
+
+/* ---------------------------------------------------------------- exercises */
+const readJs = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+
+function directionsComment(src) {
+  const lines = [];
+  for (const line of src.split('\n')) { if (/^\s*\/\//.test(line)) lines.push(line); else if (line.trim() || lines.length) break; }
+  return lines;
+}
+
+function linkedListApi() {
+  const html = fs.readFileSync(path.join(ROOT, 'exercises/linkedlist/directions.html'), 'utf8');
+  const text = (c) => c.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const api = [];
+  for (const [, table] of [...html.matchAll(/<h1>(.*?)<\/h1>\s*<table[^>]*>([\s\S]*?)<\/table>/g)].map((m) => [m[1], m])) {
+    const section = text(table[1]);
+    for (const [, row] of table[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+      const cells = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+      if (cells.length !== 5) throw new Error('build-content: linked list directions row does not have 5 cells');
+      if (text(cells[0]) === 'Function') continue;
+      const pre = cells[4].match(/<pre>([\s\S]*?)<\/pre>/);
+      const example = pre ? pre[1].split('\n').map((l) => l.trim()).join('\n').trim() : '';
+      api.push({ section, fn: text(cells[0]), args: text(cells[1]), returns: text(cells[2]), text: text(cells[3]), example });
+    }
+  }
+  if (api.length < 10) throw new Error('build-content: could not read the linked list API table');
+  return api;
+}
+
+function buildExercises() {
+  const dirs = fs.readdirSync(path.join(ROOT, 'exercises')).filter((d) => fs.existsSync(path.join(ROOT, 'exercises', d, 'test.js'))).sort();
+  const listed = STAGES.flatMap((s) => s.items.map(([id]) => id));
+  const missing = dirs.filter((d) => !listed.includes(d)), unknown = listed.filter((d) => !dirs.includes(d));
+  if (missing.length || unknown.length || new Set(listed).size !== listed.length)
+    throw new Error(`build-content: STAGES must list every exercise once. Missing: ${missing.join(', ') || '-'}; not found: ${unknown.join(', ') || '-'}`);
+
+  return STAGES.map((stage) => ({
+    ...stage,
+    items: stage.items.map(([id, title]) => {
+      const dir = path.join(ROOT, 'exercises', id);
+      const all = readJs(dir);
+      const tests = all['test.js'];
+      delete all['test.js'];
+      const comment = directionsComment(all['index.js']);
+      if (STARTER_STUB[id]) all['index.js'] = comment.join('\n') + '\n\n' + STARTER_STUB[id];
+      const solution = readJs(path.join(ROOT, 'exercises/solutions', id));
+      if (id === 'qfroms') {
+        // In the repo the solution lives in another folder; on the site it sits next to stack.js.
+        if (!solution['index.js'].includes("require('../../qfroms/stack')")) throw new Error('build-content: qfroms solution import changed');
+        solution['index.js'] = solution['index.js'].replace("require('../../qfroms/stack')", "require('./stack')");
+      }
+      for (const f of Object.keys(solution)) if (!(f in all)) throw new Error(`build-content: solution file ${id}/${f} has no matching exercise file`);
+      return {
+        id, title,
+        directions: comment.map((l) => l.replace(/^\s*\/\/ ?/, '')).join('\n').trim(),
+        api: id === 'linkedlist' ? linkedListApi() : null,
+        files: all,
+        editable: ['index.js', ...(EXTRA_EDITABLE[id] || [])],
+        tests,
+        hasSkipped: /\b(describe|test|it)\.skip\(/.test(tests),
+        solution,
+      };
+    }),
+  }));
+}
+
+/* ---------------------------------------------------------------- output */
+export function buildContent() {
+  const guide = buildGuide();
+  const exercises = buildExercises();
+  return [
+    '// GENERATED FILE: do not edit. Run `node scripts/build-content.mjs` to rebuild it from',
+    '// interview-guide/*.md and exercises/. CI fails if this file is out of date.',
+    `export const GUIDE = ${JSON.stringify(guide)};`,
+    `export const EXERCISE_STAGES = ${JSON.stringify(exercises)};`,
+    '',
+  ].join('\n');
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const next = buildContent();
+  if (process.argv.includes('--check')) {
+    const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+    if (now !== next) { console.error('✗ web/js/content-data.js is out of date. Run: node scripts/build-content.mjs'); process.exit(1); }
+    console.log('✓ web/js/content-data.js is up to date');
+  } else {
+    fs.writeFileSync(OUT, next);
+    console.log(`Wrote ${path.relative(ROOT, OUT)} (${(next.length / 1024).toFixed(0)} KB)`);
+  }
+}

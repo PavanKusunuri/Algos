@@ -35,10 +35,10 @@
         <td>
           <pre>
             const n = new Node('There');
-            n.data // 'Hi'
+            n.data // 'There'
             n.next // null
             const n2 = new Node('Hi', n);
-            n.next // returns n
+            n2.next // returns n
           </pre>
         </td>
       </tr>
@@ -120,7 +120,7 @@
             const list = new LinkedList();
             list.insertFirst('a');
             list.insertFirst('b');
-            list.getFirst(); // returns Node instance with data 'a'
+            list.getFirst(); // returns Node instance with data 'b'
           </pre>
         </td>
       </tr>
@@ -236,7 +236,7 @@
             list.insertFirst('a');
             list.insertFirst('b');
             list.insertLast('c');
-            list.getLast(); // returns node with data 'C'
+            list.getLast(); // returns node with data 'c'
           </pre>
         </td>
       </tr>
@@ -338,7 +338,7 @@
             list.forEach(node => {
               node.data += 10;
             });
-            list.getAt(0); // Returns node with data '11'
+            list.getAt(0); // Returns node with data 11
           </pre>
         </td>
       </tr>
@@ -368,7 +368,7 @@
               node.data += 10;
             }
 
-            node.getAt(1); // returns node with data 11
+            list.getAt(0); // returns node with data 11
           </pre>
         </td>
       </tr>

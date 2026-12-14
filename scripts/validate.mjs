@@ -1,6 +1,8 @@
 // CI validation for AlgoLab (no dependencies, Node 20+).
 // Checks: every topic's animation frames, snippet tags, runnable JS playground code,
-// pattern & Blind 75 data integrity, and vercel.json.
+// pattern & Blind 75 data integrity, the interview guide and warm-up exercises
+// (content-data.js up to date, every reference solution passes in the browser
+// test runner), and vercel.json.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -74,6 +76,36 @@ else for (const [name, code] of py) {
 }
 if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
 
+// ---- interview guide + warm-up exercises
+{
+  const { buildContent } = await import(pathToFileURL(path.join(root, 'scripts/build-content.mjs')).href);
+  let fresh = null;
+  try { fresh = buildContent(); } catch (e) { bad(`build-content: ${e.message}`); }
+  const onDisk = fs.readFileSync(path.join(root, 'web/js/content-data.js'), 'utf8');
+  if (fresh !== null && fresh !== onDisk) bad('web/js/content-data.js is out of date. Run: node scripts/build-content.mjs');
+  const { GUIDE, EXERCISE_STAGES } = await js('content-data.js');
+  const { runTests } = await js('testrunner.js');
+  const questions = GUIDE.parts.flatMap((p) => p.items.filter((x) => x.type === 'question'));
+  const exercises = EXERCISE_STAGES.flatMap((s) => s.items);
+  let solved = 0;
+  for (const e of exercises) {
+    // The reference solution must pass every test, skipped ones included.
+    const r = runTests({ ...e.files, ...e.solution, 'test.js': e.tests }, { includeSkipped: true });
+    const failed = r.tests.filter((t) => t.status !== 'pass');
+    if (r.fatal || !r.tests.length || failed.length) bad(`exercise ${e.id}: reference solution does not pass in the site's runner: ${r.fatal || failed.map((t) => `${t.name}: ${t.error || t.status}`).join('; ') || 'no tests ran'}`);
+    else solved++;
+    // The starter code must load (failing tests are expected, a crash is not).
+    const s = runTests({ ...e.files, 'test.js': e.tests });
+    if (s.fatal) bad(`exercise ${e.id}: starter code does not load: ${s.fatal}`);
+  }
+  // Counts shown in the menu and on the home page.
+  const app = fs.readFileSync(path.join(root, 'web/js/app.js'), 'utf8');
+  for (const [label, n] of [['Interview Guide', questions.length], ['Warm-up Exercises', exercises.length]])
+    if (!app.includes(`${label} (${n})`)) bad(`app.js: menu should say "${label} (${n})"`);
+  for (const text of [`${questions.length} questions`, `${exercises.length} exercises`]) if (!app.includes(text)) bad(`app.js: home card should say "${text}"`);
+  console.log(`✓ guide: ${GUIDE.parts.length} parts, ${questions.length} questions · exercises: ${solved}/${exercises.length} reference solutions pass in the browser test runner`);
+}
+
 // ---- deploy config + entry files
 const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 if (v.outputDirectory !== 'web') bad('vercel.json: outputDirectory must be "web"');
@@ -81,7 +113,7 @@ for (const f of ['web/index.html', 'web/css/style.css', 'web/js/app.js']) if (!f
 // every relative import in web/js must resolve
 for (const f of fs.readdirSync(path.join(root, 'web/js'), { recursive: true }).filter((x) => x.endsWith('.js'))) {
   const src = fs.readFileSync(path.join(root, 'web/js', f), 'utf8');
-  for (const m of src.matchAll(/from\s+'(\.[^']+)'/g)) if (!fs.existsSync(path.resolve(root, 'web/js', path.dirname(f), m[1]))) bad(`${f}: import ${m[1]} not found`);
+  for (const m of src.matchAll(/(?:from\s+|import\(|new URL\()'(\.[^']+)'/g)) if (!fs.existsSync(path.resolve(root, 'web/js', path.dirname(f), m[1]))) bad(`${f}: import ${m[1]} not found`);
 }
 
 if (errors) { console.error(`\n${errors} problem(s) found`); process.exit(1); }
