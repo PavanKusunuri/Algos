@@ -1,0 +1,107 @@
+# Algos: a DSA learning path from warm-ups to hard interview questions
+
+Everything here is JavaScript and runs on Node.js. The repository has two parts:
+
+- **`exercises/`**: 27 warm-up exercises (strings, recursion, stacks, queues, linked lists, trees, sorting). Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`.
+- **`interview-guide/`**: 50 classic interview questions in 5 parts, ordered from easy to hard. Each one has a brute-force approach, the optimal approach, time and space complexity listed separately, and *why* the pattern works. Every solution is in a runnable, tested `solutionsN.js` file.
+
+| | Easy | Medium | Hard | Total |
+|---|---|---|---|---|
+| Interview guide | 15 | 25 | 10 | 50 |
+
+Difficulty labels follow LeetCode's ratings for these problems. Platforms occasionally re-rate problems, so treat them as a guide.
+
+## Quick start
+
+Requires Node.js 18 or newer.
+
+```bash
+# Interview guide: each file checks its own answers with assertions
+node interview-guide/solutions.js       # Part 1
+npm run test:guides                     # all 5 parts
+
+# Warm-up exercises (Jest)
+cd exercises
+npm install
+npm test                                # tests YOUR code in each */index.js
+npx jest fib                            # test just one exercise
+npm run test:solutions                  # tests the reference solutions instead
+```
+
+`npm test` runs against the `index.js` files you edit, so unsolved exercises fail until you solve them. That's expected. `npm run test:solutions` runs the **same** test files against `exercises/solutions/` (and also enables the `describe.skip` blocks in `linkedlist` and `tree`). Use it to check that the tests themselves pass, or to compare your answer with a reference.
+
+## The learning path
+
+Work through the stages in order. Each stage assumes the ones before it. Inside a stage, the order shown goes from easier to harder.
+
+### Stage 1: Warm-ups (`exercises/`)
+
+Get comfortable with loops, recursion and building basic data structures. Write your answer in each folder's `index.js` and run `npx jest <folder>`. For `linkedlist` and `tree`, change one `describe.skip` to `describe` at a time as you implement each method.
+
+| Step | Exercises | What you practise |
+|---|---|---|
+| 1a. Strings and numbers | `reversestring` → `palindrome` → `reverseint` → `maxchar` → `fizzbuzz` → `vowels` → `capitalize` → `chunk` → `anagrams` | Loops, character maps (frequency counting), array slicing |
+| 1b. Printing patterns and recursion | `steps` → `pyramid` → `matrix` → `fib` | Nested loops, boundary tracking, recursion vs iteration, memoization |
+| 1c. Stacks and queues | `stack` → `queue` → `weave` → `qfroms` → `events` | LIFO vs FIFO, building one structure from another, simple design |
+| 1d. Linked lists | `linkedlist` → `midpoint` → `circular` → `fromlast` | Pointer handling, fast/slow pointers, fixed-gap pointers |
+| 1e. Trees and sorting | `tree` → `levelwidth` → `bst` → `validate` → `sorting` | BFS vs DFS, BST insert/search, range validation, O(n²) vs O(n log n) sorts |
+
+### Stage 2: Core patterns ([Part 1](interview-guide/GUIDE.md), questions 1-8: 5 Easy, 3 Medium)
+
+Two Sum, Valid Palindrome, Valid Parentheses, Binary Search, Best Time to Buy and Sell Stock, Maximum Subarray, Longest Substring Without Repeating Characters, Merge Intervals.
+**Patterns:** hash map, two pointers, stack, binary search, running minimum, Kadane's algorithm, sliding window, sort-then-sweep. Part 1 also opens with a short primer on time and space complexity.
+
+### Stage 3: More fundamentals ([Part 2](interview-guide/GUIDE-2.md), questions 9-19: 7 Easy, 4 Medium)
+
+Contains Duplicate, Valid Anagram, Group Anagrams, Reverse Linked List, Linked List Cycle, Merge Two Sorted Lists, Climbing Stairs, Maximum Depth of Binary Tree, Product of Array Except Self, 3Sum, Container With Most Water.
+**Patterns:** hash set, frequency counts, canonical keys, linked list re-wiring, fast/slow pointers, intro to DP, tree recursion, prefix/suffix products, sort + two pointers.
+
+### Stage 4: Trees, graphs and design ([Part 3](interview-guide/GUIDE-3.md), questions 20-27: 1 Easy, 7 Medium)
+
+Binary Tree Level Order Traversal, Validate BST, Search in Rotated Sorted Array, Number of Islands, Top K Frequent Elements, Coin Change, LRU Cache, Move Zeroes.
+**Patterns:** BFS, recursion with bounds, modified binary search, grid DFS (flood fill), bucket sort, bottom-up DP, hash map + ordering, read/write pointers.
+
+### Stage 5: The remaining patterns ([Part 4](interview-guide/GUIDE-4.md), questions 28-40: 2 Easy, 11 Medium)
+
+Single Number, Counting Bits, House Robber, Longest Increasing Subsequence, Word Break, Longest Common Subsequence, Subsets, Combination Sum, Implement Trie, Kth Largest Element, Rotting Oranges, Course Schedule, Network Delay Time.
+**Patterns:** bit manipulation, 1D and 2D DP, backtracking, trie, heap (with a from-scratch [`heap.js`](interview-guide/heap.js)), multi-source BFS, topological sort, Dijkstra.
+
+### Stage 6: Hard problems ([Part 5](interview-guide/GUIDE-5.md), questions 41-50: 10 Hard)
+
+Trapping Rain Water, Minimum Window Substring, Sliding Window Maximum, Largest Rectangle in Histogram, Merge k Sorted Lists, Median of Two Sorted Arrays, N-Queens, Word Ladder, Binary Tree Maximum Path Sum, Serialize and Deserialize Binary Tree.
+**Patterns:** monotonic stack and deque, binary search on a partition, backtracking with constraint sets, BFS on an implicit graph, and combinations of earlier patterns. Part 5 opens with a table showing which earlier questions each hard problem builds on, and ends with a step-by-step approach for hard problems in interviews.
+
+## Topic coverage
+
+| Topic | Where |
+|---|---|
+| Complexity analysis (Big-O, time vs space) | Part 1 primer, and every question |
+| Arrays and strings | Warm-ups 1a; Q1, 2, 5, 7, 9-11, 17, 27 |
+| Hashing (maps, sets, frequency counts) | Warm-ups `maxchar`, `anagrams`; Q1, 9, 10, 11, 24, 26 |
+| Two pointers | Q2, 18, 19, 27, 41 |
+| Sliding window | Q7, 42, 43 |
+| Stacks and monotonic stacks/deques | Warm-ups 1c; Q3, 43, 44 |
+| Queues | Warm-ups 1c; Q20, 38, 48 |
+| Linked lists | Warm-ups 1d; Q12, 13, 14, 45 |
+| Binary search | Q4, 22, 31, 46 |
+| Sorting | Warm-up `sorting`; Q8, 18 |
+| Trees: traversal, BST | Warm-ups 1e; Q16, 20, 21, 49, 50 |
+| Heaps / priority queues | Q24 (discussion), 37, 40, 45 |
+| Tries | Q36 |
+| Graphs: BFS/DFS, grids | Q23, 38, 48 |
+| Graphs: topological sort, shortest paths | Q39, 40 |
+| Backtracking | Q34, 35, 47 |
+| Dynamic programming | Warm-up `fib`; Q6, 15, 25, 29, 30, 31, 32, 33 |
+| Greedy (and when it fails) | Q5, 19; counter-examples in Q25 and 30 |
+| Bit manipulation | Q28, 29 |
+| Design | Warm-up `events`; Q26, 36, 50 |
+
+**Not covered yet:** union-find (disjoint sets), segment trees and Fenwick trees, minimum spanning trees, and advanced string algorithms (KMP, rolling hash). These come up less often in typical interviews. Learn them after the stages above.
+
+## How to study a question
+
+1. Read only the **Problem** line and try it yourself for 15-20 minutes before reading the solution.
+2. Say the brute force and its complexity out loud, then look for what it wastes.
+3. Read the guide's explanation, then close it and write the solution from memory.
+4. Run the matching `solutionsN.js` file, or add your own assertions to it.
+5. Come back a few days later and solve it again without looking. Being able to re-derive a pattern is what makes it stick.

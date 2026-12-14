@@ -1,13 +1,18 @@
 {
   "name": "dev",
   "version": "1.0.0",
-  "description": "",
+  "description": "Warm-up DSA exercises. Each folder has directions in index.js and Jest tests in test.js.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest",
+    "test:solutions": "jest --config solutions/jest.config.js"
   },
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "testPathIgnorePatterns": ["/node_modules/", "<rootDir>/solutions/"]
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
   },
   "author": "stephen grider",
   "license": "ISC"

@@ -1,6 +1,6 @@
 # Coding Interview Guide, Part 3: 8 More Frequently Asked Questions
 
-Continues from [Part 1](./GUIDE.md) (1-8) and [Part 2](./GUIDE-2.md) (9-19). Code is in [`solutions3.js`](./solutions3.js) and is tested (`node interview-guide/solutions3.js`). **Time and space are always listed separately.**
+Continues from [Part 1](./GUIDE.md) (1-8) and [Part 2](./GUIDE-2.md) (9-19). Next: [Part 4](./GUIDE-4.md) (28-40: bits, DP, backtracking, trie, heap, graphs) and [Part 5](./GUIDE-5.md) (41-50, hard). Code is in [`solutions3.js`](./solutions3.js) and is tested (`node interview-guide/solutions3.js`). **Time and space are always listed separately.**
 
 This part moves into trees, graphs/grids, binary-search variations, DP and design questions. These are the next level up and show up constantly in screening rounds.
 
@@ -284,4 +284,6 @@ function moveZeroes(nums) {
 
 ## What to practise next
 
-Once these feel comfortable, the natural next problems are: Lowest Common Ancestor of a BST, Rotting Oranges (BFS on a grid), Course Schedule (cycle detection in a graph), House Robber and Longest Increasing Subsequence (more DP), Kth Largest Element (heap), and Trapping Rain Water (two pointers or prefix/suffix).
+Once these feel comfortable, continue with [Part 4](./GUIDE-4.md). It covers the patterns not yet seen: bit manipulation, more DP (House Robber, Longest Increasing Subsequence, Word Break, Longest Common Subsequence), backtracking, tries, heaps (Kth Largest Element), multi-source BFS (Rotting Oranges), topological sort (Course Schedule) and Dijkstra. Then [Part 5](./GUIDE-5.md) has 10 hard problems, starting with Trapping Rain Water.
+
+One more worth doing on your own with the tools from this part: **Lowest Common Ancestor of a BST.** Starting from the root, if both values are smaller go left, if both are larger go right, otherwise the current node is the answer. That's O(h) time and O(1) space iteratively.

@@ -1,0 +1,9 @@
+{
+  "name": "algos",
+  "private": true,
+  "description": "DSA learning path: warm-up exercises and a 50-question interview guide, easy to hard.",
+  "scripts": {
+    "test:guides": "node interview-guide/solutions.js && node interview-guide/solutions2.js && node interview-guide/solutions3.js && node interview-guide/solutions4.js && node interview-guide/solutions5.js",
+    "test:solutions": "npm --prefix exercises run test:solutions"
+  }
+}
