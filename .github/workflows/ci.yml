@@ -1,9 +1,10 @@
 name: CI
 
+# Validates every push (including main) and every pull request.
+# Deployment to Vercel is done manually; see "CI/CD" in README.md.
 on:
   push:
-    branches-ignore: [main]   # PRs and main are validated by the Deploy workflow
-  workflow_call:
+  pull_request:
 
 permissions:
   contents: read

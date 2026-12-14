@@ -24,9 +24,16 @@ How it works: each topic in `web/js/topics/` is pure logic that turns an operati
 ### CI/CD
 
 - `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`.
-- `.github/workflows/ci.yml` runs it on every push to a non-`main` branch.
-- `.github/workflows/deploy.yml` validates first, then deploys with the Vercel CLI: **push to `main` → production**, pull request → preview (URL commented on the PR). It finishes with a smoke test: production checks the public domain (`PRODUCTION_URL` in the workflow, because per-deployment URLs are behind Deployment Protection), and previews check the preview URL.
-- One-time setup: add the repository secret `VERCEL_TOKEN` (Vercel → Account Settings → Tokens). The Vercel org/project IDs are in the workflow file.
+- `.github/workflows/ci.yml` runs it on every push to any branch (including `main`) and on every pull request.
+- **Deployment is manual.** Pushing to `main` does not deploy. The site is the Vercel project `algolab` (production: https://algolab-mu.vercel.app). `vercel.json` publishes the `web/` folder as-is, with no build step. To deploy from the repository root with the [Vercel CLI](https://vercel.com/docs/cli):
+
+  ```bash
+  npx vercel link --scope pavankusunuris-projects --project algolab   # once per machine
+  npx vercel deploy --prod            # deploy the current checkout to production
+  ```
+
+  Run `node scripts/validate.mjs` first, since nothing else checks the code before it goes live.
+- The earlier automatic GitHub Actions deploy (`.github/workflows/deploy.yml`) was removed because it needs a `VERCEL_TOKEN` repository secret. To bring it back, restore the file from commit `e586eb6` (`git checkout e586eb6 -- .github/workflows/deploy.yml`) and add that secret under Settings → Secrets and variables → Actions → Secrets.
 
 ## Learning path: exercises and interview guide
 
