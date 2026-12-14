@@ -23,6 +23,10 @@ concurrency:
 env:
   VERCEL_ORG_ID: team_Be5QqxN9Tn8mDYN0IuQxLYG3
   VERCEL_PROJECT_ID: prj_nN2zXaf1WXoV5NiwqC1cOMKhnqFh
+  # Public production domain of the Vercel project. The per-deployment URL that
+  # `vercel deploy` prints is behind Deployment Protection (Standard Protection),
+  # so production is smoke-tested here, where real visitors go.
+  PRODUCTION_URL: https://algolab-mu.vercel.app
 
 jobs:
   validate:
@@ -70,13 +74,19 @@ jobs:
       - name: Smoke test the deployment
         run: |
           set -e
-          url="${{ steps.deploy.outputs.url }}"
-          # Deployment Protection can return 401 on preview URLs; production must return 200.
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            # `vercel deploy --prod` has already pointed the production domain at this deployment.
+            url="$PRODUCTION_URL"
+          else
+            url="${{ steps.deploy.outputs.url }}"
+          fi
           code=$(curl -s -o /tmp/index.html -w '%{http_code}' --retry 5 --retry-delay 5 --retry-all-errors "$url/")
           echo "GET $url/ -> $code"
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            # The public production domain must serve the app.
             [ "$code" = "200" ] && grep -q "AlgoLab" /tmp/index.html
           else
+            # Preview URLs are behind Deployment Protection, so 401 is expected there.
             [ "$code" = "200" ] || [ "$code" = "401" ]
           fi
 

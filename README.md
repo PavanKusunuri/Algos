@@ -25,7 +25,7 @@ How it works: each topic in `web/js/topics/` is pure logic that turns an operati
 
 - `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`.
 - `.github/workflows/ci.yml` runs it on every push to a non-`main` branch.
-- `.github/workflows/deploy.yml` validates first, then deploys with the Vercel CLI: **push to `main` → production**, pull request → preview (URL commented on the PR). It finishes with a smoke test of the deployed URL.
+- `.github/workflows/deploy.yml` validates first, then deploys with the Vercel CLI: **push to `main` → production**, pull request → preview (URL commented on the PR). It finishes with a smoke test: production checks the public domain (`PRODUCTION_URL` in the workflow, because per-deployment URLs are behind Deployment Protection), and previews check the preview URL.
 - One-time setup: add the repository secret `VERCEL_TOKEN` (Vercel → Account Settings → Tokens). The Vercel org/project IDs are in the workflow file.
 
 ## Learning path: exercises and interview guide
