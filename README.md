@@ -1,9 +1,34 @@
-# Algos: a DSA learning path from warm-ups to hard interview questions
+# Algos: learn data structures and algorithms, from warm-ups to hard interview questions
 
-Everything here is JavaScript and runs on Node.js. The repository has two parts:
+This repository has three parts that work together:
 
-- **`exercises/`**: 27 warm-up exercises (strings, recursion, stacks, queues, linked lists, trees, sorting). Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`.
-- **`interview-guide/`**: 50 classic interview questions in 5 parts, ordered from easy to hard. Each one has a brute-force approach, the optimal approach, time and space complexity listed separately, and *why* the pattern works. Every solution is in a runnable, tested `solutionsN.js` file.
+- **[AlgoLab](#algolab--see-algorithms-think)** (`web/`): an interactive site with animated lessons that show each data structure and algorithm step by step, with the matching JavaScript and Python code highlighted. It also has a patterns guide and a Blind 75 tracker.
+- **Warm-up exercises** (`exercises/`): 27 small exercises (strings, recursion, stacks, queues, linked lists, trees, sorting). Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`.
+- **Interview guide** (`interview-guide/`): 50 classic interview questions in 5 parts, ordered from easy to hard. Each one has a brute-force approach, the optimal approach, time and space complexity listed separately, and *why* the pattern works. Every solution is in a runnable, tested `solutionsN.js` file.
+
+Use AlgoLab to *see* how a structure or pattern works, then use the exercises and the interview guide to *practise* it. The [learning path](#learning-path-exercises-and-interview-guide) below gives the order.
+
+## AlgoLab — see algorithms think
+
+Interactive, animated lessons on data structures and algorithms, with the matching **JavaScript** and **Python** code highlighted line by line. Static site, no build step: the site lives in [`web/`](web) and is deployed to Vercel (`vercel.json` sets `outputDirectory: web`).
+
+Topics: Array, Linked List, Stack, Queue, Hash Table, BST, Min-Heap, Graph (BFS/DFS), Sorting (5 algorithms), Binary Search, Recursion & Memoization, Dijkstra, Dynamic Programming (coin change, LCS, knapsack), Big-O explorer.
+
+**Interview prep:** a guide to 28 patterns (the 20 from the "DSA 20 patterns" checklist plus 8 extras: hashing, two heaps, trie, shortest path, grid/matrix, divide & conquer, binary search on the answer, stack matching) at `#/patterns`, each with signals, a JS/Python template, a worked example and pitfalls; every pattern links to an animated lesson. 14 new pattern lessons were added (Two Pointers, Sliding Window, Fast & Slow, Prefix Sum, Monotonic Stack, Merge Intervals, Cyclic Sort, Topological Sort, Union-Find, Backtracking, Greedy, Bit Manipulation, Trie, Grid/Matrix); the rest reuse the data-structure and algorithm lessons. `#/blind75` is a Blind 75 tracker with progress saved in the browser, filters by difficulty/topic/pattern, and hints.
+
+Run locally: `cd web && python3 -m http.server 8000` (or any static server).
+
+How it works: each topic in `web/js/topics/` is pure logic that turns an operation into animation *frames* (`scene` + narration + code-line tag); `web/js/scene.js` tweens between frames in SVG; `web/js/app.js` is the player, code panel, playground (JS in a Web Worker, Python via Pyodide) and quizzes.
+
+
+### CI/CD
+
+- `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`.
+- `.github/workflows/ci.yml` runs it on every push to a non-`main` branch.
+- `.github/workflows/deploy.yml` validates first, then deploys with the Vercel CLI: **push to `main` → production**, pull request → preview (URL commented on the PR). It finishes with a smoke test of the deployed URL.
+- One-time setup: add the repository secret `VERCEL_TOKEN` (Vercel → Account Settings → Tokens). The Vercel org/project IDs are in the workflow file.
+
+## Learning path: exercises and interview guide
 
 | | Easy | Medium | Hard | Total |
 |---|---|---|---|---|
@@ -11,7 +36,7 @@ Everything here is JavaScript and runs on Node.js. The repository has two parts:
 
 Difficulty labels follow LeetCode's ratings for these problems. Platforms occasionally re-rate problems, so treat them as a guide.
 
-## Quick start
+### Quick start
 
 Requires Node.js 18 or newer.
 
@@ -30,11 +55,11 @@ npm run test:solutions                  # tests the reference solutions instead
 
 `npm test` runs against the `index.js` files you edit, so unsolved exercises fail until you solve them. That's expected. `npm run test:solutions` runs the **same** test files against `exercises/solutions/` (and also enables the `describe.skip` blocks in `linkedlist` and `tree`). Use it to check that the tests themselves pass, or to compare your answer with a reference.
 
-## The learning path
+### The learning path
 
 Work through the stages in order. Each stage assumes the ones before it. Inside a stage, the order shown goes from easier to harder.
 
-### Stage 1: Warm-ups (`exercises/`)
+#### Stage 1: Warm-ups (`exercises/`)
 
 Get comfortable with loops, recursion and building basic data structures. Write your answer in each folder's `index.js` and run `npx jest <folder>`. For `linkedlist` and `tree`, change one `describe.skip` to `describe` at a time as you implement each method.
 
@@ -46,32 +71,32 @@ Get comfortable with loops, recursion and building basic data structures. Write 
 | 1d. Linked lists | `linkedlist` → `midpoint` → `circular` → `fromlast` | Pointer handling, fast/slow pointers, fixed-gap pointers |
 | 1e. Trees and sorting | `tree` → `levelwidth` → `bst` → `validate` → `sorting` | BFS vs DFS, BST insert/search, range validation, O(n²) vs O(n log n) sorts |
 
-### Stage 2: Core patterns ([Part 1](interview-guide/GUIDE.md), questions 1-8: 5 Easy, 3 Medium)
+#### Stage 2: Core patterns ([Part 1](interview-guide/GUIDE.md), questions 1-8: 5 Easy, 3 Medium)
 
 Two Sum, Valid Palindrome, Valid Parentheses, Binary Search, Best Time to Buy and Sell Stock, Maximum Subarray, Longest Substring Without Repeating Characters, Merge Intervals.
 **Patterns:** hash map, two pointers, stack, binary search, running minimum, Kadane's algorithm, sliding window, sort-then-sweep. Part 1 also opens with a short primer on time and space complexity.
 
-### Stage 3: More fundamentals ([Part 2](interview-guide/GUIDE-2.md), questions 9-19: 7 Easy, 4 Medium)
+#### Stage 3: More fundamentals ([Part 2](interview-guide/GUIDE-2.md), questions 9-19: 7 Easy, 4 Medium)
 
 Contains Duplicate, Valid Anagram, Group Anagrams, Reverse Linked List, Linked List Cycle, Merge Two Sorted Lists, Climbing Stairs, Maximum Depth of Binary Tree, Product of Array Except Self, 3Sum, Container With Most Water.
 **Patterns:** hash set, frequency counts, canonical keys, linked list re-wiring, fast/slow pointers, intro to DP, tree recursion, prefix/suffix products, sort + two pointers.
 
-### Stage 4: Trees, graphs and design ([Part 3](interview-guide/GUIDE-3.md), questions 20-27: 1 Easy, 7 Medium)
+#### Stage 4: Trees, graphs and design ([Part 3](interview-guide/GUIDE-3.md), questions 20-27: 1 Easy, 7 Medium)
 
 Binary Tree Level Order Traversal, Validate BST, Search in Rotated Sorted Array, Number of Islands, Top K Frequent Elements, Coin Change, LRU Cache, Move Zeroes.
 **Patterns:** BFS, recursion with bounds, modified binary search, grid DFS (flood fill), bucket sort, bottom-up DP, hash map + ordering, read/write pointers.
 
-### Stage 5: The remaining patterns ([Part 4](interview-guide/GUIDE-4.md), questions 28-40: 2 Easy, 11 Medium)
+#### Stage 5: The remaining patterns ([Part 4](interview-guide/GUIDE-4.md), questions 28-40: 2 Easy, 11 Medium)
 
 Single Number, Counting Bits, House Robber, Longest Increasing Subsequence, Word Break, Longest Common Subsequence, Subsets, Combination Sum, Implement Trie, Kth Largest Element, Rotting Oranges, Course Schedule, Network Delay Time.
 **Patterns:** bit manipulation, 1D and 2D DP, backtracking, trie, heap (with a from-scratch [`heap.js`](interview-guide/heap.js)), multi-source BFS, topological sort, Dijkstra.
 
-### Stage 6: Hard problems ([Part 5](interview-guide/GUIDE-5.md), questions 41-50: 10 Hard)
+#### Stage 6: Hard problems ([Part 5](interview-guide/GUIDE-5.md), questions 41-50: 10 Hard)
 
 Trapping Rain Water, Minimum Window Substring, Sliding Window Maximum, Largest Rectangle in Histogram, Merge k Sorted Lists, Median of Two Sorted Arrays, N-Queens, Word Ladder, Binary Tree Maximum Path Sum, Serialize and Deserialize Binary Tree.
 **Patterns:** monotonic stack and deque, binary search on a partition, backtracking with constraint sets, BFS on an implicit graph, and combinations of earlier patterns. Part 5 opens with a table showing which earlier questions each hard problem builds on, and ends with a step-by-step approach for hard problems in interviews.
 
-## Topic coverage
+### Topic coverage
 
 | Topic | Where |
 |---|---|
@@ -96,9 +121,9 @@ Trapping Rain Water, Minimum Window Substring, Sliding Window Maximum, Largest R
 | Bit manipulation | Q28, 29 |
 | Design | Warm-up `events`; Q26, 36, 50 |
 
-**Not covered yet:** union-find (disjoint sets), segment trees and Fenwick trees, minimum spanning trees, and advanced string algorithms (KMP, rolling hash). These come up less often in typical interviews. Learn them after the stages above.
+**Not covered yet in the exercises and guide:** union-find (disjoint sets; AlgoLab has an animated lesson for it), segment trees and Fenwick trees, minimum spanning trees, and advanced string algorithms (KMP, rolling hash). These come up less often in typical interviews. Learn them after the stages above.
 
-## How to study a question
+### How to study a question
 
 1. Read only the **Problem** line and try it yourself for 15-20 minutes before reading the solution.
 2. Say the brute force and its complexity out loud, then look for what it wastes.
