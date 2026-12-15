@@ -33,9 +33,9 @@ button,input,textarea{font:inherit;color:inherit}
 .navbtn{border:1px solid var(--line);background:var(--card);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:.9rem;color:var(--ink);display:inline-flex;gap:8px;align-items:center;text-decoration:none!important;transition:.15s}
 .navbtn:hover{border-color:var(--accent);transform:translateY(-1px)}
 .menu{position:absolute;top:62px;left:0;right:0;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow);display:none;padding:20px 0 26px}
-.menu.open{display:block}
+.menu.open{display:block;max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);overflow-y:auto;overscroll-behavior:contain}
 .menu h4{margin:0 0 8px;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.menu .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+.menu .cols{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
 .menu a.item{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--ink);text-decoration:none}
 .menu a.item:hover{background:var(--card2)}
 .dot{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:.95rem;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);flex:none}
