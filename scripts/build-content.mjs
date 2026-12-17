@@ -36,6 +36,15 @@ export const STAGES = [
     items: [['linkedlist', 'Linked List'], ['midpoint', 'Midpoint of a List'], ['circular', 'Circular List'], ['fromlast', 'Nth from Last']] },
   { id: '1e', title: 'Trees and sorting', learn: 'BFS vs DFS, BST insert/search, range validation, O(n²) vs O(n log n) sorts',
     items: [['tree', 'Tree Traversal'], ['levelwidth', 'Level Width'], ['bst', 'Binary Search Tree'], ['validate', 'Validate a BST'], ['sorting', 'Sorting Algorithms']] },
+  // Stage 2: real interview questions (strings, arrays, objects), each with its method, time and space in the reference solution.
+  { id: '2a', title: 'Real questions: strings and characters', learn: 'Sets, frequency maps (objects), one-pass scans, trimming and splitting',
+    items: [['uniquechars', 'Unique Characters'], ['isunique', 'Are All Characters Unique?'], ['firstunique', 'First Non-Repeating Character'], ['duplicatechars', 'Find Duplicate Characters'], ['charfrequency', 'Character Frequency'], ['reversewords', 'Reverse the Words'], ['longestword', 'Longest Word'], ['wordfrequency', 'Word Frequency']] },
+  { id: '2b', title: 'Real questions: arrays', learn: 'Set and Map lookups, two pointers, running values, recursion for nesting',
+    items: [['uniquearray', 'Unique Elements of an Array'], ['findduplicates', 'Find Duplicates in an Array'], ['secondlargest', 'Second Largest Number'], ['missingnumber', 'Missing Number'], ['intersection', 'Intersection of Two Arrays'], ['mergesorted', 'Merge Two Sorted Arrays'], ['rotatearray', 'Rotate an Array'], ['flattenarray', 'Flatten a Nested Array']] },
+  { id: '2c', title: 'Real questions: objects', learn: 'Grouping, inverting, recursion over nested objects, deep copy and deep compare',
+    items: [['groupby', 'Group Objects by a Key'], ['invertobject', 'Invert an Object'], ['flattenobject', 'Flatten a Nested Object'], ['deepclone', 'Deep Clone'], ['deepequal', 'Deep Equality'], ['deepmerge', 'Deep Merge']] },
+  { id: '2d', title: 'Real questions: challenging', learn: 'Hash sets for O(n), sorting by a computed key, expanding around a centre, string tricks',
+    items: [['compressstring', 'String Compression'], ['longestcommonprefix', 'Longest Common Prefix'], ['stringrotation', 'String Rotation'], ['sortbyfrequency', 'Sort by Frequency'], ['longestconsecutive', 'Longest Consecutive Sequence'], ['longestpalindrome', 'Longest Palindromic Substring']] },
 ];
 // Files the learner edits (besides index.js). Every other helper file is read-only.
 const EXTRA_EDITABLE = { weave: ['queue.js'] };
