@@ -103,6 +103,19 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   for (const [label, n] of [['Interview Guide', questions.length], ['Warm-up Exercises', exercises.length]])
     if (!app.includes(`${label} (${n})`)) bad(`app.js: menu should say "${label} (${n})"`);
   for (const text of [`${questions.length} questions`, `${exercises.length} exercises`]) if (!app.includes(text)) bad(`app.js: home card should say "${text}"`);
+  // Every guide solutions file must run, and every code block in Parts 6-8 must be the tested code
+  // in its solutionsN.js (comments may differ).
+  for (const f of fs.readdirSync(path.join(root, 'interview-guide')).filter((x) => /^solutions\d*\.js$/.test(x))) {
+    const r = spawnSync(process.execPath, [path.join(root, 'interview-guide', f)], { encoding: 'utf8' });
+    if (r.status !== 0) bad(`interview-guide/${f} fails: ${(r.stderr || r.stdout).trim().split('\n').slice(0, 4).join(' ')}`);
+  }
+  const bare = (code) => code.replace(/(^|\s)\/\/ .*$/gm, '').replace(/\s+/g, ' ').trim();
+  for (const n of [6, 7, 8]) {
+    const md = fs.readFileSync(path.join(root, `interview-guide/GUIDE-${n}.md`), 'utf8');
+    const src = bare(fs.readFileSync(path.join(root, `interview-guide/solutions${n}.js`), 'utf8'));
+    for (const [, code] of md.matchAll(/```js\n([\s\S]*?)```/g))
+      if (!src.includes(bare(code))) bad(`GUIDE-${n}.md: this code block is not in solutions${n}.js, so it is untested: ${code.split('\n')[0]}`);
+  }
   console.log(`✓ guide: ${GUIDE.parts.length} parts, ${questions.length} questions · exercises: ${solved}/${exercises.length} reference solutions pass in the browser test runner`);
 }
 
