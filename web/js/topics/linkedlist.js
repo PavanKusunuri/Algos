@@ -238,6 +238,7 @@ print(list(lst))     # [9, 7, 3, 1]`,
   learn: [
     { h: 'The big idea', html: `<p>A linked list is a chain of small <b>node</b> objects. Each node stores a value and a <b>pointer</b> (reference) to the next node. The list itself only remembers the <code>head</code> — the first node.</p><p>Nodes can live anywhere in memory, so adding or removing one only means <b>re-wiring a couple of pointers</b> — no shifting. The trade-off: to reach item #5 you must <b>walk</b> through items #0–#4.</p>` },
     { h: 'Pointer surgery', html: `<p>Almost every linked-list bug is about the <b>order</b> of pointer updates. To insert after <code>prev</code>: first point the <i>new</i> node at <code>prev.next</code>, <i>then</i> point <code>prev</code> at the new node. Reverse the order and you lose the rest of the list! Run <b>insert at</b> and watch the order.</p>` },
+    { h: 'What to learn here', html: `<ul><li>Access by position is <b>O(n)</b> (walk from the head), but inserting or removing at a node you already hold is <b>O(1)</b>: just re-point arrows.</li><li>Save <code>next</code> before you change <code>curr.next</code>, or you lose the rest of the list. Run <b>reverse</b> to see why.</li><li>A <b>dummy head</b> node removes special cases for an empty list or changing the head (merge two lists, remove nth from end).</li><li>The interview toolkit: reverse (iterative and recursive), <b>fast &amp; slow pointers</b> (cycle, middle), <b>two pointers n apart</b> (nth from end), merging sorted lists, and a hash map + doubly linked list for an <b>LRU cache</b>.</li><li>Always test: empty list, one node, two nodes, and the last node.</li></ul>` },
   ],
   lang: [
     ['JavaScript', `Nodes are plain objects: <code>{ value, next }</code>. Setting <code>curr.next = null</code> ends the chain; the garbage collector frees unreachable nodes.`],
@@ -351,23 +352,24 @@ print(list(lst))     # [9, 7, 3, 1]`,
             const P = (extra = []) => [...(prev ? [{ name: 'prev', id: prev.id, up: false, cls: 'c3' }] : []), ...(curr ? [{ name: 'curr', id: curr.id, up: false }] : []), ...extra];
             snap(F, `Reverse by walking once and flipping each <code>next</code> arrow. Start with <code>prev = null</code>, <code>curr = head</code>.`, 'start', { ptrs: P(), cls: { [curr.id]: 'active' } });
             const origSlot = new Map(o.map((x) => [x.id, x.slot]));
+            let done = 0;
             while (curr) {
               const nxt = curr.next === 'nil' ? null : items.find((i) => i.id === curr.next);
-              snap(F, `Save <code>next = curr.next</code> so we don't lose the rest.`, 'save', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'active' } });
+              snap(F, `Node <b>${curr.v}</b>: save <code>next = curr.next</code> (${nxt ? `node ${nxt.v}` : 'null'}) first.${done ? '' : ' Once we flip the arrow, this is our only way to reach the rest of the list.'}`, 'save', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'active' } });
               curr.next = prev ? prev.id : 'nil'; curr.ecls = 'swap';
-              snap(F, `Flip: <code>curr.next = prev</code>. The arrow now points backwards.`, 'flip', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'swap' } });
+              snap(F, `Flip: <code>curr.next = prev</code>, so node <b>${curr.v}</b> now points ${prev ? `back to node ${prev.v}` : 'to null (it will be the new tail)'}.`, 'flip', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'swap' } });
               curr.ecls = '';
               prev = curr; curr = nxt;
-              snap(F, `Advance: <code>prev = curr; curr = next</code>.`, 'advance', { ptrs: P(), cls: prev ? { [prev.id]: 'found' } : {} });
+              snap(F, `Advance: <code>prev</code> moves to node ${prev.v}, <code>curr</code> moves to ${curr ? `node ${curr.v}` : 'null'}. ${++done} of ${n} arrows flipped.`, 'advance', { ptrs: P(), cls: prev ? { [prev.id]: 'found' } : {} });
             }
             headId = prev.id;
-            snap(F, `<code>curr</code> fell off the end, so <code>prev</code> is the new head.`, 'head', { cls: { [prev.id]: 'found' } });
+            snap(F, `<code>curr</code> is null, so the loop ends. <code>prev</code> (node ${prev.v}) is the new head.`, 'head', { cls: { [prev.id]: 'found' } });
             // final layout in new order
             const rev = o.slice().reverse();
             rev.forEach((it, i) => { it.slot = i; });
             // the node that used to be last now needs "nil" slot logic: handled by n
             for (const it of o) if (it.next === 'nil') it.next = 'nil';
-            snap(F, `Reversed in one pass: <b>O(n)</b> time, <b>O(1)</b> extra space.`, 'head');
+            snap(F, `Reversed in one pass: <b>O(n)</b> time, <b>O(1)</b> extra space. Brute force would copy the values into an array and rebuild the list: O(n) extra space.`, 'head');
             break;
           }
         }

@@ -5,7 +5,8 @@ const N = 8;
 export default {
   id: 'unionfind', group: 'Patterns', title: 'Union-Find', icon: '🔗', color: '#60a5fa',
   tagline: 'Track which items are connected — merging groups and asking “same group?” in near O(1).',
-  ops: [{ id: 'union', label: 'union(a, b)', args: [{ n: 'a', d: 0 }, { n: 'b', d: 1 }] }, { id: 'find', label: 'find(x)', args: [{ n: 'x', d: 3 }] }, { id: 'connected', label: 'connected(a, b)', args: [{ n: 'a', d: 0 }, { n: 'b', d: 3 }] }],
+  ops: [{ id: 'union', label: 'union(a, b)', args: [{ n: 'a', d: 0 }, { n: 'b', d: 1 }] }, { id: 'find', label: 'find(x)', args: [{ n: 'x', d: 3 }] }, { id: 'connected', label: 'connected(a, b)', args: [{ n: 'a', d: 0 }, { n: 'b', d: 3 }] }, { id: 'edges', label: 'find a cycle in edges', args: [] }],
+  intro: `The starting forest has three groups. The chain 3 → 2 → 1 → 0 is deliberately tall: run <b>find(3)</b> to watch <b>path compression</b> flatten it, then <b>union</b> two groups, and <b>find a cycle in edges</b> for the classic interview use.`,
   actions: [{ id: 'demo', label: '⚡ Auto-demo' }],
   snippets: {
     union: { js: `
@@ -43,6 +44,26 @@ def find(x):
     while p[x] != root:                  #@compress
         p[x], x = root, p[x]
     return root                          #@done` },
+    edges: { js: `
+// Which edge closes a cycle? (Redundant Connection)
+function firstCycleEdge(n, edges) {
+  const p = Array.from({ length: n }, (_, i) => i);
+  for (const [a, b] of edges) {               //@loop
+    const ra = find(a), rb = find(b);         //@find
+    if (ra === rb) return [a, b];             //@same
+    p[rb] = ra;                               //@link
+  }
+  return null;                                //@done
+}`, py: `
+# Which edge closes a cycle? (Redundant Connection)
+def first_cycle_edge(n, edges):
+    p = list(range(n))
+    for a, b in edges:                        #@loop
+        ra, rb = find(a), find(b)             #@find
+        if ra == rb:                          #@same
+            return [a, b]
+        p[rb] = ra                            #@link
+    return None                               #@done` },
     connected: { js: `
 function connected(a, b) {
   return find(a) === find(b);            //@find,done
@@ -110,6 +131,7 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
   learn: [
     { h: 'The big idea', html: `<p>Every group is a little tree; the <b>root</b> is the group's name. <code>find(x)</code> walks up parent links to the root. <code>union(a, b)</code> hooks one root under the other. “Are a and b connected?” = “do they have the same root?”.</p>` },
     { h: 'Two tricks that make it fast', html: `<ul><li><b>Union by size</b> — hang the smaller tree under the bigger one so trees stay shallow.</li><li><b>Path compression</b> — after a find, point every node on the path straight at the root.</li></ul><p>Together: almost O(1) per operation. Try <b>union(1,3)</b> then <b>find(0)</b> and watch the tree flatten. Guide: <a href="#/pattern/union-find">Union-Find pattern page</a>.</p>` },
+    { h: 'What to learn here', html: `<ul><li>The whole structure is one array: <code>p[i]</code> is i's parent, and a root is its own parent.</li><li><code>find</code> walks to the root; <code>union</code> links two roots; <code>connected</code> compares roots.</li><li>Why both tricks matter: without them a chain can grow to length n and <code>find</code> becomes O(n). With them, each operation is O(α(n)), where α grows so slowly it is under 5 for any real input.</li><li>Interview signals: "are these connected?", "number of connected components / provinces", "redundant connection", "graph valid tree", "accounts merge", and Kruskal's minimum spanning tree.</li><li>Limitation: it can merge groups but never split them.</li></ul>` },
   ],
   lang: [['JavaScript', `A plain array is the whole data structure — <code>p[i]</code> is i's parent.`], ['Python', `Same: a list. Avoid recursive <code>find</code> on huge inputs (recursion limit) — use the loop.`]],
   complexity: [['find / union', '≈ O(1)'], ['Build n sets', 'O(n)'], ['Space', 'O(n)']],
@@ -117,10 +139,12 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
   quiz: [
     { q: 'How do you test if a and b are connected?', o: ['Compare a == b', 'find(a) == find(b)', 'Loop through all items', 'p[a] == p[b]'], a: 1, why: 'Same root ⇒ same group (p[a] may just be a different parent in the same tree).' },
     { q: 'union(a, b) when find(a) == find(b) means…', o: ['They merge again', 'The edge would form a cycle — nothing changes', 'Error', 'Sizes double'], a: 1, why: 'Already connected; useful for detecting redundant edges.' },
+    { q: 'What does path compression do?', o: ['Deletes nodes', 'Points every node on a find path straight at the root', 'Merges two groups', 'Sorts the parent array'], a: 1, why: 'After it, those nodes are one hop from the root, so later finds are almost instant.' },
   ],
   create() {
     let p, size;
-    const init = () => { p = Array.from({ length: N }, (_, i) => i); size = Array(N).fill(1); };
+    // A starting forest with a tall chain (3 → 2 → 1 → 0), so find() has a path to compress.
+    const init = () => { p = [0, 0, 1, 2, 4, 4, 6, 6]; size = [4, 1, 1, 1, 2, 1, 2, 1]; };
     init();
     const layout = () => {
       const ch = {}; p.forEach((v, i) => { if (v !== i) (ch[v] ||= []).push(i); });
@@ -128,14 +152,16 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
       const rec = (u, d) => { maxD = Math.max(maxD, d); dep[u] = d; const c = ch[u] || []; if (!c.length) { pos[u] = leaf++; return; } c.forEach((k) => rec(k, d + 1)); pos[u] = (pos[c[0]] + pos[c[c.length - 1]]) / 2; };
       p.forEach((v, i) => { if (v === i) rec(i, 0); });
       const cw = Math.min(90, 780 / Math.max(leaf, 1)), x0 = 430 - ((leaf - 1) * cw) / 2;
-      return { X: (u) => x0 + pos[u] * cw, Y: (u) => 60 + dep[u] * 75, h: 60 + maxD * 75 + 70 };
+      return { X: (u) => x0 + pos[u] * cw, Y: (u) => 88 + dep[u] * 70, h: 88 + maxD * 70 + 70 };
     };
     const draw = (o = {}) => {
       const L = layout(), nodes = [], edges = [];
       p.forEach((v, i) => {
         nodes.push({ id: 'u' + i, shape: 'circle', x: L.X(i), y: L.Y(i), w: 44, h: 44, text: i, cls: (o.cls || {})[i] || (v === i ? 'c1' : '') });
         if (v !== i) edges.push({ id: 'e' + i, a: 'u' + i, b: 'u' + v, cls: (o.ecls || {})[i] || '' });
+        else nodes.push({ id: 'sz' + i, shape: 'text', x: L.X(i), y: L.Y(i) - 32, text: 'size ' + size[i], cls: 'idx', fs: 11 });
       });
+      if (o.out) nodes.push({ id: 'out', shape: 'text', x: 840, y: 24, text: o.out, cls: 'big found', anchor: 'end' });
       const roots = p.filter((v, i) => v === i).length;
       nodes.push({ id: 'info', shape: 'text', x: 430, y: Math.max(L.h, 200) + 10, text: `${roots} group${roots === 1 ? '' : 's'}  ·  p = [${p.join(', ')}]`, cls: 'idx', fs: 13 });
       return sc(nodes, edges, 860, Math.max(L.h, 200) + 40);
@@ -145,9 +171,11 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
       const path = [x]; let r = x;
       F.push(fr(draw({ cls: { [x]: 'compare' } }), `${label}find(${x}): start at ${x}.`, tags.init));
       while (p[r] !== r) { r = p[r]; path.push(r); F.push(fr(draw({ cls: Object.fromEntries(path.map((k) => [k, 'compare'])) }), `${label}Follow the parent up → ${r}.`, tags.walk)); }
-      F.push(fr(draw({ cls: { [r]: 'found' } }), `${label}${r} is its own parent → it's the <b>root</b> (the group's name).`, tags.walk));
+      F.push(fr(draw({ cls: { [r]: 'found' } }), `${label}${r} is its own parent → it's the <b>root</b> (the group's name). That took ${path.length - 1} hop${path.length === 2 ? '' : 's'}.`, tags.walk));
       const fix = path.slice(0, -1).filter((k) => p[k] !== r);
-      for (const k of fix) { p[k] = r; F.push(fr(draw({ cls: { [k]: 'swap', [r]: 'found' } }), `<b>Path compression</b>: point ${k} straight at the root ${r}.`, tags.compress)); }
+      if (fix.length) F.push(fr(draw({ cls: Object.fromEntries([...fix.map((k) => [k, 'compare']), [r, 'found']]) }), `${label}${fix.join(', ')} ${fix.length === 1 ? 'is' : 'are'} not pointing straight at the root. Fix that now so the next find is one hop.`, tags.compress));
+      for (const k of fix) { p[k] = r; F.push(fr(draw({ cls: { [k]: 'swap', [r]: 'found' } }), `${label}<b>Path compression</b>: point ${k} straight at the root ${r}.`, tags.compress)); }
+      if (fix.length) F.push(fr(draw({ cls: { [r]: 'found' } }), `${label}The tree is flatter now: every node on that path is one hop from ${r}.`, tags.compress));
       return r;
     };
     const FT = { init: 'init', walk: 'walk', compress: 'compress' }, UT = { init: 'find', walk: 'find', compress: 'find' };
@@ -162,6 +190,31 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
       run(op, x) {
         const F = [];
         if (op === 'find') { const v = Math.round(x.x); need(v >= 0 && v < N, `Pick 0–${N - 1}.`); const r = doFind(v, F, FT); F.push(fr(draw({ cls: { [r]: 'found', [v]: 'compare' } }), `find(${v}) = <b>${r}</b>.`, 'done')); return F; }
+        if (op === 'edges') {
+          init(); p = Array.from({ length: N }, (_, i) => i); size = Array(N).fill(1);
+          const E = [[0, 1], [1, 2], [3, 4], [5, 6], [4, 5], [2, 0], [6, 3]];
+          const done = [];
+          const lst = () => 'edges: ' + E.map(([u, v], k) => (k < done.length ? (done[k] ? '✓' : '✗') : '') + `${u}-${v}`).join('  ');
+          F.push(fr(draw({ out: lst() }), `Start with ${N} separate nodes. Add the edges one by one; an edge whose ends are <i>already connected</i> closes a cycle.`, 'loop'));
+          let cyc = null;
+          for (const [u, v] of E) {
+            F.push(fr(draw({ cls: { [u]: 'active', [v]: 'active' }, out: lst() }), `Edge ${u}–${v}: find both roots.`, 'loop'));
+            let ru = u; while (p[ru] !== ru) ru = p[ru];
+            let rv = v; while (p[rv] !== rv) rv = p[rv];
+            if (ru === rv) {
+              done.push(false); cyc = [u, v];
+              F.push(fr(draw({ cls: { [u]: 'swap', [v]: 'swap', [ru]: 'found' }, out: lst() }), `find(${u}) = find(${v}) = <b>${ru}</b>: they are already connected, so edge ${u}–${v} closes a <b>cycle</b>. This is the redundant edge.`, 'same'));
+              break;
+            }
+            F.push(fr(draw({ cls: { [ru]: 'compare', [rv]: 'compare' }, out: lst() }), `Roots ${ru} and ${rv} differ: no cycle yet.`, 'find'));
+            let big = ru, small = rv; if (size[ru] < size[rv]) { big = rv; small = ru; }
+            p[small] = big; size[big] += size[small]; done.push(true);
+            F.push(fr(draw({ cls: { [small]: 'new', [big]: 'found' }, ecls: { [small]: 'found' }, out: lst() }), `Link root ${small} under ${big}. Group size is now ${size[big]}.`, 'link'));
+          }
+          const groups = p.filter((v, i) => v === i).length;
+          F.push(fr(draw({ out: cyc ? `cycle at ${cyc[0]}-${cyc[1]}` : 'no cycle' }), cyc ? `Answer: <b>[${cyc[0]}, ${cyc[1]}]</b>. Each edge cost about O(1), so the whole check is O(E · α(N)). The same loop answers "is this graph a valid tree?" and "how many connected components?" (${groups} groups here).` : 'No edge closed a cycle.', 'done'));
+          return F;
+        }
         const a = Math.round(x.a), b = Math.round(x.b); need([a, b].every((v) => v >= 0 && v < N), `Pick values 0–${N - 1}.`);
         if (op === 'connected') {
           const ra = doFind(a, F, UT, ''), rb = doFind(b, F, UT, '');
