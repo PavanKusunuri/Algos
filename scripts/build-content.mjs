@@ -5,10 +5,12 @@
 //   node scripts/build-content.mjs --check  fail if the file is out of date (used by validate.mjs)
 //
 // Sources (edit these, not the generated file):
-//   interview-guide/GUIDE*.md                 the 5 guide parts
+//   interview-guide/GUIDE*.md                 the 8 guide parts (100 questions)
+//   interview-guide/meta-1.mjs, meta-2.mjs    what each question teaches, hints, approach tables
 //   exercises/<name>/{index,test,...}.js      starter code, tests and helper files
 //   exercises/linkedlist/directions.html      the linked list API table
 //   exercises/solutions/<name>/*.js           reference solutions
+//   exercises/hints.mjs                       three hints per exercise
 //
 // No dependencies. The Markdown converter supports exactly what the guides use
 // (headings, paragraphs, lists, tables, blockquotes, rules, fenced code, and
@@ -22,6 +24,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'web/js/content-data.js');
 const REPO = 'https://github.com/PavanKusunuri/Algos';
 const { highlight } = await import(pathToFileURL(path.join(ROOT, 'web/js/highlight.js')).href);
+const EX_HINTS = (await import(pathToFileURL(path.join(ROOT, 'exercises/hints.mjs')).href)).default;
+const META = { ...(await import(pathToFileURL(path.join(ROOT, 'interview-guide/meta-1.mjs')).href)).default, ...(await import(pathToFileURL(path.join(ROOT, 'interview-guide/meta-2.mjs')).href)).default };
 
 /* ---------------------------------------------------------------- warm-up exercises: order and titles */
 // Same stages and order as the README's learning path (Stage 1).
@@ -176,17 +180,36 @@ function parsePart(file, n) {
     if (!q) return { type: 'section', title: plain(heading), html: markdown(text) };
     const problem = text.match(/^\*\*Problem:\*\*\s*([^\n]+)/m);
     if (!problem) throw new Error(`build-content: question ${q[1]} in ${file} has no "**Problem:**" line`);
-    return { type: 'question', n: +q[1], title: plain(q[2]), difficulty: q[3], pattern: plain(q[4]), summary: plain(problem[1]), html: markdown(text) };
+    // The statement is the "**Problem:**" paragraph; everything after it is the solution,
+    // which the site keeps hidden until the learner asks for it.
+    const tl = text.split('\n'), p0 = tl.findIndex((l) => /^\*\*Problem:\*\*/.test(l));
+    let p1 = p0;
+    while (p1 < tl.length && tl[p1].trim()) p1++;
+    const statement = tl.slice(p0, p1).join('\n'), solution = trimRules([...tl.slice(0, p0), ...tl.slice(p1)]).join('\n');
+    const meta = META[+q[1]];
+    if (!meta) throw new Error(`build-content: question ${q[1]} has no entry in interview-guide/meta-*.mjs`);
+    if (!meta.learn || meta.hints?.length !== 3 || !meta.approaches?.length || meta.approaches.some((a) => a.length !== 4))
+      throw new Error(`build-content: meta for question ${q[1]} needs learn, 3 hints and approaches [name, idea, time, space]`);
+    return {
+      type: 'question', n: +q[1], title: plain(q[2]), difficulty: q[3], pattern: plain(q[4]), summary: plain(problem[1]),
+      statement: markdown(statement), html: markdown(solution),
+      learn: inline(meta.learn), hints: meta.hints.map(inline), approaches: meta.approaches.map((a) => a.map(inline)),
+    };
   });
   return { n, file, title, subtitle: title.replace(/^Coding Interview Guide(, Part \d)?:\s*/, ''), intro, items };
 }
 
 function buildGuide() {
-  const files = ['GUIDE.md', 'GUIDE-2.md', 'GUIDE-3.md', 'GUIDE-4.md', 'GUIDE-5.md'];
+  const files = ['GUIDE.md', 'GUIDE-2.md', 'GUIDE-3.md', 'GUIDE-4.md', 'GUIDE-5.md', 'GUIDE-6.md', 'GUIDE-7.md', 'GUIDE-8.md'];
   const parts = files.map((f, k) => parsePart(f, k + 1));
   const numbers = parts.flatMap((p) => p.items.filter((x) => x.type === 'question').map((x) => x.n));
   numbers.forEach((num, k) => { if (num !== k + 1) throw new Error(`build-content: guide questions must be numbered 1..N in order; found ${num} at position ${k + 1}`); });
-  return { parts };
+  const extra = Object.keys(META).map(Number).filter((n) => !numbers.includes(n));
+  if (extra.length) throw new Error(`build-content: meta-*.mjs has entries for questions that don't exist: ${extra.join(', ')}`);
+  // Study order shown on the site: basics first, hard questions last. Part numbers stay as the files are named.
+  const path = [6, 1, 2, 3, 7, 4, 8, 5];
+  if ([...path].sort().join() !== parts.map((p) => p.n).join()) throw new Error('build-content: the guide path must list every part once');
+  return { parts, path };
 }
 
 /* ---------------------------------------------------------------- exercises */
@@ -240,6 +263,7 @@ function buildExercises() {
         solution['index.js'] = solution['index.js'].replace("require('../../qfroms/stack')", "require('./stack')");
       }
       for (const f of Object.keys(solution)) if (!(f in all)) throw new Error(`build-content: solution file ${id}/${f} has no matching exercise file`);
+      if (EX_HINTS[id]?.length !== 3) throw new Error(`build-content: exercise ${id} needs 3 hints in exercises/hints.mjs`);
       return {
         id, title,
         directions: comment.map((l) => l.replace(/^\s*\/\/ ?/, '')).join('\n').trim(),
@@ -248,6 +272,7 @@ function buildExercises() {
         editable: ['index.js', ...(EXTRA_EDITABLE[id] || [])],
         tests,
         hasSkipped: /\b(describe|test|it)\.skip\(/.test(tests),
+        hints: EX_HINTS[id].map(inline),
         solution,
       };
     }),

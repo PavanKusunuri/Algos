@@ -14,23 +14,32 @@ export default {
   actions: [],
   snippets: {
     cycle: { js: `
-function hasCycle(head) {
+function detectCycle(head) {
   let slow = head, fast = head;           //@init
   while (fast && fast.next) {             //@loop
     slow = slow.next;                     //@slow
     fast = fast.next.next;                //@fast
-    if (slow === fast) return true;       //@meet
+    if (slow === fast) {                  //@meet
+      let p = head;                       //@phase2
+      while (p !== slow) {                //@walk
+        p = p.next; slow = slow.next;
+      }
+      return p;  // where the loop starts //@start
+    }
   }
-  return false;                           //@none
+  return null;   // no loop               //@none
 }`, py: `
-def has_cycle(head):
+def detect_cycle(head):
     slow = fast = head                    #@init
     while fast and fast.next:             #@loop
         slow = slow.next                  #@slow
         fast = fast.next.next             #@fast
         if slow is fast:                  #@meet
-            return True
-    return False                          #@none` },
+            p = head                      #@phase2
+            while p is not slow:          #@walk
+                p, slow = p.next, slow.next
+            return p  # where the loop starts  #@start
+    return None   # no loop               #@none` },
     middle: { js: `
 function middle(head) {
   let slow = head, fast = head;           //@init
@@ -117,6 +126,7 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
   learn: [
     { h: 'The big idea', html: `<p>Run two pointers at different speeds: <b>slow</b> moves 1 step, <b>fast</b> moves 2. On a straight list, fast simply falls off the end. On a list with a loop, fast eventually <i>laps</i> slow — like runners on a track — and they land on the same node. No hash set needed: <b>O(1) memory</b>.</p>` },
     { h: 'Free bonus: the middle', html: `<p>When fast reaches the end, slow has covered half the distance → <b>slow is the middle</b>. This is the first step of “palindrome linked list” and “reorder list”. Guide: <a href="#/pattern/fast-slow">Fast &amp; Slow pattern page</a>.</p>` },
+    { h: 'What to learn here', html: `<ul><li>Two pointers at different speeds find a <b>cycle</b> without a hash set: O(1) memory instead of O(n).</li><li>Once they meet, a second pointer from the head finds the <b>start of the loop</b> (run <b>detect cycle</b> to the end).</li><li>When fast reaches the end, slow is at the <b>middle</b>: the first step of "palindrome linked list", "reorder list" and merge sort on a list.</li><li>It also works on number sequences: "Happy Number" and "Find the Duplicate Number" are linked-list cycles in disguise.</li><li>Brute force to mention first: store visited nodes in a Set (O(n) space). Then improve to O(1) with fast and slow.</li></ul>` },
   ],
   lang: [['JavaScript', `Compare nodes with <code>===</code> (identity), not values — two nodes can hold the same number.`], ['Python', `Use <code>is</code> for node identity; <code>==</code> may compare values if you define <code>__eq__</code>.`]],
   complexity: [['Cycle detect', 'O(n)'], ['Find middle', 'O(n)'], ['Space', 'O(1)']],
@@ -124,6 +134,7 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
   quiz: [
     { q: 'Why will fast and slow meet inside a loop?', o: ['Luck', 'Fast gains 1 node per step on slow, so it must catch up', 'Slow speeds up', 'They start together'], a: 1, why: 'The gap shrinks by exactly one each step, so it hits zero.' },
     { q: 'List of 7 nodes. When fast finishes, where is slow?', o: ['Node 3', 'Node 4', 'Node 5', 'Node 7'], a: 1, why: 'Slow moved ~half as far: the 4th node (the middle).' },
+    { q: 'After slow and fast meet, how do you find where the loop starts?', o: ['Return the meeting node', 'Move a pointer from the head and slow, both 1 step, until they meet', 'Count the loop and divide by 2', 'Reverse the list'], a: 1, why: 'The head-to-start distance equals the meeting-point-to-start distance around the loop, so they arrive together.' },
   ],
   create() {
     const draw = (vals, cyc, s, f, o = {}) => {
@@ -134,6 +145,7 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
       const pts = [];
       if (s != null) pts.push({ id: 'pslow', shape: 'tag', x: g.X(s), y: y + 58, text: 'slow', dir: 'up', cls: 'c1' });
       if (f != null) pts.push({ id: 'pfast', shape: 'tag', x: g.X(f), y: y + (s === f ? 88 : 58), text: 'fast', dir: 'up', cls: 'c2' });
+      if (o.p != null) pts.push({ id: 'pp', shape: 'tag', x: g.X(o.p), y: y - 58, text: 'p', dir: 'down', cls: 'c3' });
       return sc([...nodes, ...pts, ...(o.note ? [note(o.note, o.nc)] : [])], edges, 860, 280);
     };
     let vals = [1, 2, 3, 4, 5, 6, 7], cyc = -1;
@@ -149,11 +161,28 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
           let s = 0, f = 0, steps = 0;
           const sn = (m, t, o) => F.push(fr(draw(vals, cyc, s, f, o), m, t));
           sn(cyc >= 0 ? `The last node links back to node <b>${vals[cyc]}</b> — a loop. Both pointers start at the head.` : `A plain list (no loop). Both pointers start at the head.`, 'init');
+          sn(`Loop rule: keep going while <code>fast</code> and <code>fast.next</code> exist. If fast ever reaches null, there is no loop.`, 'loop');
+          const where = (i) => (i == null ? 'null' : `node ${vals[i]}`);
           while (f != null && nxt(f) != null && steps++ < 40) {
-            s = nxt(s); f = nxt(nxt(f));
-            sn(`slow +1, fast +2.`, 'fast');
-            if (f == null) break;
-            if (s === f) { sn(`They are on the same node → <b>cycle detected!</b>`, 'meet', { cls: { [s]: 'found' }, note: '🔁 cycle', nc: 'big found' }); return F; }
+            s = nxt(s);
+            sn(`Step ${steps}: slow moves <b>1</b> node, to ${where(s)}.`, 'slow');
+            f = nxt(nxt(f));
+            if (f == null) { sn(`Step ${steps}: fast tries to move <b>2</b> nodes but runs off the end.`, 'fast'); break; }
+            const L = N - cyc, inLoop = cyc >= 0 && s >= cyc && f >= cyc;
+            const gap = inLoop ? (((s - f) % L) + L) % L : null;
+            sn(`Step ${steps}: fast moves <b>2</b> nodes, to ${where(f)}.${inLoop && s !== f ? ` Both are inside the loop; fast is ${gap} node${gap === 1 ? '' : 's'} behind slow and gains 1 every step.` : ''}`, 'fast');
+            if (s === f) {
+              sn(`slow and fast are on the same node (${where(s)}) → <b>cycle detected</b> after ${steps} steps.`, 'meet', { cls: { [s]: 'found' }, note: '🔁 cycle', nc: 'big found' });
+              // Phase 2: one pointer from the head and slow, both at speed 1, meet where the loop starts.
+              let p = 0, k = 0; f = null;
+              sn(`Follow-up (Linked List Cycle II): where does the loop <i>start</i>? Put <code>p</code> at the head, then move <code>p</code> and <code>slow</code> one node at a time.`, 'phase2', { p, cls: { [s]: 'active' } });
+              while (p !== s && k++ < 20) {
+                p = nxt(p); s = nxt(s);
+                sn(`Phase 2, step ${k}: p → ${where(p)}, slow → ${where(s)}.${p === s ? ' Same node!' : ''}`, 'walk', { p, cls: p === s ? { [p]: 'found' } : {} });
+              }
+              sn(`They meet at <b>node ${vals[p]}</b>, the start of the loop. Why: the distance from the head to the loop start equals the distance from the meeting point to the loop start, going round. Time O(n), space O(1).`, 'start', { p, cls: { [p]: 'found' }, note: `loop starts at ${vals[p]}`, nc: 'big found' });
+              return F;
+            }
           }
           sn(`Fast ran off the end (null) → <b>no cycle</b>.`, 'none', { note: 'no cycle', nc: 'big swap' });
         } else {

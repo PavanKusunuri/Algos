@@ -1,13 +1,14 @@
 import { fr } from '../kit.js';
 import { sc } from '../kit.js';
 
-const POS = { 5: [110, 70], 4: [110, 220], 2: [320, 70], 0: [320, 220], 3: [530, 70], 1: [740, 150] };
+const POS = { 5: [110, 60], 4: [110, 200], 2: [320, 60], 0: [320, 200], 3: [530, 60], 1: [740, 130] };
 const EDGES = [[5, 2], [5, 0], [4, 0], [2, 3], [0, 1], [3, 1]];
 
 export default {
   id: 'toposort', group: 'Patterns', title: 'Topological Sort', icon: '📚', color: '#34d399',
   tagline: 'Do things in dependency order: peel off whatever has nothing left to wait for.',
-  ops: [{ id: 'kahn', label: "Kahn's algorithm", args: [{ n: 'addCycle', d: 0 }] }],
+  ops: [{ id: 'kahn', label: "Kahn's algorithm (BFS)", args: [{ n: 'addCycle', d: 0 }] }, { id: 'dfs', label: 'DFS post-order', args: [{ n: 'addCycle', d: 0 }] }],
+  intro: `Arrows mean "must come before": 5 → 2 says 5 is a prerequisite of 2. Run <b>Kahn's algorithm</b> and <b>DFS post-order</b>: two ways to order the tasks. Set <code>addCycle = 1</code> to add the edge 1 → 5 and watch both detect the cycle.`,
   actions: [],
   snippets: {
     kahn: { js: `
@@ -41,6 +42,39 @@ def topo_sort(n, edges):                  # edge (a, b): a before b
             indeg[v] -= 1
             if indeg[v] == 0: q.append(v) #@free
     return order if len(order) == n else []  #@done` },
+    dfs: { js: `
+// 0 = unvisited, 1 = on the current path, 2 = finished
+function topoDFS(n, adj) {
+  const state = Array(n).fill(0), post = [];
+  function dfs(u) {
+    state[u] = 1;                            //@visit
+    for (const v of adj[u]) {                //@explore
+      if (state[v] === 1) throw 'cycle';     //@cycle
+      if (state[v] === 0) dfs(v);
+    }
+    state[u] = 2;
+    post.push(u);                            //@finish
+  }
+  for (let u = 0; u < n; u++)
+    if (state[u] === 0) dfs(u);              //@init
+  return post.reverse();                     //@done
+}`, py: `
+# 0 = unvisited, 1 = on the current path, 2 = finished
+def topo_dfs(n, adj):
+    state, post = [0] * n, []
+    def dfs(u):
+        state[u] = 1                         #@visit
+        for v in adj[u]:                     #@explore
+            if state[v] == 1:                #@cycle
+                raise ValueError("cycle")
+            if state[v] == 0:
+                dfs(v)
+        state[u] = 2
+        post.append(u)                       #@finish
+    for u in range(n):
+        if state[u] == 0:
+            dfs(u)                           #@init
+    return post[::-1]                        #@done` },
   },
   full: {
     js: `function topoSort(n, edges) {
@@ -84,6 +118,7 @@ print(can_finish(2, [(1, 0)]), can_finish(2, [(1, 0), (0, 1)]))  # True False`,
   learn: [
     { h: 'The big idea', html: `<p>A task with <b>no unmet prerequisites</b> can safely go first. Count each node's <b>in-degree</b> (how many things it still waits for). Put every in-degree-0 node in a queue; pop one, output it, and <i>cross it off</i> — each neighbour's in-degree drops by 1, and any that reach 0 join the queue. This is <b>Kahn's algorithm</b>.</p>` },
     { h: 'Free cycle detector', html: `<p>If a cycle exists, its nodes keep waiting on each other and never reach in-degree 0 — so the output is shorter than n. Run it with <code>addCycle = 1</code> to watch it get stuck. Guide: <a href="#/pattern/topological-sort">Topological Sort pattern page</a>.</p>` },
+    { h: 'What to learn here', html: `<ul><li>Topological order only exists for a <b>DAG</b> (directed graph with no cycles).</li><li><b>Kahn's algorithm</b> (BFS): repeatedly take a node with in-degree 0. If some nodes never reach 0, there is a cycle.</li><li><b>DFS</b>: record nodes when they finish, then reverse. A node seen again while it is still "on path" means a cycle.</li><li>Both run in <b>O(V + E)</b> time and O(V) space.</li><li>Interview signals: "prerequisites", "course schedule", "build order", "task dependencies", "alien dictionary", "can all tasks be finished?".</li></ul>` },
   ],
   lang: [['JavaScript', `<code>q.shift()</code> is O(n) on big arrays — use an index pointer for huge inputs.`], ['Python', `<code>collections.deque</code> gives O(1) <code>popleft()</code>.`]],
   complexity: [['Time', 'O(V + E)'], ['Space', 'O(V + E)']],
@@ -95,14 +130,43 @@ print(can_finish(2, [(1, 0)]), can_finish(2, [(1, 0), (0, 1)]))  # True False`,
   create() {
     const draw = (edges, indeg, q, order, o = {}) => {
       const nodes = Object.keys(POS).map((k) => ({ id: 'n' + k, shape: 'circle', x: POS[k][0], y: POS[k][1], w: 46, h: 46, text: k, cls: (o.cls || {})[k] || '' }));
-      const deg = Object.keys(POS).map((k) => ({ id: 'd' + k, shape: 'text', x: POS[k][0], y: POS[k][1] + 40, text: `in: ${indeg[k] ?? 0}`, cls: 'idx', fs: 12 }));
+      const deg = Object.keys(POS).map((k) => ({ id: 'd' + k, shape: 'text', x: POS[k][0], y: POS[k][1] + 38, text: o.lbl ? o.lbl[k] : `in-degree ${indeg[k] ?? 0}`, cls: 'idx', fs: 12 }));
       const row = (arr, y, title, cls) => [{ id: 't' + title, shape: 'text', x: 30, y, text: title, cls: 'idx', anchor: 'start' }, ...arr.map((v, i) => ({ id: title + v, shape: 'rect', x: 150 + i * 50, y, w: 40, h: 34, text: v, cls, fx: 150 + i * 50, fy: y - 20 }))];
-      return sc([...nodes, ...deg, ...row(q, 280, 'queue', 'c1'), ...row(order, 335, 'order', 'found')], edges.map(([a, b], i) => ({ id: `e${a}${b}`, a: 'n' + a, b: 'n' + b, ...(a === 1 && b === 5 ? { bend: 70 } : {}), cls: (o.ecls || {})[`${a}${b}`] || '' })), 860, 380);
+      return sc([...nodes, ...deg, ...row(q, 296, o.qTitle || 'queue', 'c1'), ...row(order, 350, o.oTitle || 'order', 'found')], edges.map(([a, b], i) => ({ id: `e${a}${b}`, a: 'n' + a, b: 'n' + b, ...(a === 1 && b === 5 ? { bend: 70 } : {}), cls: (o.ecls || {})[`${a}${b}`] || '' })), 860, 380);
+    };
+    // DFS: finish order (post-order) reversed is a topological order. A gray node seen again means a cycle.
+    const dfsRun = (x) => {
+      const F = [], E = x.addCycle >= 1 ? [...EDGES, [1, 5]] : EDGES;
+      const st = {}, post = [], path = [];
+      Object.keys(POS).forEach((k) => (st[k] = 0));
+      const NAMES = ['unvisited', 'on path', 'done'];
+      const snap = (m, t, o = {}) => F.push(fr(draw(E, {}, path.slice(), post.slice(), { qTitle: 'path', oTitle: 'finished', lbl: Object.fromEntries(Object.keys(POS).map((k) => [k, NAMES[st[k]]])), cls: Object.fromEntries(Object.keys(POS).map((k) => [k, st[k] === 1 ? 'active' : st[k] === 2 ? 'sorted' : ''])), ...o }), m, t));
+      snap(`DFS approach: a task can only be <b>finished</b> after everything that depends on it is finished. Record nodes in the order they finish, then reverse.${x.addCycle >= 1 ? ' (We added 1 → 5, a cycle.)' : ''}`, 'init');
+      let cycle = null;
+      const dfs = (u) => {
+        st[u] = 1; path.push(u);
+        snap(`Visit <b>${u}</b>. Mark it "on path" (it is on the current DFS chain).`, 'visit');
+        for (const [a, b] of E) if (a === u && !cycle) {
+          if (st[b] === 1) { cycle = [u, b]; snap(`Edge ${u} → ${b}, but <b>${b}</b> is already on the current path. We walked in a circle: <b>cycle</b>, no valid order.`, 'cycle', { ecls: { [`${u}${b}`]: 'swap' }, cls: { [b]: 'swap', [u]: 'swap' } }); return; }
+          if (st[b] === 2) { snap(`Edge ${u} → ${b}: ${b} is already done. Skip it.`, 'explore', { ecls: { [`${u}${b}`]: 'found' } }); continue; }
+          snap(`Edge ${u} → ${b}: ${b} is unvisited. Go deeper.`, 'explore', { ecls: { [`${u}${b}`]: 'active' } });
+          dfs(b); if (cycle) return;
+        }
+        st[u] = 2; path.pop(); post.push(u);
+        snap(`Everything after <b>${u}</b> is done, so ${u} is <b>finished</b>. Append it to the finish list.`, 'finish');
+      };
+      for (const k of Object.keys(POS).map(Number).sort((p, q) => p - q)) {
+        if (cycle) break;
+        if (st[k] === 0) { snap(`Start a new DFS from <b>${k}</b>, the smallest unvisited node.`, 'init'); dfs(k); }
+      }
+      if (!cycle) snap(`Finish order: ${post.join(', ')}. Reverse it: <b>${post.slice().reverse().join(' → ')}</b>. Every arrow points forward. Time O(V + E), space O(V).`, 'done', { cls: Object.fromEntries(post.map((k) => [k, 'found'])) });
+      return F;
     };
     return {
       scene: () => draw(EDGES, { 5: 0, 4: 0, 2: 1, 0: 2, 3: 1, 1: 2 }, [], []),
       reset() {},
       run(op, x) {
+        if (op === 'dfs') return dfsRun(x);
         const F = [], E = x.addCycle >= 1 ? [...EDGES, [1, 5]] : EDGES;
         const indeg = {}; Object.keys(POS).forEach((k) => (indeg[k] = 0)); E.forEach(([, b]) => indeg[b]++);
         const sn = (m, t, q, ord, o) => F.push(fr(draw(E, { ...indeg }, q.slice(), ord.slice(), o), m, t));
