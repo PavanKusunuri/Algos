@@ -110,7 +110,7 @@ function topicView(T, ti) {
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › ${T.group}</div><h1><span class="dot" style="--c:${T.color}">${T.icon}</span>${T.title}</h1><p>${T.tagline}</p></div>
   <section class="lab">
     <div class="panel" id="labL">
-      <div class="ctl top">
+      <div class="ctl">
         <div class="seg" id="ops" role="tablist" aria-label="Operations"></div>
         <div class="row" id="args"></div>
       </div>
