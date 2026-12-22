@@ -30,16 +30,8 @@ How it works: each topic in `web/js/topics/` is pure logic that turns an operati
 ### CI/CD
 
 - `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`. It also checks that `web/js/content-data.js` matches the guide and exercises, that every exercise's reference solution passes all of its tests (skipped ones included) in the site's browser test runner, and that every starter file loads.
-- `.github/workflows/ci.yml` runs it on every push to any branch (including `main`) and on every pull request.
-- **Deployment is manual.** Pushing to `main` does not deploy. The site is the Vercel project `algolab` (production: https://algolab-mu.vercel.app). `vercel.json` publishes the `web/` folder as-is, with no build step. To deploy from the repository root with the [Vercel CLI](https://vercel.com/docs/cli):
-
-  ```bash
-  npx vercel link --scope pavankusunuris-projects --project algolab   # once per machine
-  npx vercel deploy --prod            # deploy the current checkout to production
-  ```
-
-  Run `node scripts/validate.mjs` first, since nothing else checks the code before it goes live.
-- The earlier automatic GitHub Actions deploy (`.github/workflows/deploy.yml`) was removed because it needs a `VERCEL_TOKEN` repository secret. To bring it back, restore the file from commit `e586eb6` (`git checkout e586eb6 -- .github/workflows/deploy.yml`) and add that secret under Settings → Secrets and variables → Actions → Secrets.
+- `.github/workflows/ci.yml` runs it on every push to any branch (including `master`) and on every pull request.
+- **Deployment is automatic.** The Vercel project `algolab` is connected to this repository with `master` as the production branch: merging to `master` deploys to https://algolab-mu.vercel.app, and other branches get preview deployments. `vercel.json` publishes the `web/` folder as-is, with no build step. Vercel does not wait for CI, so merge only when the checks pass.
 
 ## Learning path: exercises and interview guide
 
