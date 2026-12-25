@@ -2,7 +2,7 @@
 // Checks: every topic's animation frames, snippet tags, runnable JS playground code,
 // pattern & Blind 75 data integrity, the interview guide and warm-up exercises
 // (content-data.js up to date, every reference solution passes in the browser
-// test runner), and vercel.json.
+// test runner), progress tracking and backups, and vercel.json.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -117,6 +117,60 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
       if (!src.includes(bare(code))) bad(`GUIDE-${n}.md: this code block is not in solutions${n}.js, so it is untested: ${code.split('\n')[0]}`);
   }
   console.log(`✓ guide: ${GUIDE.parts.length} parts, ${questions.length} questions · exercises: ${solved}/${exercises.length} reference solutions pass in the browser test runner`);
+}
+
+// ---- progress: the question catalog, and saving, sharing, backing up and restoring
+{
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); } };
+  const P = await js('progress.js');
+  const { GUIDE, EXERCISE_STAGES } = await js('content-data.js');
+  const questions = GUIDE.parts.flatMap((p) => p.items.filter((x) => x.type === 'question'));
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const blind = Object.fromEntries(PROBLEMS.map((p) => [p.slug, p]));
+  const seen = new Set();
+  for (const c of P.CATALOG) {
+    if (seen.has(c.slug)) bad(`progress.js: ${c.slug} is listed twice`); seen.add(c.slug);
+    if (!c.n && !blind[c.slug]) bad(`progress.js: ${c.slug} is in neither the guide nor the Blind 75`);
+  }
+  for (const p of PROBLEMS) if (!P.bySlug[p.slug]) bad(`progress.js: Blind 75 problem ${p.slug} has no topic`);
+  for (const q of questions) {
+    const c = P.CATALOG.filter((x) => x.n === q.n);
+    if (c.length !== 1) { bad(`progress.js: guide question ${q.n} (${q.title}) is listed ${c.length} times, expected 1`); continue; }
+    if (!norm(c[0].slug).startsWith(norm(q.title))) bad(`progress.js: guide question ${q.n} (${q.title}) is linked to ${c[0].slug}`);
+    const b = PROBLEMS.find((p) => norm(p.title.replace(/\(.*\)/, '')) === norm(q.title));
+    if (b && b.slug !== c[0].slug) bad(`progress.js: guide question ${q.n} should be linked to ${b.slug}`);
+    const d = blind[c[0].slug]?.d;
+    if (d && d !== q.difficulty[0]) bad(`${q.title}: difficulty is ${q.difficulty} in the guide but ${d} in the Blind 75`);
+  }
+  for (const c of P.CATALOG) if (c.n && !questions.some((q) => q.n === c.n)) bad(`progress.js: ${c.slug} is linked to guide question ${c.n}, which does not exist`);
+
+  const check = (ok, m) => { if (!ok) bad(`progress.js: ${m}`); };
+  const known = { exercises: Object.fromEntries(EXERCISE_STAGES.flatMap((s) => s.items).map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])) };
+  const refuses = (text) => { try { P.importProgress(text, known); return false; } catch { return true; } };
+  // progress saved by older versions of the site, when the two trackers were separate
+  mem.set('algolab-blind75', '["two-sum","same-tree"]'); mem.set('algolab-guide-done', '[4]');
+  check([...P.loadSolved()].sort().join() === 'binary-search,same-tree,two-sum', 'old progress is not combined');
+  check([...P.loadGuideDone()].sort().join() === '1,4', 'a Blind 75 tick does not show in the guide');
+  P.setSolved('two-sum', false); check(!P.loadSolved().has('two-sum') && !P.loadGuideDone().has(1), 'unticking does not clear both trackers');
+  P.setGuideDone(1, true); check(JSON.parse(mem.get('algolab-blind75')).includes('two-sum'), 'a guide tick does not reach the Blind 75');
+  P.setExercise('fib'); P.setLesson('array'); P.setQuizAnswer('array', 0, 1);
+  mem.set('algolab-exercise-code:fib', '{"index.js":"mine"}');
+  const backup = JSON.stringify(P.exportProgress(Object.keys(known.exercises)));
+  mem.clear();
+  P.importProgress(backup, known);
+  check(P.loadSolved().size === 3 && P.loadExercises().has('fib') && P.loadLessons().has('array') && P.loadQuiz('array')[0] === 1 && JSON.parse(mem.get('algolab-exercise-code:fib'))['index.js'] === 'mine', 'a backup does not restore everything');
+  mem.set('algolab-exercise-code:fib', '{"index.js":"newer"}'); P.setSolved('3sum', true);
+  const again = P.importProgress(backup, known);
+  check(again.keptCode === 1 && again.code === 0 && mem.get('algolab-exercise-code:fib').includes('newer') && P.loadSolved().has('3sum'), 'restoring overwrites newer work');
+  const before = JSON.stringify([...mem]);
+  check(refuses('nope') && refuses('null') && refuses('{"app":"other"}') && refuses('{"app":"algolab","version":99}'), 'a file that is not a backup is accepted');
+  P.importProgress('{"app":"algolab","version":1,"solved":["__proto__","nope",7],"exercises":["constructor"],"lessons":{},"quiz":{"heap":{"0":99,"x":1}},"code":{"nope":{"index.js":"x"},"chunk":{"evil.js":"x"}}}', known);
+  check(before === JSON.stringify([...mem]), 'junk in a backup is saved');
+  mem.clear(); for (const k of ['algolab-blind75', 'algolab-guide-done', 'algolab-quiz']) mem.set(k, '{broken');
+  check(P.loadSolved().size === 0 && Object.keys(P.loadQuiz('array')).length === 0, 'damaged saved data is not ignored');
+  delete globalThis.localStorage;
+  console.log(`✓ progress: ${P.CATALOG.length} different questions in ${P.QTOPICS.length} topics, saving and backups work`);
 }
 
 // ---- deploy config + entry files

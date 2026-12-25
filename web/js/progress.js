@@ -1,0 +1,139 @@
+// Everything AlgoLab remembers about what you have finished, in one place.
+//
+// A question can appear in the interview guide (by number) and in the Blind 75 (by
+// LeetCode slug). CATALOG says which are the same question, so ticking it off in one
+// place ticks it off everywhere and it is counted once.
+//
+// Data stays in localStorage. The guide, Blind 75 and exercise keys are the ones the
+// site has always used, so progress saved before this module existed still counts.
+
+// 'slug' or 'slug:guide question number', grouped by topic. scripts/validate.mjs checks
+// that this matches the guide and the Blind 75 exactly.
+const TOPIC_TABLE = [
+  ['Arrays & hashing', 'contains-duplicate:9 two-sum:1 majority-element:58 intersection-of-two-arrays-ii:61 find-pivot-index:67 product-of-array-except-self:17 top-k-frequent-elements:24 longest-consecutive-sequence:71 subarray-sum-equals-k:84'],
+  ['Strings', 'valid-anagram:10 first-unique-character-in-a-string:62 ransom-note:63 longest-common-prefix:64 group-anagrams:11 encode-and-decode-strings palindromic-substrings longest-palindromic-substring:96'],
+  ['Two pointers', 'reverse-string:51 valid-palindrome:2 move-zeroes:27 remove-duplicates-from-sorted-array:57 merge-sorted-array:60 squares-of-a-sorted-array:68 3sum:18 container-with-most-water:19 trapping-rain-water:41'],
+  ['Sliding window', 'best-time-to-buy-and-sell-stock:5 longest-substring-without-repeating-characters:7 longest-repeating-character-replacement:82 permutation-in-string:83 minimum-window-substring:42 sliding-window-maximum:43'],
+  ['Stack', 'valid-parentheses:3 min-stack:80 evaluate-reverse-polish-notation:79 daily-temperatures:78 largest-rectangle-in-histogram:44'],
+  ['Binary search', 'binary-search:4 search-a-2d-matrix:76 find-minimum-in-rotated-sorted-array:75 search-in-rotated-sorted-array:22 koko-eating-bananas:77 median-of-two-sorted-arrays:46'],
+  ['Linked lists', 'reverse-linked-list:12 merge-two-sorted-lists:14 linked-list-cycle:13 middle-of-the-linked-list:69 remove-nth-node-from-end-of-list:81 reorder-list lru-cache:26 merge-k-sorted-lists:45'],
+  ['Trees', 'maximum-depth-of-binary-tree:16 invert-binary-tree:70 same-tree subtree-of-another-tree diameter-of-binary-tree:86 lowest-common-ancestor-of-a-binary-search-tree:87 binary-tree-level-order-traversal:20 binary-tree-right-side-view:89 validate-binary-search-tree:21 kth-smallest-element-in-a-bst:88 construct-binary-tree-from-preorder-and-inorder-traversal:90 binary-tree-maximum-path-sum:49 serialize-and-deserialize-binary-tree:50'],
+  ['Tries', 'implement-trie-prefix-tree:36 design-add-and-search-words-data-structure word-search-ii'],
+  ['Heaps', 'kth-largest-element-in-an-array:37 find-median-from-data-stream:100'],
+  ['Backtracking', 'subsets:34 permutations:98 combination-sum:35 word-search:99 n-queens:47'],
+  ['Graphs', 'number-of-islands:23 rotting-oranges:38 clone-graph:91 course-schedule:39 pacific-atlantic-water-flow:92 number-of-connected-components-in-an-undirected-graph:93 graph-valid-tree network-delay-time:40 alien-dictionary word-ladder:48'],
+  ['Dynamic programming', 'fibonacci-number:52 climbing-stairs:15 house-robber:30 house-robber-ii decode-ways:95 coin-change:25 combination-sum-iv maximum-product-subarray word-break:32 longest-increasing-subsequence:31 unique-paths:94 longest-common-subsequence:33 edit-distance:97'],
+  ['Greedy', 'maximum-subarray:6 jump-game:85'],
+  ['Intervals', 'meeting-rooms merge-intervals:8 insert-interval non-overlapping-intervals meeting-rooms-ii'],
+  ['Matrix & math', 'fizz-buzz:55 palindrome-number:54 plus-one:59 roman-to-integer:65 count-primes:66 rotate-image:73 spiral-matrix:72 set-matrix-zeroes:74'],
+  ['Bit manipulation', 'power-of-two:53 single-number:28 number-of-1-bits counting-bits:29 missing-number:56 reverse-bits sum-of-two-integers'],
+];
+export const QTOPICS = TOPIC_TABLE.map(([name]) => name);
+export const CATALOG = TOPIC_TABLE.flatMap(([topic, list]) => list.split(' ').map((s) => {
+  const [slug, n] = s.split(':');
+  return { slug, n: n ? +n : null, topic };
+}));
+export const bySlug = Object.fromEntries(CATALOG.map((c) => [c.slug, c]));
+const byN = Object.fromEntries(CATALOG.filter((c) => c.n).map((c) => [c.n, c]));
+
+/* ------------------------------------------------------------------ storage */
+const K = { blind: 'algolab-blind75', guide: 'algolab-guide-done', exercises: 'algolab-exercises-done', lessons: 'algolab-lessons-done', quiz: 'algolab-quiz' };
+const CODE = 'algolab-exercise-code:';
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const readSet = (k) => { const v = read(k); return new Set(Array.isArray(v) ? v : []); };
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** False when the browser blocks storage (some private windows), so the page can say so. */
+export function canSave() {
+  try { localStorage.setItem('algolab-test', '1'); localStorage.removeItem('algolab-test'); return true; } catch { return false; }
+}
+
+/* ------------------------------------------------------------------ questions */
+/** Slugs of every solved question, wherever it was ticked off. */
+export function loadSolved() {
+  const out = readSet(K.blind);
+  for (const n of readSet(K.guide)) if (byN[n]) out.add(byN[n].slug);
+  return out;
+}
+/** Solved questions as interview guide question numbers. */
+export function loadGuideDone() {
+  return new Set([...loadSolved()].map((s) => bySlug[s]?.n).filter(Boolean));
+}
+/** Mark one slug, or many, as solved or not. Re-reads first, so other tabs' changes survive. */
+export function setSolved(slugs, on) {
+  const blind = readSet(K.blind), guide = readSet(K.guide);
+  for (const slug of [].concat(slugs)) {
+    if (on) blind.add(slug); else blind.delete(slug);
+    const n = bySlug[slug]?.n;
+    if (n) { if (on) guide.add(n); else guide.delete(n); }
+  }
+  const a = write(K.blind, [...blind]), b = write(K.guide, [...guide]);
+  return a && b;
+}
+export const setGuideDone = (n, on) => setSolved(byN[n].slug, on);
+
+/* ------------------------------------------------------------------ exercises and lessons */
+const toggler = (key) => (id, on = true) => { const s = readSet(key); if (on) s.add(id); else s.delete(id); return write(key, [...s]); };
+export const loadExercises = () => readSet(K.exercises);
+export const setExercise = toggler(K.exercises);
+export const loadLessons = () => readSet(K.lessons);
+export const setLesson = toggler(K.lessons);
+
+/* ------------------------------------------------------------------ quiz answers: { lesson: { question index: chosen option index } } */
+const loadQuizzes = () => { const q = read(K.quiz); return isObj(q) ? q : {}; };
+export const loadQuiz = (id) => { const a = loadQuizzes()[id]; return isObj(a) ? a : {}; };
+export function setQuizAnswer(id, qi, oi) { const q = loadQuizzes(); q[id] = { ...(isObj(q[id]) ? q[id] : {}), [qi]: oi }; return write(K.quiz, q); }
+export function clearQuiz(id) { const q = loadQuizzes(); delete q[id]; return write(K.quiz, q); }
+
+/* ------------------------------------------------------------------ backup */
+const VERSION = 1;
+export function exportProgress(exerciseIds) {
+  const code = {};
+  for (const id of exerciseIds) { const c = read(CODE + id); if (isObj(c)) code[id] = c; }
+  return { app: 'algolab', version: VERSION, exportedAt: new Date().toISOString(), solved: [...loadSolved()].filter((s) => bySlug[s]), exercises: [...loadExercises()], lessons: [...loadLessons()], quiz: loadQuizzes(), code };
+}
+
+/**
+ * Merge a backup into this browser. It only ever adds: nothing already ticked is cleared, and
+ * exercise code or quiz answers already here win over the backup's.
+ * `known` lists what the site has, so junk in the file is ignored:
+ * { exercises: { id: [editable files] }, lessons: { id: [number of options per quiz question] } }.
+ */
+export function importProgress(text, known) {
+  let d;
+  try { d = JSON.parse(text); } catch { throw new Error('That file is not an AlgoLab backup (it is not valid JSON).'); }
+  if (!isObj(d) || d.app !== 'algolab') throw new Error('That file is not an AlgoLab backup.');
+  if (!(d.version <= VERSION)) throw new Error('This backup was made by a newer version of AlgoLab. Reload the page and try again.');
+  const list = (v, ok) => (Array.isArray(v) ? [...new Set(v)].filter((x) => typeof x === 'string' && ok(x)) : []);
+  const fresh = (ids, have) => ids.filter((x) => !have.has(x));
+  let saved = true;
+
+  const solved = fresh(list(d.solved, (s) => Object.hasOwn(bySlug, s)), loadSolved());
+  if (solved.length) saved = setSolved(solved, true) && saved;
+  const haveEx = loadExercises(), exercises = fresh(list(d.exercises, (id) => Object.hasOwn(known.exercises, id)), haveEx);
+  if (exercises.length) saved = write(K.exercises, [...haveEx, ...exercises]) && saved;
+  const haveLe = loadLessons(), lessons = fresh(list(d.lessons, (id) => Object.hasOwn(known.lessons, id)), haveLe);
+  if (lessons.length) saved = write(K.lessons, [...haveLe, ...lessons]) && saved;
+
+  const quiz = loadQuizzes(), inQuiz = isObj(d.quiz) ? d.quiz : {};
+  for (const [id, options] of Object.entries(known.lessons)) {
+    if (quiz[id] || !isObj(inQuiz[id])) continue;
+    const a = Object.fromEntries(options.map((len, qi) => [qi, inQuiz[id][qi], len]).filter(([, v, len]) => Number.isInteger(v) && v >= 0 && v < len));
+    if (Object.keys(a).length) quiz[id] = a;
+  }
+  saved = write(K.quiz, quiz) && saved;
+
+  let code = 0, keptCode = 0;
+  const inCode = isObj(d.code) ? d.code : {};
+  for (const [id, files] of Object.entries(known.exercises)) {
+    if (!isObj(inCode[id])) continue;
+    const c = Object.fromEntries(files.filter((f) => typeof inCode[id][f] === 'string').map((f) => [f, inCode[id][f]]));
+    if (!Object.keys(c).length) continue;
+    const mine = read(CODE + id);
+    if (isObj(mine)) { if (files.some((f) => f in c && mine[f] !== c[f])) keptCode++; continue; }
+    if (write(CODE + id, c)) code++; else saved = false;
+  }
+  if (!saved) throw new Error('This browser would not save all of the backup: its storage is full or blocked.');
+  return { solved: solved.length, exercises: exercises.length, lessons: lessons.length, code, keptCode };
+}
