@@ -360,3 +360,32 @@ pre.terr{margin:6px 0 2px;padding:8px 10px;background:color-mix(in srgb,var(--ba
 .howto .steps{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.55}
 .free{margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,#34d399 40%,var(--line));background:color-mix(in srgb,#34d399 9%,transparent);font-size:.95rem;line-height:1.55;max-width:620px}
 .free b{color:#34d399}
+
+/* ---- My Progress */
+.ring b>span{display:block;line-height:1.1;text-align:center}
+#dring{width:130px;height:130px}
+.pstats.wide .ps span:first-child{width:150px}
+.pstats .ps span.pbar{width:auto}
+.pstats.wide .ps b{width:62px}
+.next3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.topicbars{display:grid;gap:2px}
+.topicbars button{display:flex;align-items:center;gap:12px;width:100%;border:1px solid transparent;background:transparent;border-radius:10px;padding:7px 10px;cursor:pointer;text-align:left;font-size:.9rem;color:var(--mute)}
+.topicbars button:hover{background:var(--card2);color:var(--ink)}
+.topicbars button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent);color:var(--ink)}
+.topicbars button>span:first-child{width:160px;flex:none}
+.topicbars b{width:64px;text-align:right;color:var(--ink);font-family:var(--mono);font-size:.85rem;white-space:nowrap}
+.ps.exrow a{width:210px;flex:none;color:var(--ink)}
+.lchips{display:flex;flex-wrap:wrap;gap:8px}
+.lchip{border:1px solid var(--line);background:var(--card2);color:var(--mute);border-radius:999px;padding:4px 12px;font-size:.86rem}
+.lchip.on{border-color:color-mix(in srgb,var(--good) 55%,var(--line));color:var(--ink)}
+.lcl{font-size:.78rem;color:var(--mute);white-space:nowrap}
+.dwarn{border-color:var(--warn);margin:0 0 16px}
+.badmsg{color:var(--bad)}
+#dlisttop{scroll-margin-top:70px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:560px){
+  .topicbars button>span:first-child{width:118px}
+  .pstats.wide .ps span:first-child{width:118px}
+  .ps.exrow a{width:140px}
+  .lcl{display:none}
+}

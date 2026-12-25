@@ -1,13 +1,11 @@
 import { PATTERNS, CATEGORIES, CAT, byId, CLUES } from './patterns-data.js';
 import { PROBLEMS, TOPICS as BTOPICS } from './blind75-data.js';
 import { highlight } from './highlight.js';
+import { loadSolved, setSolved, bySlug } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-const KEY = 'algolab-blind75';
-const loadSolved = () => { try { return new Set(JSON.parse(store.get(KEY, '[]'))); } catch { return new Set(); } };
-const saveSolved = (s) => store.set(KEY, JSON.stringify([...s]));
 const DIFF = { E: ['Easy', '#34d399'], M: ['Medium', '#fbbf24'], H: ['Hard', '#fb7185'] };
 
 // Patterns that no Blind-75 problem uses — still asked all the time.
@@ -100,9 +98,9 @@ export function mountPattern(root, id, lessons) {
   const pr = $('#practice');
   const row = (x) => `<div class="prow"><button class="chk ${solved.has(x.slug) ? 'on' : ''}" data-s="${x.slug}" aria-label="Mark solved" aria-pressed="${solved.has(x.slug)}">✓</button><a href="${x.url || lc(x.slug)}" target="_blank" rel="noopener noreferrer">${x.title}</a>${badge(x.d)}</div>`;
   pr.innerHTML = (ps.length ? `<p class="note" style="margin-top:0">From the Blind 75 (${ps.filter((x) => solved.has(x.slug)).length}/${ps.length} done)</p>` + ps.map(row).join('') : '') +
-    (MORE[id] ? `<p class="note">${ps.length ? 'More practice' : 'Not in the Blind 75, but a very common interview topic — try'}:</p>` + MORE[id].map(([t, s, d]) => row({ title: t, slug: s, d, url: lc(s) }).replace('<button class="chk', '<button disabled class="chk dis')).join('') : '') +
+    (MORE[id] ? `<p class="note">${ps.length ? 'More practice' : 'Not in the Blind 75, but a very common interview topic — try'}:</p>` + MORE[id].map(([t, s, d]) => { const h = row({ title: t, slug: s, d, url: lc(s) }); return bySlug[s] ? h : h.replace('<button class="chk', '<button disabled class="chk dis'); }).join('') : '') +
     (!ps.length && !MORE[id] ? '<p class="note">No Blind 75 problem is tagged with this pattern.</p>' : '');
-  pr.onclick = (e) => { const b = e.target.closest('.chk'); if (!b || b.disabled) return; const s = loadSolved(); s.has(b.dataset.s) ? s.delete(b.dataset.s) : s.add(b.dataset.s); saveSolved(s); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); };
+  pr.onclick = (e) => { const b = e.target.closest('.chk'); if (!b || b.disabled) return; setSolved(b.dataset.s, !b.classList.contains('on')); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); };
 }
 
 /* ------------------------------------------------------------------ Blind 75 tracker */
@@ -113,7 +111,7 @@ export function mountBlind75(root) {
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:#fb7185">✅</span>Blind 75 Tracker</h1>
-    <p>The famous curated list of 75 questions covering every major pattern. Tick problems off as you solve them — your progress is saved in this browser.</p></div>
+    <p>The famous curated list of 75 questions covering every major pattern. Tick problems off as you solve them. Your progress is saved in this browser and shared with the Interview Guide. <a href="#/progress">See all your progress →</a></p></div>
   <div class="block prog"><div class="ring" id="ring"></div><div class="pstats" id="pstats"></div></div>
   <div class="block" style="margin-top:16px"><div class="bar">
     <div class="field wide"><label>🔎</label><input id="q" type="search" placeholder="Search problems…" aria-label="Search problems"></div>
@@ -154,7 +152,7 @@ export function mountBlind75(root) {
   }
   $('#list').onclick = (e) => {
     const c = e.target.closest('.chk'), h = e.target.closest('.hb');
-    if (c) { solved.has(c.dataset.s) ? solved.delete(c.dataset.s) : solved.add(c.dataset.s); saveSolved(solved); st.hide ? render() : (c.classList.toggle('on'), c.setAttribute('aria-pressed', c.classList.contains('on')), c.closest('.b75').classList.toggle('done'), stats()); }
+    if (c) { solved.has(c.dataset.s) ? solved.delete(c.dataset.s) : solved.add(c.dataset.s); setSolved(c.dataset.s, solved.has(c.dataset.s)); st.hide ? render() : (c.classList.toggle('on'), c.setAttribute('aria-pressed', c.classList.contains('on')), c.closest('.b75').classList.toggle('done'), stats()); }
     if (h) { const x = h.closest('.b75').querySelector('.hint'); x.hidden = !x.hidden; }
   };
   $('#q').oninput = (e) => { st.q = e.target.value.trim().toLowerCase(); render(); };
@@ -163,6 +161,6 @@ export function mountBlind75(root) {
   $('#pat').onchange = (e) => { st.pat = e.target.value; render(); };
   $('#group').onchange = (e) => { st.group = e.target.value; store.set('algolab-b75-group', st.group); render(); };
   $('#hide').onchange = (e) => { st.hide = e.target.checked; render(); };
-  $('#reset').onclick = () => { if (confirm('Clear all solved marks?')) { solved = new Set(); saveSolved(solved); render(); } };
+  $('#reset').onclick = () => { if (confirm('Clear the solved marks for all 75 questions? The ones that are also in the Interview Guide will be cleared there too.')) { setSolved(PROBLEMS.map((p) => p.slug), false); solved = loadSolved(); render(); } };
   render();
 }

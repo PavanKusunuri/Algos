@@ -5,6 +5,7 @@
 import { GUIDE, EXERCISE_STAGES } from './content-data.js';
 import { highlight } from './highlight.js';
 import { runTests } from './testrunner.js';
+import { loadGuideDone, setGuideDone, loadExercises, setExercise } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -13,9 +14,6 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
   del: (k) => { try { localStorage.removeItem(k); } catch {} },
 };
-const loadSet = (k) => { try { return new Set(JSON.parse(store.get(k, '[]'))); } catch { return new Set(); } };
-const saveSet = (k, s) => store.set(k, JSON.stringify([...s]));
-const GUIDE_DONE = 'algolab-guide-done', EX_DONE = 'algolab-exercises-done';
 const codeKey = (id) => `algolab-exercise-code:${id}`;
 
 const DIFF = { Easy: '#34d399', Medium: '#fbbf24', Hard: '#fb7185' };
@@ -29,9 +27,10 @@ const stageOf = (p) => PARTS.indexOf(p) + 2;
 const FIRST_PART = PARTS[0];
 
 // Questions in study order (the order of PARTS), so "next question" follows the path.
-const QUESTIONS = PARTS.flatMap((p) => p.items.filter((x) => x.type === 'question').map((q) => ({ ...q, part: p.n })));
+export const QUESTIONS = PARTS.flatMap((p) => p.items.filter((x) => x.type === 'question').map((q) => ({ ...q, part: p.n })));
 const QBY = Object.fromEntries(QUESTIONS.map((q) => [q.n, q]));
-const EXERCISES = EXERCISE_STAGES.flatMap((s) => s.items.map((e) => ({ ...e, stage: s })));
+export { EXERCISE_STAGES };
+export const EXERCISES = EXERCISE_STAGES.flatMap((s) => s.items.map((e) => ({ ...e, stage: s })));
 const EBY = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const counts = { questions: QUESTIONS.length, exercises: EXERCISES.length, parts: GUIDE.parts.length };
 
@@ -60,9 +59,9 @@ export function mountGuide(root, sub, arg) {
 
 function guideHub(root) {
   document.title = 'Interview Guide — AlgoLab';
-  const done = loadSet(GUIDE_DONE);
+  const done = loadGuideDone();
   let filter = store.get('algolab-guide-filter', 'all');
-  const exDone = loadSet(EX_DONE);
+  const exDone = loadExercises();
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${GUIDE_COLOR}">📘</span>Interview Guide</h1>
@@ -118,14 +117,14 @@ function wireChecks(scope, done, after) {
   scope.querySelectorAll('.chk[data-q]').forEach((b) => (b.onclick = () => {
     const n = +b.dataset.q;
     done.has(n) ? done.delete(n) : done.add(n);
-    saveSet(GUIDE_DONE, done);
+    setGuideDone(n, done.has(n));
     after();
   }));
 }
 
 function guidePart(root, p) {
   document.title = `Part ${p.n}: ${p.subtitle} — Interview Guide — AlgoLab`;
-  const done = loadSet(GUIDE_DONE);
+  const done = loadGuideDone();
   const qs = p.items.filter((x) => x.type === 'question');
   const prev = PARTS[PARTS.indexOf(p) - 1], next = PARTS[PARTS.indexOf(p) + 1];
   root.innerHTML = `
@@ -162,7 +161,7 @@ function wireHints(hints) {
 
 function guideQuestion(root, q) {
   document.title = `${q.n}. ${q.title} — Interview Guide — AlgoLab`;
-  const done = loadSet(GUIDE_DONE);
+  const done = loadGuideDone();
   const p = GUIDE.parts.find((x) => x.n === q.part);
   const at = QUESTIONS.findIndex((x) => x.n === q.n), prev = QUESTIONS[at - 1], next = QUESTIONS[at + 1];
   const best = q.approaches.length - 1;
@@ -191,7 +190,7 @@ function guideQuestion(root, q) {
   $('#qsol').onclick = () => { $('#qsolution').hidden = false; $('#solgate').hidden = true; wireCopy($('#qsolution')); $('#qsolution').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#qdone').onclick = () => {
     done.has(q.n) ? done.delete(q.n) : done.add(q.n);
-    saveSet(GUIDE_DONE, done);
+    setGuideDone(q.n, done.has(q.n));
     $('#qdone').classList.toggle('on', done.has(q.n)); $('#qdone').setAttribute('aria-pressed', done.has(q.n));
     $('#qdl').textContent = done.has(q.n) ? 'Done' : 'Mark as done';
   };
@@ -201,7 +200,7 @@ function guideQuestion(root, q) {
 /* ================================================================== exercises hub */
 export function mountExercises(root) {
   document.title = 'Warm-up Exercises — AlgoLab';
-  const done = loadSet(EX_DONE);
+  const done = loadExercises();
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${EX_COLOR}">⌨</span>Warm-up Exercises</h1>
@@ -251,7 +250,7 @@ export function mountExercise(root, id) {
   if (!ex) return mountExercises(root);
   document.title = `${ex.title} — Warm-up Exercises — AlgoLab`;
   const idx = EXERCISES.indexOf(ex), prev = EXERCISES[idx - 1], next = EXERCISES[idx + 1];
-  const done = loadSet(EX_DONE);
+  const done = loadExercises();
   const helpers = Object.keys(ex.files).filter((f) => !ex.editable.includes(f));
   let saved = {};
   try { saved = JSON.parse(store.get(codeKey(id), '{}')) || {}; } catch {}
@@ -363,7 +362,7 @@ export function mountExercise(root, id) {
   function showResults(r) {
     const pass = r.tests.filter((t) => t.status === 'pass').length, fail = r.tests.filter((t) => t.status === 'fail').length, skip = r.tests.filter((t) => t.status === 'skip').length;
     const allDone = !r.fatal && r.tests.length > 0 && fail === 0 && skip === 0;
-    if (allDone && !done.has(id)) { done.add(id); saveSet(EX_DONE, done); }
+    if (allDone && !done.has(id)) { done.add(id); setExercise(id); }
     const head = r.fatal
       ? `<div class="verdict bad">✗ ${esc(r.fatal)}</div>`
       : `<div class="verdict ${fail ? 'bad' : skip ? 'mid' : 'good'}">${fail ? `✗ ${fail} failing` : skip ? '✓ Everything that ran passed' : '✓ All tests pass'}<span class="tally"><b class="g">${pass} passed</b>${fail ? ` · <b class="r">${fail} failed</b>` : ''}${skip ? ` · ${skip} skipped` : ''}</span></div>

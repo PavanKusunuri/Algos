@@ -5,6 +5,7 @@ import { runJS, runPy } from './playground.js';
 import { mountBigO } from './bigo.js';
 import { mountPatterns, mountPattern, mountBlind75 } from './prep.js';
 import { byId as PBY } from './patterns-data.js';
+import { CATALOG, loadSolved, loadLessons, setLesson, loadQuiz, setQuizAnswer, clearQuiz } from './progress.js';
 import array from './topics/array.js';
 import linkedlist from './topics/linkedlist.js';
 import stack from './topics/stack.js';
@@ -51,10 +52,11 @@ function shell() {
     <a class="logo" href="#/" aria-label="AlgoLab home">${LOGO}<span>AlgoLab</span></a>
     <span class="spacer"></span>
     <button class="navbtn" id="menuBtn" aria-expanded="false" aria-controls="menu">☰ <span class="lbl">Topics</span></button>
+    <a class="navbtn" href="#/progress" aria-label="My progress">📈 <span class="lbl">Progress</span></a>
     <a class="navbtn" href="#/bigo">⏱ <span class="lbl">Big-O</span></a>
     <button class="navbtn" id="themeBtn" aria-label="Toggle light/dark theme">🌓</button>
   </div>
-  <nav class="menu" id="menu"><div class="wrap cols">${GROUPS.map((g) => `<div><h4>${g}</h4>${TOPICS.filter((t) => t.group === g).map((t) => `<a class="item" href="#/t/${t.id}"><span class="dot" style="--c:${t.color}">${t.icon}</span>${t.title}</a>`).join('')}</div>`).join('')}<div><h4>Interview prep</h4><a class="item" href="#/guide"><span class="dot" style="--c:#22d3ee">📘</span>Interview Guide (100)</a><a class="item" href="#/exercises"><span class="dot" style="--c:#a3e635">⌨</span>Warm-up Exercises (55)</a><a class="item" href="#/patterns"><span class="dot" style="--c:#f97316">🧩</span>Interview Patterns (28)</a><a class="item" href="#/blind75"><span class="dot" style="--c:#fb7185">✅</span>Blind 75 Tracker</a></div><div><h4>Foundations</h4><a class="item" href="#/bigo"><span class="dot" style="--c:#fbbf24">⏱</span>Big-O Explorer</a></div></div></nav></header>
+  <nav class="menu" id="menu"><div class="wrap cols">${GROUPS.map((g) => `<div><h4>${g}</h4>${TOPICS.filter((t) => t.group === g).map((t) => `<a class="item" href="#/t/${t.id}"><span class="dot" style="--c:${t.color}">${t.icon}</span>${t.title}</a>`).join('')}</div>`).join('')}<div><h4>Interview prep</h4><a class="item" href="#/guide"><span class="dot" style="--c:#22d3ee">📘</span>Interview Guide (100)</a><a class="item" href="#/exercises"><span class="dot" style="--c:#a3e635">⌨</span>Warm-up Exercises (55)</a><a class="item" href="#/patterns"><span class="dot" style="--c:#f97316">🧩</span>Interview Patterns (28)</a><a class="item" href="#/blind75"><span class="dot" style="--c:#fb7185">✅</span>Blind 75 Tracker</a><a class="item" href="#/progress"><span class="dot" style="--c:#34d399">📈</span>My Progress</a></div><div><h4>Foundations</h4><a class="item" href="#/bigo"><span class="dot" style="--c:#fbbf24">⏱</span>Big-O Explorer</a></div></div></nav></header>
   <main id="view" class="wrap"></main>
   <footer><div class="wrap">Built to be explored: click, step, break things. Every animation is generated from the same logic as the code you see beside it.</div></footer>`;
   const menu = $('#menu'), mb = $('#menuBtn');
@@ -68,6 +70,7 @@ function shell() {
 /* ---------- home ---------- */
 function home() {
   const view = $('#view');
+  const solved = loadSolved(), lessonsDone = loadLessons();
   view.innerHTML = `
   <section class="hero">
     <div>
@@ -79,9 +82,9 @@ function home() {
     </div>
     <div class="herovis"><svg id="heroSvg" viewBox="0 0 860 320"></svg><div class="cap"><span id="heroCap">Insertion sort, live</span><a href="#/t/sorting">Try it yourself →</a></div></div>
   </section>
-  ${GROUPS.map((g) => `<div class="section-title"><h2>${g}</h2><span>${g === 'Data Structures' ? 'How data is organised' : g === 'Patterns' ? 'Reusable interview techniques' : 'How problems get solved'}</span></div><div class="cards">${TOPICS.filter((t) => t.group === g).map((t) => `<a class="card" href="#/t/${t.id}" style="--c:${t.color}"><span class="dot" style="--c:${t.color}">${t.icon}</span><h3>${t.title}</h3><p>${t.tagline}</p><div class="meta"><span>${t.ops.length} operations</span><span>${t.complexity[0][1]}</span></div></a>`).join('')}</div>`).join('')}
+  ${GROUPS.map((g) => `<div class="section-title"><h2>${g}</h2><span>${g === 'Data Structures' ? 'How data is organised' : g === 'Patterns' ? 'Reusable interview techniques' : 'How problems get solved'}</span></div><div class="cards">${TOPICS.filter((t) => t.group === g).map((t) => `<a class="card" href="#/t/${t.id}" style="--c:${t.color}"><span class="dot" style="--c:${t.color}">${t.icon}</span><h3>${t.title}</h3><p>${t.tagline}</p><div class="meta"><span>${t.ops.length} operations</span><span>${t.complexity[0][1]}</span>${lessonsDone.has(t.id) ? '<span class="tagok">✓ done</span>' : ''}</div></a>`).join('')}</div>`).join('')}
   <div class="section-title"><h2>Interview prep</h2><span>Crack the coding interview</span></div>
-  <div class="cards"><a class="card" href="#/exercises" style="--c:#a3e635"><span class="dot" style="--c:#a3e635">⌨</span><h3>Warm-up Exercises</h3><p>Start here: 55 problems, from reversing a string and building a BST to real interview questions on strings, arrays and objects. Write code in the browser and run the real tests.</p><div class="meta"><span>55 exercises</span><span>tests run here</span></div></a><a class="card" href="#/guide" style="--c:#22d3ee"><span class="dot" style="--c:#22d3ee">📘</span><h3>Interview Guide</h3><p>100 most-asked questions, from 20 basics to hard. Each one shows what it teaches, 💡 hints one at a time, brute force → better → optimal with time and space, and tested code.</p><div class="meta"><span>100 questions</span><span>💡 hints</span><span>Basics → Hard</span></div></a><a class="card" href="#/patterns" style="--c:#f97316"><span class="dot" style="--c:#f97316">🧩</span><h3>Interview Patterns</h3><p>The 20 patterns every interviewer expects — plus 8 important ones most checklists miss. Signals, templates, examples.</p><div class="meta"><span>28 patterns</span><span>JS + Python</span></div></a><a class="card" href="#/blind75" style="--c:#fb7185"><span class="dot" style="--c:#fb7185">✅</span><h3>Blind 75 Tracker</h3><p>The classic 75-question list, each tagged with its pattern and a hint. Tick them off and track progress.</p><div class="meta"><span>75 problems</span><span>saves progress</span></div></a></div>
+  <div class="cards"><a class="card" href="#/exercises" style="--c:#a3e635"><span class="dot" style="--c:#a3e635">⌨</span><h3>Warm-up Exercises</h3><p>Start here: 55 problems, from reversing a string and building a BST to real interview questions on strings, arrays and objects. Write code in the browser and run the real tests.</p><div class="meta"><span>55 exercises</span><span>tests run here</span></div></a><a class="card" href="#/guide" style="--c:#22d3ee"><span class="dot" style="--c:#22d3ee">📘</span><h3>Interview Guide</h3><p>100 most-asked questions, from 20 basics to hard. Each one shows what it teaches, 💡 hints one at a time, brute force → better → optimal with time and space, and tested code.</p><div class="meta"><span>100 questions</span><span>💡 hints</span><span>Basics → Hard</span></div></a><a class="card" href="#/patterns" style="--c:#f97316"><span class="dot" style="--c:#f97316">🧩</span><h3>Interview Patterns</h3><p>The 20 patterns every interviewer expects — plus 8 important ones most checklists miss. Signals, templates, examples.</p><div class="meta"><span>28 patterns</span><span>JS + Python</span></div></a><a class="card" href="#/blind75" style="--c:#fb7185"><span class="dot" style="--c:#fb7185">✅</span><h3>Blind 75 Tracker</h3><p>The classic 75-question list, each tagged with its pattern and a hint. Tick them off and track progress.</p><div class="meta"><span>75 problems</span><span>saves progress</span></div></a><a class="card" href="#/progress" style="--c:#34d399"><span class="dot" style="--c:#34d399">📈</span><h3>My Progress</h3><p>One place for every question, exercise and lesson: what is done, what is next, and your weakest topics. Back it up or move it to another device.</p><div class="meta"><span>${CATALOG.filter((c) => solved.has(c.slug)).length} / ${CATALOG.length} questions done</span></div></a></div>
   <div class="section-title"><h2>Foundations</h2><span>The idea behind every chart above</span></div>
   <div class="cards"><a class="card" href="#/bigo" style="--c:#fbbf24"><span class="dot" style="--c:#fbbf24">⏱</span><h3>Big-O Explorer</h3><p>Plot growth curves, hover to compare, and see how long n² really takes at a million items.</p><div class="meta"><span>interactive chart</span></div></a></div>
   <section class="features">
@@ -107,7 +110,8 @@ function topicView(T, ti) {
   const view = $('#view');
   const prev = TOPICS[ti - 1], nxt = TOPICS[ti + 1];
   view.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › ${T.group}</div><h1><span class="dot" style="--c:${T.color}">${T.icon}</span>${T.title}</h1><p>${T.tagline}</p></div>
+  <div class="thead"><div class="crumb"><a href="#/">Home</a> › ${T.group}</div><h1><span class="dot" style="--c:${T.color}">${T.icon}</span>${T.title}</h1><p>${T.tagline}</p>
+    <div class="qmeta"><span class="tog"><button class="chk" id="ldone" aria-label="Mark this lesson as done">✓</button><span id="ldl"></span></span></div></div>
   <section class="lab">
     <div class="panel" id="labL">
       <div class="ctl">
@@ -143,7 +147,7 @@ function topicView(T, ti) {
     </div>
     <div class="stack">
       <div class="block"><h3>Complexity</h3><table class="cx">${T.complexity.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${T.note ? `<p class="note">${T.note}</p>` : ''}</div>
-      <div class="block"><h3>Quick check</h3><div id="quiz">${T.quiz.map((q, qi) => `<div class="q" data-qi="${qi}"><p class="qq">${q.q.replace(/`([^`]+)`/g, '<code>$1</code>')}</p>${q.o.map((o, oi) => `<button class="opt" data-oi="${oi}">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}</div></div>
+      <div class="block"><h3>Quick check</h3><p class="note" style="margin:0 0 12px">Answer every question correctly and the lesson is marked done. Your answers are saved.</p><div id="quiz">${T.quiz.map((q, qi) => `<div class="q" data-qi="${qi}"><p class="qq">${q.q.replace(/`([^`]+)`/g, '<code>$1</code>')}</p>${q.o.map((o, oi) => `<button class="opt" data-oi="${oi}">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}</div><button class="sm" id="qagain" hidden>↺ Clear my answers and try again</button></div>
     </div>
   </section>
   <div class="pager">${prev ? `<a href="#/t/${prev.id}"><small>← Previous</small><b>${prev.title}</b></a>` : '<span></span>'}${nxt ? `<a class="next" href="#/t/${nxt.id}"><small>Next →</small><b>${nxt.title}</b></a>` : `<a class="next" href="#/bigo"><small>Next →</small><b>Big-O Explorer</b></a>`}</div>`;
@@ -269,25 +273,40 @@ function topicView(T, ti) {
   };
 
   /* --- quiz --- */
-  document.querySelectorAll('.q').forEach((q) => {
-    const data = T.quiz[+q.dataset.qi];
-    q.querySelectorAll('.opt').forEach((b) => (b.onclick = () => {
-      const k = +b.dataset.oi, ok = k === data.a;
-      q.querySelectorAll('.opt').forEach((x, xi) => { x.disabled = true; if (xi === data.a) x.classList.add('good'); });
-      if (!ok) b.classList.add('bad');
-      const w = q.querySelector('.why'); w.textContent = (ok ? '✓ Correct. ' : '✗ Not quite. ') + data.why; w.classList.add('show');
-    }));
-  });
+  const showDone = () => { const on = loadLessons().has(T.id), b = $('#ldone'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('#ldl').textContent = on ? 'Lesson done' : 'Mark lesson as done'; };
+  $('#ldone').onclick = () => { setLesson(T.id, !$('#ldone').classList.contains('on')); showDone(); };
+  showDone();
+  const qEls = [...document.querySelectorAll('.q')];
+  const answers = loadQuiz(T.id); // question index -> chosen option index
+  function drawQuiz() {
+    qEls.forEach((q, qi) => {
+      const data = T.quiz[qi], k = answers[qi], answered = k >= 0 && k < data.o.length, w = q.querySelector('.why');
+      q.querySelectorAll('.opt').forEach((x, xi) => { x.disabled = answered; x.classList.toggle('good', answered && xi === data.a); x.classList.toggle('bad', answered && xi === k && k !== data.a); });
+      w.textContent = answered ? (k === data.a ? '✓ Correct. ' : '✗ Not quite. ') + data.why : ''; w.classList.toggle('show', answered);
+    });
+    $('#qagain').hidden = !Object.keys(answers).length;
+  }
+  qEls.forEach((q, qi) => q.querySelectorAll('.opt').forEach((b, oi) => (b.onclick = () => {
+    answers[qi] = oi; setQuizAnswer(T.id, qi, oi); drawQuiz();
+    if (T.quiz.every((x, i) => answers[i] === x.a)) { setLesson(T.id); showDone(); }
+  })));
+  $('#qagain').onclick = () => { for (const k of Object.keys(answers)) delete answers[k]; clearQuiz(T.id); drawQuiz(); qEls[0]?.querySelector('.opt').focus(); };
+  drawQuiz();
 
   cleanup = () => { pause(); document.removeEventListener('keydown', onKey); scene.destroy(); stopJS?.(); };
 }
 
 /* ---------- router ---------- */
-let practice = null; // guide + exercises, loaded on first visit
 let routeId = 0;
+// Pages that need the guide's content load on first visit. mount may return a cleanup function.
+function lazy(module, mount) {
+  const me = routeId;
+  module.then((M) => { if (me === routeId) cleanup = mount(M) || (() => {}); })
+    .catch((e) => { console.error(e); if (me === routeId) $('#view').innerHTML = '<div class="block" style="margin-top:30px"><h3>Could not load this page</h3><p>Check your connection and reload.</p></div>'; });
+}
 function route() {
   cleanup(); cleanup = () => {};
-  const me = ++routeId;
+  routeId++;
   const h = location.hash.replace(/^#\/?/, '');
   const [kind, id, arg] = h.split('/');
   scrollTo(0, 0);
@@ -299,15 +318,18 @@ function route() {
   if (kind === 'patterns') { document.title = 'Interview Patterns — AlgoLab'; mountPatterns($('#view'), lessons); return; }
   if (kind === 'pattern' && PBY[id]) { document.title = `${PBY[id].name} pattern — AlgoLab`; mountPattern($('#view'), id, lessons); return; }
   if (kind === 'blind75') { document.title = 'Blind 75 Tracker — AlgoLab'; mountBlind75($('#view')); return; }
+  if (kind === 'progress') {
+    $('#view').innerHTML = '<p class="note" style="padding:40px 0">Loading…</p>';
+    lazy(import('./dashboard.js'), (D) => D.mountProgress($('#view'), TOPICS));
+    return;
+  }
   if (kind === 'guide' || kind === 'exercises' || kind === 'exercise') {
     $('#view').innerHTML = '<p class="note" style="padding:40px 0">Loading…</p>';
-    practice ??= import('./practice.js');
-    practice.then((P) => {
-      if (me !== routeId) return;
+    lazy(import('./practice.js'), (P) => {
       if (kind === 'guide') P.mountGuide($('#view'), id, arg);
       else if (kind === 'exercises') P.mountExercises($('#view'));
-      else cleanup = P.mountExercise($('#view'), id) || (() => {});
-    }).catch((e) => { practice = null; console.error(e); $('#view').innerHTML = '<div class="block" style="margin-top:30px"><h3>Could not load this page</h3><p>Check your connection and reload.</p></div>'; });
+      else return P.mountExercise($('#view'), id);
+    });
     return;
   }
   if (kind === 'bigo') { document.title = 'Big-O Explorer — AlgoLab'; mountBigO($('#view')); return; }
