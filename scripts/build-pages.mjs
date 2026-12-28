@@ -35,6 +35,8 @@ export async function buildPages() {
   for (const f of fs.readdirSync(path.join(WEB, 'js/topics')).filter((x) => x.endsWith('.js')).sort()) topics.push((await js('topics/' + f)).default);
   const { PATTERNS } = await js('patterns-data.js');
   const { PROBLEMS } = await js('blind75-data.js');
+  const { LISTS } = await js('lists.js');
+  const { bySlug } = await js('progress.js');
   const { GUIDE, EXERCISE_STAGES } = await js('content-data.js');
   const parts = GUIDE.path.map((n) => GUIDE.parts.find((p) => p.n === n));
   const qsOf = (p) => p.items.filter((x) => x.type === 'question');
@@ -50,7 +52,7 @@ export async function buildPages() {
 
   page('/', TITLE.home, `Free, with no sign-up: ${topics.length} animated lessons in JavaScript and Python, ${questions.length} interview questions with hints and tested solutions, and ${exercises.length} exercises.`, [], 'See algorithms think.',
     `<p class="lead">Interactive, step-by-step animations of the data structures and algorithms every developer should know, with the matching JavaScript and Python code. Free, with no sign-up.</p>
-    ${block('Interview prep', list([`${link('/prepare', 'Prepare first')}: ${GUIDE.topics.length} topics the questions take for granted`, `${link('/guide', 'Interview guide')}: ${questions.length} questions with hints, tests and solutions`, `${link('/exercises', 'Warm-up exercises')}: ${exercises.length} exercises with tests`, `${link('/patterns', 'Interview patterns')}: ${PATTERNS.length} patterns with templates`, link('/blind-75', 'Blind 75 tracker'), link('/big-o', 'Big-O explorer')]))}
+    ${block('Interview prep', list([`${link('/prepare', 'Prepare first')}: ${GUIDE.topics.length} topics the questions take for granted`, `${link('/guide', 'Interview guide')}: ${questions.length} questions with hints, tests and solutions`, `${link('/exercises', 'Warm-up exercises')}: ${exercises.length} exercises with tests`, `${link('/patterns', 'Interview patterns')}: ${PATTERNS.length} patterns with templates`, link('/blind-75', 'Blind 75 tracker'), ...LISTS.map((l) => `${link(`/${l.id}`, l.name)}: every question solved and explained`), link('/big-o', 'Big-O explorer')]))}
     ${block('Lessons', lessonLinks)}`);
 
   for (const t of topics) {
@@ -69,6 +71,11 @@ export async function buildPages() {
 
   page('/blind-75', TITLE.blind75, 'Track the Blind 75: every question with its pattern, difficulty and a one-line hint. Your progress is saved in your browser, with no sign-up.', [], 'Blind 75 Tracker',
     block('The 75 questions', table(['Question', 'Topic', 'Hint'], PROBLEMS.map((p) => { const q = questions.find((x) => questionPath(x.n) === `/questions/${p.slug}`); return [q ? link(questionPath(q.n), esc(p.title)) : esc(p.title), p.topic, p.hint]; }))));
+  for (const l of LISTS) {
+    const total = l.sections.flatMap((s) => s.slugs).length;
+    page(`/${l.id}`, TITLE.list(l), `All ${total} questions of the ${l.name}, free: hints and 2 to 3 explained JavaScript solutions for each, and tests you run in the browser for most.`, [], l.name,
+      `<p>${l.about}</p>${l.sections.map((s) => block(esc(s.name), list(s.slugs.map((x) => qLink(byN[bySlug[x].n]))))).join('')}`);
+  }
   page('/big-o', TITLE.bigo, 'Plot O(1), O(log n), O(n), O(n log n), O(n²) and O(2ⁿ) side by side, hover to compare, and see how long each takes as the input grows.', [], 'Big-O Explorer', '<p>Plot growth curves, hover to compare them, and see how long n² really takes at a million items.</p>');
   page('/progress', TITLE.progress, 'Your progress on AlgoLab, saved in this browser.', [], 'My Progress', '<p>Loading…</p>', false);
 

@@ -4,7 +4,7 @@ Eight easy and medium questions. Each one shows the brute-force idea, the better
 
 **Not sure you are ready?** Read [Prepare first](./PREPARE.md): the topics these questions take for granted, with quick checks and a practice order.
 
-**More questions:** see [Part 2](./GUIDE-2.md) for 11 more most-asked problems (linked lists, trees, DP, 3Sum, anagrams and more). The full learning path, all ten parts from easy to hard, is in the [README](../README.md).
+**More questions:** see [Part 2](./GUIDE-2.md) for 11 more most-asked problems (linked lists, trees, DP, 3Sum, anagrams and more). The full learning path, all 18 parts from easy to hard, is in the [README](../README.md).
 
 ## First, a 60-second complexity primer
 

@@ -172,7 +172,7 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   // progress saved by older versions of the site, when the two trackers were separate
   mem.set('algolab-blind75', '["two-sum","same-tree"]'); mem.set('algolab-guide-done', '[4]');
   check([...P.loadSolved()].sort().join() === 'binary-search,same-tree,two-sum', 'old progress is not combined');
-  check([...P.loadGuideDone()].sort().join() === '1,4', 'a Blind 75 tick does not show in the guide');
+  check([...P.loadGuideDone()].sort((a, b) => a - b).join() === '1,4,176', 'a Blind 75 tick does not show in the guide');
   P.setSolved('two-sum', false); check(!P.loadSolved().has('two-sum') && !P.loadGuideDone().has(1), 'unticking does not clear both trackers');
   P.setGuideDone(1, true); check(JSON.parse(mem.get('algolab-blind75')).includes('two-sum'), 'a guide tick does not reach the Blind 75');
   P.setExercise('fib'); P.setLesson('array'); P.setQuizAnswer('array', 0, 1);
@@ -192,6 +192,15 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   mem.clear(); for (const k of ['algolab-blind75', 'algolab-guide-done', 'algolab-quiz']) mem.set(k, '{broken');
   check(P.loadSolved().size === 0 && Object.keys(P.loadQuiz('array')).length === 0, 'damaged saved data is not ignored');
   delete globalThis.localStorage;
+  // The 150-question lists: complete, without repeats, and every question solved in the guide.
+  const { LISTS } = await js('lists.js');
+  for (const l of LISTS) {
+    const all = l.sections.flatMap((s) => s.slugs);
+    if (all.length !== 150 || new Set(all).size !== 150) bad(`lists.js: ${l.name} has ${new Set(all).size} different questions, expected 150`);
+    for (const s of all) if (!P.bySlug[s]?.n) bad(`lists.js: ${l.name}: ${s} is not in the guide`);
+  }
+  for (const p of PROBLEMS) if (!P.bySlug[p.slug]?.n) bad(`Blind 75: ${p.slug} is not in the guide`);
+  console.log(`✓ lists: ${LISTS.map((l) => l.name).join(', ')} and the Blind 75 are all solved in the guide`);
   console.log(`✓ progress: ${P.CATALOG.length} different questions in ${P.QTOPICS.length} topics, saving and backups work`);
 }
 

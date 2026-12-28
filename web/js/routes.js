@@ -39,6 +39,7 @@ export const TITLE = {
   patterns: '28 coding interview patterns, with templates | AlgoLab',
   pattern: (p) => `${p.name} pattern: signals, template, example | AlgoLab`,
   blind75: 'Blind 75 tracker with hints | AlgoLab',
+  list: (l) => `${l.name}: every question solved and explained | AlgoLab`,
   bigo: 'Big-O explorer: compare time complexities | AlgoLab',
   progress: 'My progress | AlgoLab',
   prepare: 'What to know before coding interview questions | AlgoLab',

@@ -1,4 +1,4 @@
-// Prepare First (the topics to know, with self-checks), the Interview Guide (140
+// Prepare First (the topics to know, with self-checks), the Interview Guide (253
 // questions, each with hints, an editor with tests, 2 to 3 approaches, how to choose
 // between them and a hidden full solution) and Warm-up Exercises (with an
 // in-browser test runner and hints). Content comes from content-data.js, which
@@ -7,7 +7,7 @@ import { GUIDE, EXERCISE_STAGES } from './content-data.js';
 import { highlight } from './highlight.js';
 import { runTests } from './testrunner.js';
 import { TITLE, preparePath, questionPath } from './routes.js';
-import { CATALOG, loadGuideDone, setGuideDone, loadExercises, setExercise, loadPrep, setPrep } from './progress.js';
+import { CATALOG, bySlug, loadGuideDone, setGuideDone, loadExercises, setExercise, loadPrep, setPrep } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -23,7 +23,8 @@ const badge = (d) => `<span class="diff" style="--c:${DIFF[d]}">${d}</span>`;
 const GUIDE_COLOR = '#22d3ee', EX_COLOR = '#a3e635', PREP_COLOR = '#fbbf24';
 // Stage names for the learning path, by part number. Stage 1 is the warm-up exercises;
 // GUIDE.path gives the order of the parts after it (basics first, hard questions last).
-const STAGE_NAMES = { 6: 'Basics: start here', 1: 'Core patterns', 2: 'More fundamentals', 9: 'Arrays in depth', 10: 'Strings in depth', 3: 'Trees, graphs and design', 7: 'Arrays, binary search and stacks', 4: 'The remaining patterns', 8: 'Trees, graphs and DP in depth', 5: 'Hard problems' };
+const STAGE_NAMES = { 6: 'Basics: start here', 1: 'Core patterns', 2: 'More fundamentals', 9: 'Arrays in depth', 10: 'Strings in depth', 3: 'Trees, graphs and design', 7: 'Arrays, binary search and stacks', 4: 'The remaining patterns', 8: 'Trees, graphs and DP in depth',
+  11: 'More arrays, strings and greedy', 12: 'More stacks, intervals and binary search', 13: 'More linked lists', 14: 'More trees', 15: 'Heaps, tries and design', 16: 'More backtracking and graphs', 17: 'More dynamic programming', 18: 'Bits and maths', 5: 'Hard problems' };
 const PARTS = GUIDE.path.map((n) => GUIDE.parts.find((p) => p.n === n));
 const stageOf = (p) => PARTS.indexOf(p) + 2;
 const FIRST_PART = PARTS[0];
@@ -106,6 +107,36 @@ function prepTopic(root, t) {
   const ready = () => { const on = loadPrep().has(t.n), b = $('#pready'); b.textContent = on ? '✓ Ready (undo)' : "I'm ready"; b.setAttribute('aria-pressed', on); };
   $('#pready').onclick = () => { setPrep(t.n, !loadPrep().has(t.n)); ready(); };
   list(); ready(); wireCopy(root);
+}
+
+/* ================================================================== the 150-question lists */
+export function mountList(root, l) {
+  document.title = TITLE.list(l);
+  const done = loadGuideDone(), all = l.sections.flatMap((s) => s.slugs.map((x) => QBY[bySlug[x].n]));
+  const st = { d: 'all', hide: false };
+  root.innerHTML = `
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
+    <h1><span class="dot" style="--c:${l.color}">${l.icon}</span>${l.name}</h1>
+    <p>${esc(l.about)} ${all.length} questions (${diffSummary(all)}), and all of them are here, with hints, 2 to 3 solutions, and how to choose between them. ${all.filter((q) => q.test).length} have tests you run in the browser; the others link to LeetCode. Ticks are shared with the Interview Guide and the other lists.</p></div>
+  <div class="bar" style="margin-bottom:6px">
+    <div class="seg" id="lf" role="group" aria-label="Filter by difficulty">${['all', 'Easy', 'Medium', 'Hard'].map((d) => `<button data-d="${d}">${d === 'all' ? 'All' : d}</button>`).join('')}</div>
+    <label class="tog"><input type="checkbox" id="lhide"> hide solved</label>
+    <div class="prog grow" id="lprog" style="flex-basis:260px"></div>
+  </div>
+  <div id="llist"></div>
+  <p class="note" style="margin-top:14px">AlgoLab is not connected to NeetCode or LeetCode. The order of the questions follows the published list, and the explanations and code are our own.</p>`;
+  function render() {
+    $('#lprog').innerHTML = progress(all.filter((q) => done.has(q.n)).length, all.length, l.color);
+    $('#lf').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.d === st.d); b.setAttribute('aria-pressed', b.dataset.d === st.d); });
+    $('#llist').innerHTML = l.sections.map((s) => {
+      const qs = s.slugs.map((x) => QBY[bySlug[x].n]), shown = qs.filter((q) => (st.d === 'all' || q.difficulty === st.d) && !(st.hide && done.has(q.n)));
+      return shown.length ? `<h3 class="cathead" style="--c:${l.color}"><i></i>${esc(s.name)}<span>${qs.filter((q) => done.has(q.n)).length} / ${qs.length} done</span></h3><div class="qlist">${shown.map((q) => qrow(q, done)).join('')}</div>` : '';
+    }).join('') || '<p class="note">No questions match these filters.</p>';
+    wireChecks($('#llist'), done, render);
+  }
+  $('#lf').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.d = b.dataset.d; render(); } };
+  $('#lhide').onchange = (e) => { st.hide = e.target.checked; render(); };
+  render();
 }
 
 /* ================================================================== guide */
