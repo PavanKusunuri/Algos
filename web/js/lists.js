@@ -6,7 +6,7 @@ const table = (rows) => rows.map(([name, slugs]) => ({ name, slugs: slugs.split(
 export const LISTS = [
   {
     id: 'neetcode-150', name: 'NeetCode 150', icon: '🚀', color: '#34d399',
-    about: 'The Blind 75 and 75 more, sorted by pattern. A good plan if you have two months or more.',
+    about: 'Nearly all of the Blind 75 and as many again, sorted by pattern. A good plan if you have two months or more.',
     sections: table([
       ['Arrays & Hashing', 'contains-duplicate valid-anagram two-sum group-anagrams top-k-frequent-elements encode-and-decode-strings product-of-array-except-self valid-sudoku longest-consecutive-sequence'],
       ['Two Pointers', 'valid-palindrome two-sum-ii-input-array-is-sorted 3sum container-with-most-water trapping-rain-water'],
