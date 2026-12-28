@@ -96,7 +96,7 @@ print(max_sub([-2, 1, -3, 4, -1, 2, 1, -5, 4]))               # 6`,
   },
   learn: [
     { h: 'The big idea', html: `<p>A greedy algorithm makes the <b>locally best</b> choice at each step and never reconsiders. It's wonderfully simple and fast — but only correct when a local choice can't hurt the global answer. The skill is finding the <i>right</i> thing to be greedy about.</p>` },
-    { h: 'Example: pick the most activities', html: `<p>Sorting by <b>earliest finish time</b> is the winning rule: the activity that ends first leaves the most room for the rest. (Earliest <i>start</i> or <i>shortest</i> both fail on counter-examples.) Guide: <a href="#/pattern/greedy">Greedy pattern page</a>.</p>` },
+    { h: 'Example: pick the most activities', html: `<p>Sorting by <b>earliest finish time</b> is the winning rule: the activity that ends first leaves the most room for the rest. (Earliest <i>start</i> or <i>shortest</i> both fail on counter-examples.) Guide: <a href="/patterns/greedy">Greedy pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `Sort with a comparator: <code>(a,b) => a[1]-b[1]</code>.`], ['Python', `<code>sort(key=lambda x: x[1])</code>.`]],
   complexity: [['Activities', 'O(n log n)'], ['Jump game', 'O(n)'], ['Space', 'O(1)']],

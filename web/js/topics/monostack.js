@@ -120,7 +120,7 @@ print(largest_rect([2, 1, 5, 6, 2, 3]))        # 10`,
   },
   learn: [
     { h: 'The big idea', html: `<p>“Next greater to the right” sounds like a nested loop. Instead keep a stack of indices still <i>waiting</i> for an answer. When a bigger number arrives, it is the answer for every smaller number on top of the stack — pop them all. The stack stays sorted (monotonic), and each index is pushed and popped once → <b>O(n)</b>.</p>` },
-    { h: 'Recognise it', html: `<ul><li>“Next / previous greater (or smaller)”.</li><li>“How many days until…”, stock span, histogram rectangles, trapping rain water.</li></ul><p>Guide: <a href="#/pattern/monotonic-stack">Monotonic Stack pattern page</a>.</p>` },
+    { h: 'Recognise it', html: `<ul><li>“Next / previous greater (or smaller)”.</li><li>“How many days until…”, stock span, histogram rectangles, trapping rain water.</li></ul><p>Guide: <a href="/patterns/monotonic-stack">Monotonic Stack pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `<code>st.at(-1)</code> peeks the top; <code>st.pop()</code> removes it.`], ['Python', `<code>st[-1]</code> peeks; a plain list is a fine stack.`]],
   complexity: [['Time', 'O(n)'], ['Space', 'O(n)']],

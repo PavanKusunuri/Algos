@@ -155,7 +155,7 @@ print(oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))  # 4`,
   },
   learn: [
     { h: 'The big idea', html: `<p>Treat every cell as a graph node whose neighbours are up / down / left / right (check the bounds!). Then you already know the tools: <b>DFS</b> to explore a whole connected region (islands, flood fill), <b>BFS</b> to find the <i>fewest steps</i> (mazes, rotting oranges).</p>` },
-    { h: 'Why BFS for shortest paths', html: `<p>BFS spreads out in rings — all cells 1 step away, then 2, then 3. The first time it reaches the target is guaranteed to be the shortest route. Cells show their distance as they're discovered. Guide: <a href="#/pattern/grid">Grid pattern page</a>.</p>` },
+    { h: 'Why BFS for shortest paths', html: `<p>BFS spreads out in rings — all cells 1 step away, then 2, then 3. The first time it reaches the target is guaranteed to be the shortest route. Cells show their distance as they're discovered. Guide: <a href="/patterns/grid">Grid pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `<code>g[r]?.[c]</code> safely handles out-of-bounds in one expression.`], ['Python', `Negative indexes wrap around! Always check <code>0 &lt;= r &lt; rows</code> explicitly.`]],
   complexity: [['Time', 'O(rows × cols)'], ['Space', 'O(rows × cols)']],

@@ -2,6 +2,7 @@
 // next, progress by topic and difficulty, one list to tick off, and backup / restore.
 import { QUESTIONS, EXERCISES, EXERCISE_STAGES, TOPICS_FIRST } from './practice.js';
 import { PROBLEMS } from './blind75-data.js';
+import { TITLE, questionPath } from './routes.js';
 import { CATALOG, QTOPICS, bySlug, loadSolved, setSolved, loadExercises, loadLessons, exportProgress, importProgress, canSave } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -19,19 +20,19 @@ const ALL = CATALOG.map((c) => {
 const itemBy = Object.fromEntries(ALL.map((q) => [q.slug, q]));
 // Guide questions in the order of the learning path, then the Blind 75 ones the guide does not cover.
 const STUDY = [...QUESTIONS.map((q) => ALL.find((x) => x.n === q.n)), ...ALL.filter((q) => !q.n)];
-const target = (q) => (q.n ? `href="#/guide/q/${q.n}"` : `href="${q.lc}" target="_blank" rel="noopener noreferrer"`);
+const target = (q) => (q.n ? `href="${questionPath(q.n)}"` : `href="${q.lc}" target="_blank" rel="noopener noreferrer"`);
 const bar = (done, total, color) => `<span class="pbar"><i style="width:${(100 * done) / total}%;background:${color}"></i></span>`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function mountProgress(root, topics) {
-  document.title = 'My Progress — AlgoLab';
+  document.title = TITLE.progress;
   const known = { exercises: Object.fromEntries(EXERCISES.map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])),
     answers: Object.fromEntries(QUESTIONS.filter((q) => q.test).map((q) => [`q-${q.n}`, ['index.js']])), prep: TOPICS_FIRST.map((t) => t.n) };
   const st = { q: '', topic: 'all', d: 'all', show: 'all' };
   let solved, exDone, leDone;
 
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:#34d399">📈</span>My Progress</h1>
     <p>Everything you have finished on AlgoLab. A question that is in both the Interview Guide and the Blind 75 counts once, and ticking it off here ticks it off there too.</p></div>
   ${canSave() ? '' : '<p class="block dwarn"><b>Your browser is blocking storage,</b> so progress will be lost when you close this page. Private windows often do this.</p>'}
@@ -80,12 +81,12 @@ export function mountProgress(root, topics) {
     const card = (kind, color, link, title, sub) => `<a class="pcard" ${link} style="--c:${color}"><div class="ptop"><span class="pnum">${kind}</span></div><h3>${title}</h3><p>${sub}</p></a>`;
     const finished = (kind, color) => `<div class="pcard" style="--c:${color}"><div class="ptop"><span class="pnum">${kind}</span></div><h3>All done</h3><p>You have finished every one.</p></div>`;
     $('#dnext').innerHTML =
-      (t ? card('Lesson', '#a78bfa', `href="#/t/${t.id}"`, t.title, t.tagline) : finished('Lesson', '#a78bfa')) +
-      (e ? card('Warm-up exercise', '#a3e635', `href="#/exercise/${e.id}"`, esc(e.title), esc(e.stage.title)) : finished('Warm-up exercise', '#a3e635')) +
+      (t ? card('Lesson', '#a78bfa', `href="/lessons/${t.id}"`, t.title, t.tagline) : finished('Lesson', '#a78bfa')) +
+      (e ? card('Warm-up exercise', '#a3e635', `href="/exercises/${e.id}"`, esc(e.title), esc(e.stage.title)) : finished('Warm-up exercise', '#a3e635')) +
       (q ? card('Interview question', '#22d3ee', target(q), esc(q.title), `${esc(q.topic)} · ${q.difficulty}${q.n ? '' : ' · opens LeetCode'}`) : finished('Interview question', '#22d3ee'));
 
-    $('#dlessons').innerHTML = topics.map((x) => `<a class="lchip${leDone.has(x.id) ? ' on' : ''}" href="#/t/${x.id}">${leDone.has(x.id) ? '✓ ' : ''}${x.title}${leDone.has(x.id) ? '<span class="vh"> (done)</span>' : ''}</a>`).join('');
-    $('#dstages').innerHTML = EXERCISE_STAGES.map((s) => { const a = s.items.filter((x) => exDone.has(x.id)).length; return `<div class="ps exrow"><a href="#/exercises">${esc(s.title)}</a>${bar(a, s.items.length, '#a3e635')}<b>${a}/${s.items.length}</b></div>`; }).join('');
+    $('#dlessons').innerHTML = topics.map((x) => `<a class="lchip${leDone.has(x.id) ? ' on' : ''}" href="/lessons/${x.id}">${leDone.has(x.id) ? '✓ ' : ''}${x.title}${leDone.has(x.id) ? '<span class="vh"> (done)</span>' : ''}</a>`).join('');
+    $('#dstages').innerHTML = EXERCISE_STAGES.map((s) => { const a = s.items.filter((x) => exDone.has(x.id)).length; return `<div class="ps exrow"><a href="/exercises">${esc(s.title)}</a>${bar(a, s.items.length, '#a3e635')}<b>${a}/${s.items.length}</b></div>`; }).join('');
   }
 
   const row = (q) => { const on = solved.has(q.slug); return `<div class="qrow${on ? ' done' : ''}">

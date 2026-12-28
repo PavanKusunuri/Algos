@@ -114,7 +114,7 @@ print(t.suggest('do'))                                          # ['do', 'dog']`
   },
   learn: [
     { h: 'The big idea', html: `<p>Store words letter by letter along tree paths. <b>cat</b>, <b>car</b> and <b>cart</b> all start with c → a, so they share those two nodes and only branch afterwards. Looking up a word or prefix costs <b>O(length of the word)</b> — independent of how many words are stored.</p>` },
-    { h: 'End-of-word marker', html: `<p>Is “car” in the trie if only “cart” was inserted? The path exists but no word <i>ends</i> there. A green node means “a word ends here”: <b>search</b> needs it, <b>startsWith</b> doesn't. Guide: <a href="#/pattern/trie">Trie pattern page</a>.</p>` },
+    { h: 'End-of-word marker', html: `<p>Is “car” in the trie if only “cart” was inserted? The path exists but no word <i>ends</i> there. A green node means “a word ends here”: <b>search</b> needs it, <b>startsWith</b> doesn't. Guide: <a href="/patterns/trie">Trie pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `Use <code>Map</code> or an object for children. <code>??=</code> creates the child only if missing.`], ['Python', `Nested dicts with a <code>'$'</code> sentinel are the quickest trie; <code>setdefault</code> creates children.`]],
   complexity: [['Insert / search / prefix', 'O(L)'], ['Space', 'O(total letters)']],

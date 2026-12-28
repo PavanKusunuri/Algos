@@ -162,7 +162,7 @@ print(comb_sum([2, 3, 6, 7], 7))               # [[2, 2, 3], [7]]`,
   },
   learn: [
     { h: 'The big idea', html: `<p>Build a solution <b>one decision at a time</b>. After each choice, recurse. If the partial solution can't work (or you've finished and recorded it), <b>undo the last choice</b> and try the next one. It's DFS over a tree of decisions — and “pruning” (skipping a choice early because it already breaks a rule) is what keeps it fast.</p>` },
-    { h: 'The 3-step template', html: `<ol><li><b>Choose</b> — add an option to the path.</li><li><b>Explore</b> — recurse.</li><li><b>Un-choose</b> — remove it again (<code>path.pop()</code>).</li></ol><p>Watch the queens: a red cell means “conflict, skip”; when a row has no safe cell we step back and move the previous queen. Guide: <a href="#/pattern/backtracking">Backtracking pattern page</a>.</p>` },
+    { h: 'The 3-step template', html: `<ol><li><b>Choose</b> — add an option to the path.</li><li><b>Explore</b> — recurse.</li><li><b>Un-choose</b> — remove it again (<code>path.pop()</code>).</li></ol><p>Watch the queens: a red cell means “conflict, skip”; when a row has no safe cell we step back and move the previous queen. Guide: <a href="/patterns/backtracking">Backtracking pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `Push <code>[...path]</code> (a copy!) into results — pushing <code>path</code> itself stores a reference that later changes.`], ['Python', `Same: <code>res.append(path[:])</code> or <code>list(path)</code>.`]],
   complexity: [['Subsets', 'O(2ⁿ)'], ['Permutations', 'O(n!)'], ['N-Queens', '≈ O(n!) pruned']],

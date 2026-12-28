@@ -195,9 +195,40 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   console.log(`✓ progress: ${P.CATALOG.length} different questions in ${P.QTOPICS.length} topics, saving and backups work`);
 }
 
+// ---- the pre-built pages: every address has one, every link leads to one, old links still work
+{
+  const { buildPages, renderPage, sitemap } = await import(pathToFileURL(path.join(root, 'scripts/build-pages.mjs')).href);
+  const R = await js('routes.js');
+  const { GUIDE } = await js('content-data.js');
+  const pages = await buildPages(), known = new Set(pages.map((p) => p.path));
+  const template = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  if (known.size !== pages.length) bad('build-pages: two pages have the same address');
+  if (R.PREP_SLUGS.length !== GUIDE.topics.length || new Set(R.PREP_SLUGS).size !== R.PREP_SLUGS.length) bad(`routes.js: PREP_SLUGS needs one address for each of the ${GUIDE.topics.length} topics`);
+  for (const key of ['title', 'description']) {
+    const by = new Map();
+    for (const p of pages) { if (!p[key] || /undefined|\[object/.test(p[key])) bad(`page ${p.path}: bad ${key}: ${p[key]}`); if (by.has(p[key])) bad(`pages ${by.get(p[key])} and ${p.path} have the same ${key}`); by.set(p[key], p.path); }
+  }
+  for (const p of pages) {
+    const html = renderPage(template, p);
+    if (html.includes('<!--head-->') || html.includes('<!--page-->')) bad(`page ${p.path}: template was not filled in`);
+    for (const [, href] of html.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) if (!known.has(href)) bad(`page ${p.path}: link to ${href}, which does not exist`);
+    if (/href="#\//.test(html)) bad(`page ${p.path}: has an old "#/" link`);
+  }
+  for (const [hash, to] of [['#/', '/'], ['#/t/heap', '/lessons/heap'], ['#/pattern/dp', '/patterns/dp'], ['#/guide/q/1', '/questions/two-sum'], ['#/guide/part/9', '/guide/part/9'], ['#/prepare/6', '/prepare/two-pointers'], ['#/exercise/fib', '/exercises/fib'], ['#/blind75', '/blind-75'], ['#/bigo', '/big-o'], ['#/nope', '/'], ['#/guide/q/9999', '/guide']]) {
+    if (R.fromHash(hash) !== to || !known.has(to)) bad(`routes.js: old address ${hash} leads to ${R.fromHash(hash)}, expected ${to}`);
+  }
+  // Links written in the app's own code.
+  for (const f of fs.readdirSync(path.join(root, 'web/js'), { recursive: true }).filter((x) => x.endsWith('.js') && x !== 'content-data.js')) {
+    const src = fs.readFileSync(path.join(root, 'web/js', f), 'utf8');
+    if (/href="#\//.test(src)) bad(`${f}: has an old "#/" link`);
+    for (const [, href] of src.matchAll(/href="(\/[^"$]*)"/g)) if (!known.has(href)) bad(`${f}: link to ${href}, which does not exist`);
+  }
+  console.log(`✓ pages: ${pages.length} addresses, ${sitemap(pages).split('<loc>').length - 1} in the sitemap, all links resolve`);
+}
+
 // ---- deploy config + entry files
 const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-if (v.outputDirectory !== 'web') bad('vercel.json: outputDirectory must be "web"');
+if (v.outputDirectory !== 'dist' || v.buildCommand !== 'node scripts/build-pages.mjs') bad('vercel.json: must build with scripts/build-pages.mjs and publish "dist"');
 for (const f of ['web/index.html', 'web/css/style.css', 'web/js/app.js']) if (!fs.existsSync(path.join(root, f))) bad(`missing ${f}`);
 // every relative import in web/js must resolve
 for (const f of fs.readdirSync(path.join(root, 'web/js'), { recursive: true }).filter((x) => x.endsWith('.js'))) {

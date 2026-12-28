@@ -6,6 +6,7 @@
 import { GUIDE, EXERCISE_STAGES } from './content-data.js';
 import { highlight } from './highlight.js';
 import { runTests } from './testrunner.js';
+import { TITLE, preparePath, questionPath } from './routes.js';
 import { CATALOG, loadGuideDone, setGuideDone, loadExercises, setExercise, loadPrep, setPrep } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -57,16 +58,16 @@ export function mountPrepare(root, arg) {
 }
 
 function prepHub(root) {
-  document.title = 'Prepare First — AlgoLab';
+  document.title = TITLE.prepare;
   const ready = loadPrep(), done = loadGuideDone();
   const next = TOPICS_FIRST.find((t) => !ready.has(t.n));
   const row = (t) => {
     const solved = t.practise.filter((n) => done.has(n)).length;
     return `<div class="qrow${ready.has(t.n) ? ' done' : ''}"><button class="chk${ready.has(t.n) ? ' on' : ''}" data-t="${t.n}" aria-pressed="${ready.has(t.n)}" aria-label="Mark ${esc(t.title)} as ready">✓</button>
-      <span class="bn">${t.n}</span><div class="qt"><a href="#/prepare/${t.n}">${esc(t.title)}</a><small>${solved} of ${t.practise.length} practice questions solved</small></div>${t === next ? '<span class="tagok">start here</span>' : ''}</div>`;
+      <span class="bn">${t.n}</span><div class="qt"><a href="${preparePath(t.n)}">${esc(t.title)}</a><small>${solved} of ${t.practise.length} practice questions solved</small></div>${t === next ? '<span class="tagok">start here</span>' : ''}</div>`;
   };
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${PREP_COLOR}">🧭</span>Prepare First</h1>
     <p>Most people who get stuck on a question are not bad at problem solving. They are missing one small idea that the question takes for granted. Learn those ideas here, check yourself, then solve questions that use them.</p></div>
   <div class="cols2 guide">
@@ -81,11 +82,11 @@ function prepHub(root) {
 }
 
 function prepTopic(root, t) {
-  document.title = `Prepare: ${t.title} — AlgoLab`;
+  document.title = TITLE.prepareTopic(t);
   const done = loadGuideDone(), exDone = loadExercises();
   const prev = TOPICS_FIRST[t.n - 2], next = TOPICS_FIRST[t.n];
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/prepare">Prepare first</a></div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › <a href="/prepare">Prepare first</a></div>
     <h1><span class="dot" style="--c:${PREP_COLOR}">${t.n}</span>${esc(t.title)}</h1></div>
   <div class="cols2 guide prep">
     <div class="stack">
@@ -95,12 +96,12 @@ function prepTopic(root, t) {
       <div class="block readybox"><h3><span aria-hidden="true">✅</span> You are ready when</h3><p>${t.ready.charAt(0).toUpperCase() + t.ready.slice(1)}</p><button class="run" id="pready"></button></div>
     </div>
     <div class="stack sticky">
-      ${t.warm.length ? `<div class="block"><h3>Warm up</h3><p class="note" style="margin:0 0 10px">Small exercises, with tests.</p><div class="lchips">${t.warm.map((id) => `<a class="lchip${exDone.has(id) ? ' on' : ''}" href="#/exercise/${id}">${exDone.has(id) ? '✓ ' : ''}${esc(EBY[id].title)}</a>`).join('')}</div></div>` : ''}
+      ${t.warm.length ? `<div class="block"><h3>Warm up</h3><p class="note" style="margin:0 0 10px">Small exercises, with tests.</p><div class="lchips">${t.warm.map((id) => `<a class="lchip${exDone.has(id) ? ' on' : ''}" href="/exercises/${id}">${exDone.has(id) ? '✓ ' : ''}${esc(EBY[id].title)}</a>`).join('')}</div></div>` : ''}
       <div class="block"><h3>See it move</h3><p style="margin:0">${t.see}</p></div>
       <div class="block"><h3>Now solve these, in order</h3><div class="qlist" id="plist"></div></div>
     </div>
   </div>
-  <div class="pager">${prev ? `<a href="#/prepare/${prev.n}"><small>← Previous topic</small><b>${esc(prev.title)}</b></a>` : '<a href="#/prepare"><small>← Back</small><b>All topics</b></a>'}${next ? `<a class="next" href="#/prepare/${next.n}"><small>Next topic →</small><b>${esc(next.title)}</b></a>` : '<a class="next" href="#/guide"><small>Finished →</small><b>Interview guide</b></a>'}</div>`;
+  <div class="pager">${prev ? `<a href="${preparePath(prev.n)}"><small>← Previous topic</small><b>${esc(prev.title)}</b></a>` : '<a href="/prepare"><small>← Back</small><b>All topics</b></a>'}${next ? `<a class="next" href="${preparePath(next.n)}"><small>Next topic →</small><b>${esc(next.title)}</b></a>` : '<a class="next" href="/guide"><small>Finished →</small><b>Interview guide</b></a>'}</div>`;
   const list = () => { $('#plist').innerHTML = t.practise.map((n) => qrow(QBY[n], done)).join(''); wireChecks($('#plist'), done, list); };
   const ready = () => { const on = loadPrep().has(t.n), b = $('#pready'); b.textContent = on ? '✓ Ready (undo)' : "I'm ready"; b.setAttribute('aria-pressed', on); };
   $('#pready').onclick = () => { setPrep(t.n, !loadPrep().has(t.n)); ready(); };
@@ -108,26 +109,25 @@ function prepTopic(root, t) {
 }
 
 /* ================================================================== guide */
-export function mountGuide(root, sub, arg) {
-  if (sub === 'part') {
-    const p = GUIDE.parts.find((x) => x.n === +arg);
-    if (p) return guidePart(root, p);
-  }
-  if (sub === 'q' && QBY[+arg]) return guideQuestion(root, QBY[+arg]);
-  return guideHub(root);
+export const mountGuide = (root) => guideHub(root);
+export const mountQuestion = (root, n) => guideQuestion(root, QBY[n]);
+/** Returns null when there is no such part. */
+export function mountPart(root, n) {
+  const p = GUIDE.parts.find((x) => String(x.n) === n);
+  return p ? guidePart(root, p) ?? (() => {}) : null;
 }
 
 function guideHub(root) {
-  document.title = 'Interview Guide — AlgoLab';
+  document.title = TITLE.guide;
   const done = loadGuideDone();
   let filter = store.get('algolab-guide-filter', 'all');
   const exDone = loadExercises();
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${GUIDE_COLOR}">📘</span>Interview Guide</h1>
     <p>${QUESTIONS.length} of the most-asked coding interview questions, from the basics to hard (${diffSummary(QUESTIONS)}). Every question tells you what it teaches, gives you 💡 hints one at a time, solves it in 2 to 3 different ways, explains how to choose the best one, and keeps the full solution hidden until you want it. For most questions you can write your answer here and run tests on it. Free, with no sign-up.</p></div>
 
-  <a class="block prepcta" href="#/prepare"><span class="dot" style="--c:${PREP_COLOR}">🧭</span><span><b>Not confident yet? Prepare first.</b> ${TOPICS_FIRST.length} short topics that the questions take for granted, each with quick checks and a practice order.</span><span class="go" aria-hidden="true">→</span></a>
+  <a class="block prepcta" href="/prepare"><span class="dot" style="--c:${PREP_COLOR}">🧭</span><span><b>Not confident yet? Prepare first.</b> ${TOPICS_FIRST.length} short topics that the questions take for granted, each with quick checks and a practice order.</span><span class="go" aria-hidden="true">→</span></a>
 
   <div class="block howto"><h3>How to practise a question</h3>
     <ol class="steps"><li><b>Check the topics</b> under "Prepare first" on the question page. If one is new to you, read it before you start.</li><li><b>Read the problem</b> and say the brute force out loud, with its time and space.</li><li><b>Stuck for 10 minutes?</b> Open 💡 hint 1. Still stuck, hint 2, then hint 3.</li><li><b>Write your answer and run the tests.</b> A slow answer that passes is a real success: improve it afterwards.</li><li><b>Compare the approaches</b> and read "How to choose". Can you say why the last one is best, and when it would not be?</li><li><b>Open the full solution</b>, read the edge cases, and mark the question done. Come back to it in a week.</li></ol></div>
@@ -135,10 +135,10 @@ function guideHub(root) {
   <div class="block"><h3>The learning path</h3>
     <p>Work through the stages in order: each one assumes the ones before it. Inside a stage, questions go from easier to harder.</p>
     <ol class="path">
-      <li><a href="#/exercises"><b>Stage 1: Warm-ups</b></a> <span class="pmuted">${EXERCISES.length} exercises with tests you run here. Loops, recursion, and building stacks, queues, linked lists and trees.</span> <span class="pcount">${exDone.size} / ${EXERCISES.length}</span></li>
+      <li><a href="/exercises"><b>Stage 1: Warm-ups</b></a> <span class="pmuted">${EXERCISES.length} exercises with tests you run here. Loops, recursion, and building stacks, queues, linked lists and trees.</span> <span class="pcount">${exDone.size} / ${EXERCISES.length}</span></li>
       ${PARTS.map((p) => {
         const qs = QUESTIONS.filter((q) => q.part === p.n);
-        return `<li><a href="#/guide/part/${p.n}"><b>Stage ${stageOf(p)}: ${STAGE_NAMES[p.n]}</b></a> <span class="pmuted">Part ${p.n}, questions ${qs[0].n}–${qs[qs.length - 1].n} (${diffSummary(qs)})</span> <span class="pcount">${qs.filter((q) => done.has(q.n)).length} / ${qs.length}</span></li>`;
+        return `<li><a href="/guide/part/${p.n}"><b>Stage ${stageOf(p)}: ${STAGE_NAMES[p.n]}</b></a> <span class="pmuted">Part ${p.n}, questions ${qs[0].n}–${qs[qs.length - 1].n} (${diffSummary(qs)})</span> <span class="pcount">${qs.filter((q) => done.has(q.n)).length} / ${qs.length}</span></li>`;
       }).join('')}
     </ol></div>
 
@@ -156,7 +156,7 @@ function guideHub(root) {
     $('#glist').innerHTML = PARTS.map((p) => {
       const qs = shown.filter((q) => q.part === p.n);
       if (!qs.length) return '';
-      return `<h3 class="cathead" style="--c:${GUIDE_COLOR}"><i></i><a href="#/guide/part/${p.n}">Stage ${stageOf(p)} · Part ${p.n}: ${esc(p.subtitle)}</a><span>${qs.filter((q) => done.has(q.n)).length} / ${qs.length} done</span></h3>
+      return `<h3 class="cathead" style="--c:${GUIDE_COLOR}"><i></i><a href="/guide/part/${p.n}">Stage ${stageOf(p)} · Part ${p.n}: ${esc(p.subtitle)}</a><span>${qs.filter((q) => done.has(q.n)).length} / ${qs.length} done</span></h3>
         <div class="qlist">${qs.map((q) => qrow(q, done)).join('')}</div>`;
     }).join('');
     wireChecks($('#glist'), done, render);
@@ -172,7 +172,7 @@ function guideHub(root) {
 const qrow = (q, done) => `<div class="qrow${done.has(q.n) ? ' done' : ''}">
   <button class="chk${done.has(q.n) ? ' on' : ''}" data-q="${q.n}" aria-pressed="${done.has(q.n)}" aria-label="Mark question ${q.n} as done">✓</button>
   <span class="bn">${q.n}</span>
-  <div class="qt"><a href="#/guide/q/${q.n}">${esc(q.title)}</a><small>${esc(q.pattern)}</small></div>
+  <div class="qt"><a href="${questionPath(q.n)}">${esc(q.title)}</a><small>${esc(q.pattern)}</small></div>
   ${badge(q.difficulty)}</div>`;
 
 function wireChecks(scope, done, after) {
@@ -185,12 +185,12 @@ function wireChecks(scope, done, after) {
 }
 
 function guidePart(root, p) {
-  document.title = `Part ${p.n}: ${p.subtitle} — Interview Guide — AlgoLab`;
+  document.title = TITLE.part(p);
   const done = loadGuideDone();
   const qs = p.items.filter((x) => x.type === 'question');
   const prev = PARTS[PARTS.indexOf(p) - 1], next = PARTS[PARTS.indexOf(p) + 1];
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/guide">Interview guide</a></div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › <a href="/guide">Interview guide</a></div>
     <h1><span class="dot" style="--c:${GUIDE_COLOR}">${p.n}</span>Part ${p.n}: ${esc(p.subtitle)}</h1>
     <p>Stage ${stageOf(p)} of the learning path (${STAGE_NAMES[p.n]}) · questions ${qs[0].n}–${qs[qs.length - 1].n} · ${diffSummary(qs)}</p></div>
   <div class="cols2 guide">
@@ -202,7 +202,7 @@ function guidePart(root, p) {
       <div class="block"><h3>Questions in this part</h3><div class="qlist" id="plist"></div></div>
     </div>
   </div>
-  <div class="pager">${prev ? `<a href="#/guide/part/${prev.n}"><small>← Previous part</small><b>Part ${prev.n}: ${esc(prev.subtitle)}</b></a>` : `<a href="#/exercises"><small>← Before this</small><b>Warm-up exercises</b></a>`}${next ? `<a class="next" href="#/guide/part/${next.n}"><small>Next part →</small><b>Part ${next.n}: ${esc(next.subtitle)}</b></a>` : `<a class="next" href="#/guide"><small>Done →</small><b>Back to the guide</b></a>`}</div>`;
+  <div class="pager">${prev ? `<a href="/guide/part/${prev.n}"><small>← Previous part</small><b>Part ${prev.n}: ${esc(prev.subtitle)}</b></a>` : `<a href="/exercises"><small>← Before this</small><b>Warm-up exercises</b></a>`}${next ? `<a class="next" href="/guide/part/${next.n}"><small>Next part →</small><b>Part ${next.n}: ${esc(next.subtitle)}</b></a>` : `<a class="next" href="/guide"><small>Done →</small><b>Back to the guide</b></a>`}</div>`;
   const render = () => { $('#plist').innerHTML = qs.map((q) => qrow(q, done)).join(''); wireChecks($('#plist'), done, render); };
   render();
   wireCopy(root);
@@ -222,13 +222,13 @@ function wireHints(hints) {
 }
 
 function guideQuestion(root, q) {
-  document.title = `${q.n}. ${q.title} — Interview Guide — AlgoLab`;
+  document.title = TITLE.question(q);
   const done = loadGuideDone();
   const p = GUIDE.parts.find((x) => x.n === q.part);
   const at = QUESTIONS.findIndex((x) => x.n === q.n), prev = QUESTIONS[at - 1], next = QUESTIONS[at + 1];
   const best = q.approaches.length - 1, prep = loadPrep();
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/guide">Interview guide</a> › <a href="#/guide/part/${p.n}">Stage ${stageOf(p)} · Part ${p.n}</a></div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › <a href="/guide">Interview guide</a> › <a href="/guide/part/${p.n}">Stage ${stageOf(p)} · Part ${p.n}</a></div>
     <h1><span class="dot" style="--c:${DIFF[q.difficulty]}">${q.n}</span>${esc(q.title)}</h1>
     <div class="qmeta">${badge(q.difficulty)}<span class="pchip" style="--c:${GUIDE_COLOR}">${esc(q.pattern)}</span>
       <span class="tog"><button class="chk${done.has(q.n) ? ' on' : ''}" id="qdone" aria-pressed="${done.has(q.n)}" aria-label="Mark as done">✓</button><span id="qdl">${done.has(q.n) ? 'Done' : 'Mark as done'}</span></span></div></div>
@@ -237,7 +237,7 @@ function guideQuestion(root, q) {
     <div class="stack">
       <div class="block learnbox"><h3><span aria-hidden="true">🎯</span> What you'll learn</h3><p>${q.learn}</p></div>
       <div class="block prepbox"><h3><span aria-hidden="true">🧭</span> Prepare first</h3><p class="note" style="margin:0 0 10px">This question uses:</p>
-        <div class="lchips">${q.topics.map((n) => `<a class="lchip${prep.has(n) ? ' on' : ''}" href="#/prepare/${n}">${prep.has(n) ? '✓ ' : ''}${esc(TOPICS_FIRST[n - 1].title)}${prep.has(n) ? '<span class="vh"> (ready)</span>' : ''}</a>`).join('')}</div></div></div>
+        <div class="lchips">${q.topics.map((n) => `<a class="lchip${prep.has(n) ? ' on' : ''}" href="${preparePath(n)}">${prep.has(n) ? '✓ ' : ''}${esc(TOPICS_FIRST[n - 1].title)}${prep.has(n) ? '<span class="vh"> (ready)</span>' : ''}</a>`).join('')}</div></div></div>
     <div class="block hintbox"><h3><span aria-hidden="true">💡</span> Hints <small id="hcount"></small></h3>
       <ol class="hints" id="hints"></ol>
       <button class="hintbtn" id="hnext"><span aria-hidden="true">💡</span> <span id="hnl"></span></button></div>
@@ -248,10 +248,10 @@ function guideQuestion(root, q) {
     ${q.approaches.map(([name, idea, time, space], k) => `<tr class="${k === best ? 'best' : ''}"><td><b>${name}</b>${k === best ? ' <span class="tagok">give this one</span>' : ''}</td><td>${idea}</td><td><code class="cx">${time}</code></td><td><code class="cx">${space}</code></td></tr>`).join('')}
     </tbody></table></div>
     <div class="choose"><h4>How to choose</h4><p>${q.choose}</p></div>
-    <p class="note" style="margin:10px 0 0">In an interview, say the brute force and its complexity first, then improve it. The last row is the one to finish with. <a href="#/prepare">How to choose between two correct answers</a> has the general rules.</p></details>
+    <p class="note" style="margin:10px 0 0">In an interview, say the brute force and its complexity first, then improve it. The last row is the one to finish with. <a href="/prepare">How to choose between two correct answers</a> has the general rules.</p></details>
   <div class="solgate" id="solgate"><p>All ${q.approaches.length} approaches in code, with why they work and the edge cases.</p><button class="run" id="qsol"><span aria-hidden="true">👀</span> Show the full solution</button></div>
   <article class="block md qbody" id="qsolution" hidden><h3 class="solh">Full solution, step by step</h3>${q.html}</article>
-  <div class="pager">${prev ? `<a href="#/guide/q/${prev.n}"><small>← Question ${prev.n}</small><b>${esc(prev.title)}</b></a>` : `<a href="#/exercises"><small>← Before this</small><b>Warm-up exercises</b></a>`}${next ? `<a class="next" href="#/guide/q/${next.n}"><small>Next: question ${next.n} →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="#/guide"><small>Finished →</small><b>Back to the guide</b></a>`}</div>`;
+  <div class="pager">${prev ? `<a href="${questionPath(prev.n)}"><small>← Question ${prev.n}</small><b>${esc(prev.title)}</b></a>` : `<a href="/exercises"><small>← Before this</small><b>Warm-up exercises</b></a>`}${next ? `<a class="next" href="${questionPath(next.n)}"><small>Next: question ${next.n} →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="/guide"><small>Finished →</small><b>Back to the guide</b></a>`}</div>`;
 
   wireHints(q.hints);
   const stopAnswer = wireAnswer(q, () => { if (!done.has(q.n)) $('#qdone').click(); });
@@ -310,20 +310,20 @@ function wireAnswer(q, onPass) {
 
 /* ================================================================== exercises hub */
 export function mountExercises(root) {
-  document.title = 'Warm-up Exercises — AlgoLab';
+  document.title = TITLE.exercises;
   const done = loadExercises();
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${EX_COLOR}">⌨</span>Warm-up Exercises</h1>
     <p>Stage 1 of the learning path: ${EXERCISES.length} small problems that build the basics, each with two solutions and how to choose between them. Write your answer in the browser and run the real test suite, the same tests the repository runs with Jest.</p></div>
   <div class="block"><div class="prog" id="eprog"></div>
-    <p class="note" style="margin-top:10px">Your code is saved in this browser. An exercise is marked done when every test passes, including any tests that start out skipped. After Stage 1, go on to <a href="#/guide/part/${FIRST_PART.n}">Stage 2 of the Interview Guide: ${STAGE_NAMES[FIRST_PART.n]}</a>.</p></div>
+    <p class="note" style="margin-top:10px">Your code is saved in this browser. An exercise is marked done when every test passes, including any tests that start out skipped. After Stage 1, go on to <a href="/guide/part/${FIRST_PART.n}">Stage 2 of the Interview Guide: ${STAGE_NAMES[FIRST_PART.n]}</a>.</p></div>
   <div id="elist"></div>`;
   $('#eprog').innerHTML = progress(EXERCISES.filter((e) => done.has(e.id)).length, EXERCISES.length, EX_COLOR);
   $('#elist').innerHTML = EXERCISE_STAGES.map((s) => `
     <h3 class="cathead" style="--c:${EX_COLOR}"><i></i>${s.id}. ${esc(s.title)}<span>${s.items.filter((e) => done.has(e.id)).length} / ${s.items.length} done</span></h3>
     <p class="note" style="margin:-6px 0 10px">${esc(s.learn)}</p>
-    <div class="cards ex">${s.items.map((e, k) => `<a class="pcard${done.has(e.id) ? ' isdone' : ''}" href="#/exercise/${e.id}" style="--c:${EX_COLOR}">
+    <div class="cards ex">${s.items.map((e, k) => `<a class="pcard${done.has(e.id) ? ' isdone' : ''}" href="/exercises/${e.id}" style="--c:${EX_COLOR}">
       <div class="ptop"><span class="pnum">${s.id}.${k + 1}</span>${done.has(e.id) ? '<span class="tagok">✓ done</span>' : ''}</div>
       <h3>${esc(e.title)}</h3><p>${esc(summaryOf(e))}</p>
       <div class="pmeta"><span><code>${e.id}</code></span>${e.hasSkipped ? '<span>step-by-step tests</span>' : ''}</div></a>`).join('')}</div>`).join('');
@@ -373,7 +373,7 @@ function testRows(r) {
 export function mountExercise(root, id) {
   const ex = EBY[id];
   if (!ex) return mountExercises(root);
-  document.title = `${ex.title} — Warm-up Exercises — AlgoLab`;
+  document.title = TITLE.exercise(ex);
   const idx = EXERCISES.indexOf(ex), prev = EXERCISES[idx - 1], next = EXERCISES[idx + 1];
   const done = loadExercises();
   const helpers = Object.keys(ex.files).filter((f) => !ex.editable.includes(f));
@@ -394,7 +394,7 @@ export function mountExercise(root, id) {
   const sourceOf = (t) => (t === 'sol:alternative.js' ? ex.alternative : t.startsWith('sol:') ? ex.solution[t.slice(4)] : t === 'test.js' ? ex.tests : ex.files[t]);
 
   root.innerHTML = `
-  <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/exercises">Warm-up exercises</a> › Stage ${ex.stage.id}</div>
+  <div class="thead"><div class="crumb"><a href="/">Home</a> › <a href="/exercises">Warm-up exercises</a> › Stage ${ex.stage.id}</div>
     <h1><span class="dot" style="--c:${EX_COLOR}">⌨</span>${esc(ex.title)}</h1>
     <p>${esc(ex.stage.title)}: ${esc(ex.stage.learn)}</p></div>
   <section class="lab exlab">
@@ -419,7 +419,7 @@ export function mountExercise(root, id) {
       <div class="block" id="results" aria-live="polite"><h3>Test results</h3><p class="note" style="margin:0">Press <b>Run tests</b> to check your code.</p></div>
     </div>
   </section>
-  <div class="pager">${prev ? `<a href="#/exercise/${prev.id}"><small>← Previous</small><b>${esc(prev.title)}</b></a>` : `<a href="#/exercises"><small>← Back</small><b>All exercises</b></a>`}${next ? `<a class="next" href="#/exercise/${next.id}"><small>Next →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="#/guide/part/${FIRST_PART.n}"><small>Stage 2 →</small><b>Interview Guide: ${STAGE_NAMES[FIRST_PART.n]}</b></a>`}</div>`;
+  <div class="pager">${prev ? `<a href="/exercises/${prev.id}"><small>← Previous</small><b>${esc(prev.title)}</b></a>` : `<a href="/exercises"><small>← Back</small><b>All exercises</b></a>`}${next ? `<a class="next" href="/exercises/${next.id}"><small>Next →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="/guide/part/${FIRST_PART.n}"><small>Stage 2 →</small><b>Interview Guide: ${STAGE_NAMES[FIRST_PART.n]}</b></a>`}</div>`;
 
   const save = () => {
     const changed = Object.fromEntries(ex.editable.filter((f) => code[f] !== ex.files[f]).map((f) => [f, code[f]]));
@@ -489,7 +489,7 @@ export function mountExercise(root, id) {
     const head = r.fatal
       ? `<div class="verdict bad">✗ ${esc(r.fatal)}</div>`
       : `<div class="verdict ${fail ? 'bad' : skip ? 'mid' : 'good'}">${fail ? `✗ ${fail} failing` : skip ? '✓ Everything that ran passed' : '✓ All tests pass'}<span class="tally"><b class="g">${pass} passed</b>${fail ? ` · <b class="r">${fail} failed</b>` : ''}${skip ? ` · ${skip} skipped` : ''}</span></div>
-         ${allDone ? `<p class="note good">Exercise complete. ${next ? `Next up: <a href="#/exercise/${next.id}">${esc(next.title)}</a>.` : `That was the last warm-up: on to <a href="#/guide/part/${FIRST_PART.n}">the Interview Guide, Stage 2</a>.`}</p>` : ''}
+         ${allDone ? `<p class="note good">Exercise complete. ${next ? `Next up: <a href="/exercises/${next.id}">${esc(next.title)}</a>.` : `That was the last warm-up: on to <a href="/guide/part/${FIRST_PART.n}">the Interview Guide, Stage 2</a>.`}</p>` : ''}
          ${!fail && skip ? `<p class="note">${skip} test${skip === 1 ? ' is' : 's are'} skipped. Tick <b>include skipped tests</b> when you are ready for the next group (in the repo, you would change <code>describe.skip</code> to <code>describe</code>).</p>` : ''}`;
     $('#results').innerHTML = `<h3>Test results</h3>${head}${testRows(r)}`;
   }

@@ -68,10 +68,10 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 function mapUrl(url) {
   let m;
-  if ((m = url.match(/^\.\/GUIDE(?:-(\d+))?\.md$/))) return { href: `#/guide/part/${m[1] || 1}` };
-  if (url === './PREPARE.md') return { href: '#/prepare' };
-  if ((m = url.match(/^https:\/\/algolab-mu\.vercel\.app\/(#\/.*)$/))) return { href: m[1] }; // the site itself
-  if (url === '../README.md') return { href: '#/guide' }; // the learning path lives on the guide's home page
+  if ((m = url.match(/^\.\/GUIDE(?:-(\d+))?\.md$/))) return { href: `/guide/part/${m[1] || 1}` };
+  if (url === './PREPARE.md') return { href: '/prepare' };
+  if ((m = url.match(/^https:\/\/algolab-mu\.vercel\.app(\/[^#]*)$/))) return { href: m[1] }; // the site itself
+  if (url === '../README.md') return { href: '/guide' }; // the learning path lives on the guide's home page
   if (/^\.\/[\w.-]+\.js$/.test(url)) return { href: `${REPO}/blob/master/interview-guide/${url.slice(2)}`, external: true };
   if (/^https:\/\//.test(url)) return { href: url, external: true };
   throw new Error(`build-content: don't know where to point the link "${url}"`);
