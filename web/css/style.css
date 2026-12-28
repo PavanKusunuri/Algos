@@ -326,6 +326,7 @@ pre.terr{margin:6px 0 2px;padding:8px 10px;background:color-mix(in srgb,var(--ba
 @media (max-width:560px){
   .wrap{padding:0 14px}
   .navbtn .lbl{display:none}
+  .top .wrap{gap:8px}
   .player .spd label{display:none}
   .block{padding:16px}
   .ehint{display:none}
@@ -389,3 +390,22 @@ pre.terr{margin:6px 0 2px;padding:8px 10px;background:color-mix(in srgb,var(--ba
   .ps.exrow a{width:140px}
   .lcl{display:none}
 }
+
+/* ---- Prepare first, and the answer editor on question pages */
+.qgrid>.stack{display:flex;flex-direction:column;gap:16px}.qgrid>.stack>.block{margin:0}
+.prepbox,.readybox{border-left:4px solid #fbbf24}
+.readybox p{margin:0 0 14px;line-height:1.6}
+.prepcta{display:flex;gap:14px;align-items:center;color:var(--mute);margin-bottom:16px;border-color:color-mix(in srgb,#fbbf24 45%,var(--line));line-height:1.5}
+.prepcta b{color:var(--ink)}.prepcta .dot{flex:none}.prepcta .go{margin-left:auto;color:var(--accent);font-weight:700}
+.prepcta:hover{border-color:#fbbf24}
+.check{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--card2)}
+.check summary{cursor:pointer;line-height:1.55;color:var(--ink)}
+.check p{margin:8px 0 2px;color:var(--mute);line-height:1.6}
+.answer{margin:16px 0}.answer textarea{min-height:240px}
+.ares{padding:14px 16px;border-top:1px solid var(--line)}
+.ares .out{border:1px solid var(--line);border-radius:10px;max-height:220px}
+.atests{border-top:1px solid var(--line)}.atests summary{cursor:pointer;padding:10px 16px;font-size:.88rem;color:var(--mute)}
+.atests pre.code.ro{min-height:0;max-height:420px}
+.compare summary{cursor:pointer;list-style-position:inside}.compare summary h3{display:inline;margin:0}.compare summary .note{display:block;margin:4px 0 0}
+.compare .choose{margin-top:14px;padding:12px 16px;border-radius:12px;border:1px solid color-mix(in srgb,#34d399 40%,var(--line));background:color-mix(in srgb,#34d399 8%,transparent)}
+.choose h4{margin:0 0 4px}.choose p{margin:0;line-height:1.65;color:var(--mute)}.choose b{color:var(--ink)}

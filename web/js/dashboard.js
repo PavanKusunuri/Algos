@@ -1,6 +1,6 @@
 // "My Progress": every question, warm-up exercise and lesson counted once, with what to do
 // next, progress by topic and difficulty, one list to tick off, and backup / restore.
-import { QUESTIONS, EXERCISES, EXERCISE_STAGES } from './practice.js';
+import { QUESTIONS, EXERCISES, EXERCISE_STAGES, TOPICS_FIRST } from './practice.js';
 import { PROBLEMS } from './blind75-data.js';
 import { CATALOG, QTOPICS, bySlug, loadSolved, setSolved, loadExercises, loadLessons, exportProgress, importProgress, canSave } from './progress.js';
 
@@ -25,7 +25,8 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function mountProgress(root, topics) {
   document.title = 'My Progress — AlgoLab';
-  const known = { exercises: Object.fromEntries(EXERCISES.map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])) };
+  const known = { exercises: Object.fromEntries(EXERCISES.map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])),
+    answers: Object.fromEntries(QUESTIONS.filter((q) => q.test).map((q) => [`q-${q.n}`, ['index.js']])), prep: TOPICS_FIRST.map((t) => t.n) };
   const st = { q: '', topic: 'all', d: 'all', show: 'all' };
   let solved, exDone, leDone;
 
@@ -127,10 +128,10 @@ export function mountProgress(root, topics) {
 
   const say = (text, bad) => { const m = $('#dmsg'); m.textContent = text; m.classList.toggle('good', !bad); m.classList.toggle('badmsg', !!bad); };
   $('#dexport').onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(exportProgress(EXERCISES.map((e) => e.id)), null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(exportProgress([...Object.keys(known.exercises), ...Object.keys(known.answers)]), null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `algolab-progress-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say('Backup downloaded. It includes your exercise code.');
+    say('Backup downloaded. It includes the code you wrote.');
   };
   $('#dimport').onclick = () => $('#dfile').click();
   $('#dfile').onchange = async (e) => {
@@ -139,8 +140,8 @@ export function mountProgress(root, topics) {
       const r = importProgress(await f.text(), known);
       if (!root.contains($('#dmsg'))) return;
       render();
-      const added = [[r.solved, 'question'], [r.exercises, 'exercise'], [r.lessons, 'lesson']].filter(([n]) => n).map(([n, w]) => plural(n, w));
-      say(`${added.length ? `Restored ${added.join(', ')}.` : 'Nothing new to tick off: everything in the backup is already here.'}${r.code ? ` Added your code for ${plural(r.code, 'exercise')}.` : ''}${r.keptCode ? ` Kept the code already here for ${plural(r.keptCode, 'exercise')} where the backup differed.` : ''}`);
+      const added = [[r.solved, 'question'], [r.exercises, 'exercise'], [r.lessons, 'lesson'], [r.prep, 'topic']].filter(([n]) => n).map(([n, w]) => plural(n, w));
+      say(`${added.length ? `Restored ${added.join(', ')}.` : 'Nothing new to tick off: everything in the backup is already here.'}${r.code ? ` Added your code for ${plural(r.code, 'answer')}.` : ''}${r.keptCode ? ` Kept the code already here for ${plural(r.keptCode, 'answer')} where the backup differed.` : ''}`);
     } catch (err) { if ($('#dmsg')) { render(); say(err.message, true); } }
   };
 

@@ -94,6 +94,10 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
     const failed = r.tests.filter((t) => t.status !== 'pass');
     if (r.fatal || !r.tests.length || failed.length) bad(`exercise ${e.id}: reference solution does not pass in the site's runner: ${r.fatal || failed.map((t) => `${t.name}: ${t.error || t.status}`).join('; ') || 'no tests ran'}`);
     else solved++;
+    // So must the second way of solving it.
+    const alt = runTests({ ...e.files, ...e.solution, 'index.js': e.alternative, 'test.js': e.tests }, { includeSkipped: true });
+    const altFailed = alt.tests.filter((t) => t.status !== 'pass');
+    if (alt.fatal || !alt.tests.length || altFailed.length) bad(`exercise ${e.id}: alternative.js does not pass: ${alt.fatal || altFailed.map((t) => `${t.name}: ${t.error || t.status}`).join('; ') || 'no tests ran'}`);
     // The starter code must load (failing tests are expected, a crash is not).
     const s = runTests({ ...e.files, 'test.js': e.tests });
     if (s.fatal) bad(`exercise ${e.id}: starter code does not load: ${s.fatal}`);
@@ -103,20 +107,36 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   for (const [label, n] of [['Interview Guide', questions.length], ['Warm-up Exercises', exercises.length]])
     if (!app.includes(`${label} (${n})`)) bad(`app.js: menu should say "${label} (${n})"`);
   for (const text of [`${questions.length} questions`, `${exercises.length} exercises`]) if (!app.includes(text)) bad(`app.js: home card should say "${text}"`);
-  // Every guide solutions file must run, and every code block in Parts 6-8 must be the tested code
+  // Every guide solutions file must run, and every code block in every part must be the tested code
   // in its solutionsN.js (comments may differ).
   for (const f of fs.readdirSync(path.join(root, 'interview-guide')).filter((x) => /^solutions\d*\.js$/.test(x))) {
     const r = spawnSync(process.execPath, [path.join(root, 'interview-guide', f)], { encoding: 'utf8' });
     if (r.status !== 0) bad(`interview-guide/${f} fails: ${(r.stderr || r.stdout).trim().split('\n').slice(0, 4).join(' ')}`);
   }
   const bare = (code) => code.replace(/(^|\s)\/\/ .*$/gm, '').replace(/\s+/g, ' ').trim();
-  for (const n of [6, 7, 8]) {
-    const md = fs.readFileSync(path.join(root, `interview-guide/GUIDE-${n}.md`), 'utf8');
-    const src = bare(fs.readFileSync(path.join(root, `interview-guide/solutions${n}.js`), 'utf8'));
-    for (const [, code] of md.matchAll(/```js\n([\s\S]*?)```/g))
-      if (!src.includes(bare(code))) bad(`GUIDE-${n}.md: this code block is not in solutions${n}.js, so it is untested: ${code.split('\n')[0]}`);
+  // Every approach to a question in cases.mjs must also pass the tests the site runs on your answer,
+  // and the starter code must load and not pass them.
+  const { checkBlocks } = await import(pathToFileURL(path.join(root, 'scripts/guide-tests.mjs')).href);
+  let ways = 0, withTests = 0;
+  for (const { n, file } of GUIDE.parts) {
+    const md = fs.readFileSync(path.join(root, 'interview-guide', file), 'utf8');
+    const src = bare(fs.readFileSync(path.join(root, `interview-guide/solutions${n === 1 ? '' : n}.js`), 'utf8'));
+    for (const section of md.split(/^(?=## )/m)) {
+      const blocks = [...section.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
+      const q = questions.find((x) => x.n === +section.match(/^## (\d+)\. /)?.[1]);
+      for (const code of blocks) if (!src.includes(bare(code))) bad(`${file}: this code block is not in solutions${n === 1 ? '' : n}.js, so it is untested: ${code.split('\n')[0]}`);
+      if (!q) continue;
+      ways += blocks.length;
+      if (!q.test) continue;
+      withTests++;
+      for (const p of checkBlocks(q.n, blocks, runTests)) bad(`question ${q.n} (${q.title}): ${p}`);
+      const s = runTests({ ...q.test.files, 'index.js': q.test.starter, 'test.js': q.test.tests });
+      if (s.fatal) bad(`question ${q.n}: starter code does not load: ${s.fatal}`);
+      else if (s.tests.every((t) => t.status === 'pass')) bad(`question ${q.n}: the empty starter code passes every test`);
+    }
   }
-  console.log(`✓ guide: ${GUIDE.parts.length} parts, ${questions.length} questions · exercises: ${solved}/${exercises.length} reference solutions pass in the browser test runner`);
+  console.log(`✓ guide: ${GUIDE.parts.length} parts, ${questions.length} questions solved ${ways} ways, ${withTests} with an editor and tests, ${GUIDE.topics.length} topics to prepare`);
+  console.log(`✓ exercises: ${solved}/${exercises.length} reference solutions pass in the browser test runner, each with a second way`);
 }
 
 // ---- progress: the question catalog, and saving, sharing, backing up and restoring
@@ -146,7 +166,8 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   for (const c of P.CATALOG) if (c.n && !questions.some((q) => q.n === c.n)) bad(`progress.js: ${c.slug} is linked to guide question ${c.n}, which does not exist`);
 
   const check = (ok, m) => { if (!ok) bad(`progress.js: ${m}`); };
-  const known = { exercises: Object.fromEntries(EXERCISE_STAGES.flatMap((s) => s.items).map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])) };
+  const known = { exercises: Object.fromEntries(EXERCISE_STAGES.flatMap((s) => s.items).map((e) => [e.id, e.editable])), lessons: Object.fromEntries(topics.map((t) => [t.id, t.quiz.map((q) => q.o.length)])),
+    answers: { 'q-1': ['index.js'] }, prep: GUIDE.topics.map((t) => t.n) };
   const refuses = (text) => { try { P.importProgress(text, known); return false; } catch { return true; } };
   // progress saved by older versions of the site, when the two trackers were separate
   mem.set('algolab-blind75', '["two-sum","same-tree"]'); mem.set('algolab-guide-done', '[4]');
@@ -156,16 +177,17 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   P.setGuideDone(1, true); check(JSON.parse(mem.get('algolab-blind75')).includes('two-sum'), 'a guide tick does not reach the Blind 75');
   P.setExercise('fib'); P.setLesson('array'); P.setQuizAnswer('array', 0, 1);
   mem.set('algolab-exercise-code:fib', '{"index.js":"mine"}');
-  const backup = JSON.stringify(P.exportProgress(Object.keys(known.exercises)));
+  mem.set('algolab-exercise-code:q-1', '{"index.js":"answer"}'); P.setPrep(4);
+  const backup = JSON.stringify(P.exportProgress([...Object.keys(known.exercises), ...Object.keys(known.answers)]));
   mem.clear();
   P.importProgress(backup, known);
-  check(P.loadSolved().size === 3 && P.loadExercises().has('fib') && P.loadLessons().has('array') && P.loadQuiz('array')[0] === 1 && JSON.parse(mem.get('algolab-exercise-code:fib'))['index.js'] === 'mine', 'a backup does not restore everything');
+  check(P.loadSolved().size === 3 && P.loadExercises().has('fib') && P.loadLessons().has('array') && P.loadQuiz('array')[0] === 1 && JSON.parse(mem.get('algolab-exercise-code:fib'))['index.js'] === 'mine' && JSON.parse(mem.get('algolab-exercise-code:q-1'))['index.js'] === 'answer' && P.loadPrep().has(4), 'a backup does not restore everything');
   mem.set('algolab-exercise-code:fib', '{"index.js":"newer"}'); P.setSolved('3sum', true);
   const again = P.importProgress(backup, known);
-  check(again.keptCode === 1 && again.code === 0 && mem.get('algolab-exercise-code:fib').includes('newer') && P.loadSolved().has('3sum'), 'restoring overwrites newer work');
+  check(again.keptCode === 1 && again.code === 0 && again.prep === 0 && mem.get('algolab-exercise-code:fib').includes('newer') && P.loadSolved().has('3sum'), 'restoring overwrites newer work');
   const before = JSON.stringify([...mem]);
   check(refuses('nope') && refuses('null') && refuses('{"app":"other"}') && refuses('{"app":"algolab","version":99}'), 'a file that is not a backup is accepted');
-  P.importProgress('{"app":"algolab","version":1,"solved":["__proto__","nope",7],"exercises":["constructor"],"lessons":{},"quiz":{"heap":{"0":99,"x":1}},"code":{"nope":{"index.js":"x"},"chunk":{"evil.js":"x"}}}', known);
+  P.importProgress('{"app":"algolab","version":1,"solved":["__proto__","nope",7],"exercises":["constructor"],"lessons":{},"prep":[99,"4"],"quiz":{"heap":{"0":99,"x":1}},"code":{"nope":{"index.js":"x"},"chunk":{"evil.js":"x"}}}', known);
   check(before === JSON.stringify([...mem]), 'junk in a backup is saved');
   mem.clear(); for (const k of ['algolab-blind75', 'algolab-guide-done', 'algolab-quiz']) mem.set(k, '{broken');
   check(P.loadSolved().size === 0 && Object.keys(P.loadQuiz('array')).length === 0, 'damaged saved data is not ignored');

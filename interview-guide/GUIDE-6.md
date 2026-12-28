@@ -50,6 +50,8 @@ function reverseString(s) {
 
 **Why this works:** the first character belongs in the last slot and the last character belongs in the first, so one swap fixes two positions at once. Moving both pointers inward fixes the next pair. Stop when they meet: the middle character of an odd-length array is already in place.
 
+**How to choose:** Two pointers, because the question says "in place". In everyday code, a copy is fine and easier to read. If the characters come as a string in JavaScript, you need an array anyway, because strings cannot be changed.
+
 **Edge cases:** empty array, one character, even and odd lengths.
 
 ---
@@ -95,6 +97,8 @@ function fib(n) {
 
 **Why this works:** each value depends only on the two before it, so you never need the whole table, just a sliding pair. This "recursion → memo → table → two variables" ladder is the core of dynamic programming. You will climb it again in Climbing Stairs (15) and House Robber (30).
 
+**How to choose:** Show the recursion, name the repeated work, then finish with two variables. The memo version is the right choice when many different values are asked for, since the answers stay stored.
+
 **Edge cases:** `n = 0` and `n = 1`. For large n the numbers overflow 2⁵³ in JavaScript; mention `BigInt` if asked.
 
 ---
@@ -125,6 +129,8 @@ function isPowerOfTwo(n) {
 - **Space: O(1).**
 
 **Why this works:** a power of two has exactly one `1` bit: 8 is `1000`. Subtracting 1 flips that bit and turns every bit below it on: 7 is `0111`. So `n & (n - 1)` is 0 only when n had a single 1 bit. The same trick, `n & (n - 1)`, removes the lowest set bit of any number, which is how Counting Bits (29) works.
+
+**How to choose:** The bit trick is the expected answer: O(1) and one line. The loop is a good fallback if you forget it, and at most about 30 steps anyway. In both, remember that 0 and negative numbers are not powers of two.
 
 **Edge cases:** 0 and negative numbers are not powers of two; 1 is (2⁰).
 
@@ -158,6 +164,8 @@ function isPalindromeNumber(x) {
 - **Space: O(1).**
 
 **Why this works:** `x % 10` reads the last digit and `Math.floor(x / 10)` drops it. Moving digits from the end of `x` onto `rev` builds the second half reversed. When `rev` catches up with `x` you have moved half the digits. For an odd number of digits the middle digit ends up in `rev`, so drop it with `rev / 10`. Reversing only half also avoids overflow.
+
+**How to choose:** Turning the number into a string is short and often accepted. If the interviewer says "without a string", reverse half of the digits. Reversing only **half** also avoids overflow in languages with fixed-size integers.
 
 **Edge cases:** negative numbers (the `-` sign breaks symmetry), numbers ending in 0 (only 0 itself qualifies), single digits.
 
@@ -202,6 +210,8 @@ function fizzBuzz(n) {
 
 **Why it is asked:** it tests whether you get the order of conditions right (checking 3 before 15 is the classic bug) and whether your code is easy to extend. If the interviewer adds "7 → Bazz", Approach 2 needs one new rule, while Approach 1 needs new combined cases (21, 35, 105).
 
+**How to choose:** Either is fine. Use the plain `if` version when speed of writing matters. Use the list of rules when asked "what if we add 7 for Bazz?", because then you add one line of data and no new condition.
+
 **Edge cases:** n = 0 returns an empty list; 15, 30, 45 must print `FizzBuzz`.
 
 ---
@@ -244,6 +254,8 @@ function missingNumber(nums) {
 
 **Why this works:** the numbers 0..n add up to `n(n+1)/2` (Gauss's formula). Subtract everything that is present and only the missing number is left. An alternative with the same cost XORs every index and every value: pairs cancel out (`a ^ a = 0`), leaving the missing one, and it can never overflow.
 
+**How to choose:** The sum formula is the simplest O(1)-space answer. Prefer XOR in languages where the sum could overflow. The set is the best choice if more than one number may be missing.
+
 **Edge cases:** the missing number is 0 or n; a single element.
 
 ---
@@ -279,6 +291,8 @@ function removeDuplicates(nums) {
 - **Space: O(1).**
 
 **Why this works:** because the array is sorted, duplicates sit next to each other, so a value is new exactly when it differs from the last value written. `r` reads every element; `w` only advances when it writes a new value. This read/write pattern also solves Move Zeroes (27) and Remove Element.
+
+**How to choose:** Read and write pointers. This works only because equal values are **next to each other**. If the array is not sorted, use a set, or sort first.
 
 **Edge cases:** empty array, all equal values, all distinct values.
 
@@ -327,6 +341,8 @@ function majorityElement(nums) {
 
 **Why this works:** pair each majority element with a different element and cancel both. Because the majority has more than half the votes, it cannot be fully cancelled, so it is the candidate left standing. (Sorting and taking the middle element also works, in O(n log n).)
 
+**How to choose:** A frequency map is clear and general. Give Boyer-Moore for O(1) space, but only when a majority is **guaranteed**. If it is not, you need a second pass to check the candidate.
+
 **Edge cases:** a single element; if the majority is *not* guaranteed, make a second pass to count the candidate.
 
 ---
@@ -358,6 +374,8 @@ function plusOne(digits) {
 - **Space: O(1)** extra if done in place (this version copies the input to stay side-effect free), plus O(d) when the result grows.
 
 **Why this works:** this is grade-school addition. The first digit that is not 9 absorbs the carry and you can stop. Only an all-9s number grows by a digit. The same carry loop is the heart of Add Two Numbers and Add Binary.
+
+**How to choose:** Add from the right. Converting to a number fails without warning for long inputs, so avoid it unless you use BigInt. The early `return` when a digit is below 9 is what keeps the loop short.
 
 **Edge cases:** `[0]`, `[9]`, `[9,9,9]`.
 
@@ -392,6 +410,8 @@ function merge(nums1, m, nums2, n) {
 - **Space: O(1).**
 
 **Why this works:** the free space is at the **end** of `nums1`, so write the **largest** values first. Writing from the front would overwrite values of `nums1` you have not read yet. When `nums2` is used up, the rest of `nums1` is already in place.
+
+**How to choose:** Fill from the back, because the free space is there. Copy-and-sort is shorter and passes, but it ignores that both parts are already sorted. If you were allowed a new array, merging from the front would be simplest.
 
 **Edge cases:** `m = 0` (copy all of `nums2`), `n = 0` (nothing to do), equal values.
 
@@ -432,6 +452,8 @@ function intersect(a, b) {
 
 **Why this works:** the count map remembers how many copies of each value are still available to match. Each match uses one up, so duplicates are matched exactly as often as they appear in both. **Follow-up:** if both arrays are sorted, two pointers do it in O(1) extra space.
 
+**How to choose:** Use the map when the arrays are not sorted, and count the **smaller** one. If both are already sorted, use two pointers and no memory. If one is too large for memory, keep the counts of the small one and read the large one in pieces.
+
 **Edge cases:** no overlap, one empty array, repeated values.
 
 ---
@@ -464,6 +486,8 @@ function firstUniqChar(s) {
 - **Space: O(k)** for k distinct characters, which is O(1) for a fixed alphabet such as a-z.
 
 **Why this works:** "appears once" needs information about the *whole* string, so it cannot be decided in a single left-to-right look. One pass collects the counts; the second pass returns the first position whose count is 1. "Count first, decide second" solves a whole family of questions.
+
+**How to choose:** Count, then look again. The brute force is fine for very short strings. For a **stream** of characters, where you cannot read twice, keep a queue of candidates as well as the counts.
 
 **Edge cases:** empty string, all characters repeated, the unique character is last.
 
@@ -504,6 +528,8 @@ function canConstruct(note, magazine) {
 
 **Why this works:** order does not matter, only how many of each letter are available. A 26-slot array is a hash map for lowercase letters: index `ch - 'a'`. Spending a letter decrements its count, and a negative count means the magazine ran out.
 
+**How to choose:** Counting. The remove-one-by-one version is easy to follow, but each search reads the magazine again. For lowercase letters an array of 26 is the smallest and fastest counter.
+
 **Edge cases:** empty note (always true), note longer than the magazine, letters missing entirely.
 
 ---
@@ -542,6 +568,8 @@ function longestCommonPrefix(strs) {
 - **Space: O(1)** extra, besides the answer.
 
 **Why this works:** the prefix can only be as long as the first column where any string disagrees or ends. Checking column by column stops at that exact point. (Sorting the strings and comparing only the first and last also works, in O(S log n).)
+
+**How to choose:** Vertical scanning stops at the first difference, so it is a good default. Shortening the prefix is just as valid and easy to write. Sorting the strings and comparing only the first and last is a neat trick, but the sort costs more than the scan.
 
 **Edge cases:** empty list, one string, an empty string in the list, no common prefix.
 
@@ -582,6 +610,8 @@ function romanToInt(s) {
 - **Space: O(1).**
 
 **Why this works:** in a valid numeral, values normally decrease from left to right. A symbol is subtracted exactly when the symbol after it is larger, so one look-ahead decides every sign. Looking one element ahead (or remembering one behind) is a common way to avoid special-casing pairs.
+
+**How to choose:** Looking at the next character is short and handles all six special pairs with one rule. The replace version is fine if you prefer to see the pairs written out. Both are O(n).
 
 **Edge cases:** a single symbol, repeated symbols (`"III"`), several subtractive pairs in a row.
 
@@ -626,6 +656,8 @@ function countPrimes(n) {
 
 **Why this works:** instead of testing each number for divisors, every prime crosses out its own multiples. Any number still not crossed out when you reach it has no smaller prime factor, so it is prime. Start crossing at `p · p`, because smaller multiples were already crossed out by smaller primes. This is a classic time-for-space trade.
 
+**How to choose:** Use the sieve when you need **all** primes up to `n`. To test **one** number, trial division up to its square root is better, because it uses no memory.
+
 **Edge cases:** `n = 0, 1, 2` all return 0 (primes *less than* n).
 
 ---
@@ -663,6 +695,8 @@ function pivotIndex(nums) {
 
 **Why this works:** once you know the total, the right side is `total − left − nums[i]`, so one running sum gives you both sides. This is a prefix sum without storing the array. The same idea solves Product of Array Except Self (17) and Subarray Sum Equals K (84).
 
+**How to choose:** Total minus left. The brute force adds up the same numbers for every position, which is the waste to point out. If you will be asked for many ranges, store the prefix sums (see topic 8).
+
 **Edge cases:** the pivot is index 0 or the last index (an empty side sums to 0), negative numbers, no pivot.
 
 ---
@@ -695,6 +729,8 @@ function sortedSquares(nums) {
 - **Space: O(n)** for the output, O(1) extra.
 
 **Why this works:** squaring makes big negative numbers big, so the largest square is either the leftmost or the rightmost element. Compare the two ends, write the larger square at the **back** of the output, and move that pointer inward. Filling from the back is the same trick as Merge Sorted Array (60).
+
+**How to choose:** Square and sort is one line and a fine first answer. Two pointers use the given order to reach O(n). The clue is that the largest square must be at one of the two ends.
 
 **Edge cases:** all negative, all positive, zeros, a single element.
 
@@ -734,6 +770,8 @@ function middleNode(head) {
 
 **Why this works:** fast moves twice as far as slow, so when fast reaches the end, slow has covered exactly half the list. Both approaches have the same big-O, but interviewers expect the one-pass version, and it is the first step of Palindrome Linked List and Reorder List. Watch it on the AlgoLab Fast & Slow Pointers lesson.
 
+**How to choose:** Fast and slow pointers, because they need one pass. Counting first is equally O(n), and is completely acceptable. Decide which middle you want for an even length **before** you write the loop condition.
+
 **Edge cases:** one node, two nodes (return the second).
 
 ---
@@ -771,6 +809,8 @@ function invertTreeBFS(root) {
 - **Space: O(w)** for the queue, where w is the widest level (up to n/2).
 
 **Why this works:** a tree is mirrored when every node's children are swapped, and the order in which you visit the nodes does not matter. Recursion expresses "solve it for both subtrees, then fix this node" in two lines, which is the shape of most tree questions (Maximum Depth (16), Same Tree, Diameter (86)). There is no slower "brute force" here; what interviewers look at is whether you handle the empty tree and know both traversals.
+
+**How to choose:** The recursion is the expected answer. Use the queue version for very deep trees. In both, the only trap is saving one child before you overwrite it.
 
 **Edge cases:** empty tree, a single node, a skewed tree (deep recursion).
 

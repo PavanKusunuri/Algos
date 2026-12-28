@@ -527,4 +527,35 @@ for (let t = 0; t < 100; t++) {
   for (let k = 0; k < 30; k++) { const v = ri(-20, 20); a.addNum(v); b.addNum(v); assert.strictEqual(b.findMedian(), a.findMedian(), '100 random'); }
 }
 
+// ---------------------------------------------------------------------------
+// Other ways to solve the questions above, as shown in the guide
+// ---------------------------------------------------------------------------
+
+// 91. Clone Graph
+function cloneGraphBFS(node) {
+  if (!node) return null;
+  const copies = new Map([[node, { val: node.val, neighbors: [] }]]), queue = [node];
+  for (const n of queue)                          // the queue grows while we walk it
+    for (const nb of n.neighbors) {
+      if (!copies.has(nb)) { copies.set(nb, { val: nb.val, neighbors: [] }); queue.push(nb); }
+      copies.get(n).neighbors.push(copies.get(nb));
+    }
+  return copies.get(node);
+}
+
+{
+  // cloneGraphBFS: a random connected graph must come back with the same shape and only new nodes.
+  for (let t = 0; t < 100; t++) {
+    const nodes = Array.from({ length: ri(1, 7) }, (_, i) => ({ val: i, neighbors: [] }));
+    const link = (a, b) => { a.neighbors.push(b); if (a !== b) b.neighbors.push(a); };
+    nodes.forEach((n, i) => { if (i) link(n, nodes[ri(0, i - 1)]); });
+    link(nodes[ri(0, nodes.length - 1)], nodes[ri(0, nodes.length - 1)]);
+    const shape = (start) => { const seen = [start]; for (const n of seen) for (const m of n.neighbors) if (!seen.includes(m)) seen.push(m); return seen; };
+    const before = shape(nodes[0]), after = shape(cloneGraphBFS(nodes[0]));
+    assert.deepStrictEqual(after.map((n) => [n.val, n.neighbors.map((m) => m.val)]), before.map((n) => [n.val, n.neighbors.map((m) => m.val)]), '91 BFS');
+    assert.ok(after.every((n) => !nodes.includes(n)), '91 BFS copies every node');
+  }
+  assert.strictEqual(cloneGraphBFS(null), null);
+}
+
 console.log('All Part 8 solutions pass (86-100, brute force and optimal agree on fixed and random inputs).');

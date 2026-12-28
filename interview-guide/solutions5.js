@@ -277,6 +277,199 @@ assert.deepStrictEqual(deserialize(serialize(sample)), sample);
 assert.strictEqual(deserialize(serialize(null)), null);
 assert.deepStrictEqual(deserialize(serialize(new TreeNode(-7, null, new TreeNode(0)))), new TreeNode(-7, null, new TreeNode(0)));
 
+// ---------------------------------------------------------------------------
+// Other ways to solve the questions above, as shown in the guide
+// ---------------------------------------------------------------------------
+
+// 41. Trapping Rain Water
+function trapBrute(height) {
+  let water = 0;
+  for (let i = 0; i < height.length; i++) {
+    const left = Math.max(...height.slice(0, i + 1)), right = Math.max(...height.slice(i));
+    water += Math.min(left, right) - height[i];
+  }
+  return water;
+}
+function trapArrays(height) {
+  const n = height.length, leftMax = [...height], rightMax = [...height];
+  for (let i = 1; i < n; i++) leftMax[i] = Math.max(leftMax[i - 1], height[i]);
+  for (let i = n - 2; i >= 0; i--) rightMax[i] = Math.max(rightMax[i + 1], height[i]);
+  return height.reduce((water, h, i) => water + Math.min(leftMax[i], rightMax[i]) - h, 0);
+}
+
+// 42. Minimum Window Substring
+function minWindowBrute(s, t) {
+  let best = '';
+  if (!t) return best;
+  for (let i = 0; i < s.length; i++) {
+    const missing = [...t];
+    for (let j = i; j < s.length; j++) {
+      const at = missing.indexOf(s[j]);
+      if (at >= 0) missing.splice(at, 1);
+      if (!missing.length) { if (!best || j - i + 1 < best.length) best = s.slice(i, j + 1); break; }
+    }
+  }
+  return best;
+}
+
+// 43. Sliding Window Maximum
+function maxSlidingWindowBrute(nums, k) {
+  const out = [];
+  for (let i = 0; i + k <= nums.length; i++) out.push(Math.max(...nums.slice(i, i + k)));
+  return out;
+}
+function maxSlidingWindowHeap(nums, k) {
+  const heap = new MinHeap((a, b) => nums[b] - nums[a]), out = [];   // indices, largest value on top
+  for (let i = 0; i < nums.length; i++) {
+    heap.push(i);
+    if (i < k - 1) continue;
+    while (heap.peek() <= i - k) heap.pop();    // the top is too old: throw it away
+    out.push(nums[heap.peek()]);
+  }
+  return out;
+}
+
+// 44. Largest Rectangle in Histogram
+function largestRectangleBrute(heights) {
+  let best = 0;
+  for (let i = 0; i < heights.length; i++) {
+    let low = Infinity;
+    for (let j = i; j < heights.length; j++) {
+      low = Math.min(low, heights[j]);
+      best = Math.max(best, low * (j - i + 1));
+    }
+  }
+  return best;
+}
+
+// 45. Merge k Sorted Lists
+function mergeKListsSort(lists) {
+  const vals = [];
+  for (const head of lists) for (let n = head; n; n = n.next) vals.push(n.val);
+  return vals.sort((a, b) => a - b).reduceRight((next, val) => new ListNode(val, next), null);
+}
+function mergeKListsPairs(lists) {
+  const merge = (a, b) => {
+    const dummy = new ListNode(0);
+    let tail = dummy;
+    while (a && b) { if (a.val <= b.val) { tail.next = a; a = a.next; } else { tail.next = b; b = b.next; } tail = tail.next; }
+    tail.next = a || b;
+    return dummy.next;
+  };
+  if (!lists.length) return null;
+  while (lists.length > 1) {                    // k lists become k / 2, then k / 4 ...
+    const next = [];
+    for (let i = 0; i < lists.length; i += 2) next.push(merge(lists[i], lists[i + 1] ?? null));
+    lists = next;
+  }
+  return lists[0];
+}
+
+// 46. Median of Two Sorted Arrays
+function medianMerge(a, b) {
+  const all = [...a, ...b].sort((x, y) => x - y), mid = all.length >> 1;
+  return all.length % 2 ? all[mid] : (all[mid - 1] + all[mid]) / 2;
+}
+function medianWalk(a, b) {
+  const total = a.length + b.length;
+  let i = 0, j = 0, prev = 0, cur = 0;
+  for (let step = 0; step <= total >> 1; step++) {
+    prev = cur;
+    cur = j >= b.length || (i < a.length && a[i] <= b[j]) ? a[i++] : b[j++];
+  }
+  return total % 2 ? cur : (prev + cur) / 2;
+}
+
+// 47. N-Queens
+function solveNQueensCheck(n) {
+  const results = [], queenCol = [];
+  const safe = (row, c) => queenCol.every((qc, r) => qc !== c && Math.abs(qc - c) !== row - r);
+  (function place(row) {
+    if (row === n) { results.push(queenCol.map((c) => '.'.repeat(c) + 'Q' + '.'.repeat(n - c - 1))); return; }
+    for (let c = 0; c < n; c++) if (safe(row, c)) { queenCol.push(c); place(row + 1); queenCol.pop(); }
+  })(0);
+  return results;
+}
+
+// 48. Word Ladder
+function ladderLengthCompare(beginWord, endWord, wordList) {
+  if (!wordList.includes(endWord)) return 0;
+  const oneApart = (a, b) => [...a].filter((ch, i) => ch !== b[i]).length === 1;
+  let unused = wordList.filter((w) => w !== beginWord), level = [beginWord];
+  for (let steps = 1; level.length; steps++) {
+    if (level.includes(endWord)) return steps;
+    const next = unused.filter((w) => level.some((x) => oneApart(x, w)));
+    unused = unused.filter((w) => !next.includes(w));
+    level = next;
+  }
+  return 0;
+}
+
+// 49. Binary Tree Maximum Path Sum
+function maxPathSumBrute(root) {
+  const down = (n) => (n ? Math.max(0, n.val + Math.max(down(n.left), down(n.right))) : 0);   // best way down, or nothing
+  if (!root) return -Infinity;
+  return Math.max(root.val + down(root.left) + down(root.right), maxPathSumBrute(root.left), maxPathSumBrute(root.right));
+}
+
+// 50. Serialize and Deserialize Binary Tree
+function serializeLevels(root) {
+  const out = [], queue = [root];
+  for (let i = 0; i < queue.length; i++) {
+    const node = queue[i];
+    out.push(node ? String(node.val) : '#');
+    if (node) queue.push(node.left, node.right);
+  }
+  return out.join(',');
+}
+
+function deserializeLevels(data) {
+  const make = (token) => (token === '#' ? null : new TreeNode(Number(token)));
+  const tokens = data.split(','), root = make(tokens[0]);
+  const queue = root ? [root] : [];
+  for (let i = 0, t = 1; i < queue.length; i++) {
+    for (const side of ['left', 'right']) {
+      const child = make(tokens[t++]);
+      queue[i][side] = child;
+      if (child) queue.push(child);
+    }
+  }
+  return root;
+}
+
+// Fixed edge cases are checked above. Here every way of solving a question must agree with the
+// main answer on hundreds of small random inputs (seeded, so a failure can be repeated).
+let seed = 20240611;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const ri = (a, b) => a + Math.floor(rand() * (b - a + 1));
+const arr = (n, a, b) => Array.from({ length: n }, () => ri(a, b));
+const word = (n, letters) => Array.from({ length: n }, () => letters[ri(0, letters.length - 1)]).join('');
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const agree = (fns, makeArgs, norm = (x) => x, times = 300) => {
+  for (let t = 0; t < times; t++) {
+    const args = makeArgs(), [first, ...rest] = fns.map((f) => norm(f(...copy(args))));
+    rest.forEach((got, k) => assert.deepStrictEqual(got, first, `${fns[k + 1].name} disagrees with ${fns[0].name} on ${JSON.stringify(args)}`));
+  }
+};
+
+const treeOf = (n) => (n <= 0 ? null : ((l) => new TreeNode(ri(-9, 9), treeOf(l), treeOf(n - 1 - l)))(ri(0, n - 1)));
+const listOf = (a) => a.reduceRight((next, v) => new ListNode(v, next), null);
+const valuesOf = (head) => { const out = []; for (let n = head; n; n = n.next) out.push(n.val); return out; };
+agree([trap, trapBrute, trapArrays], () => [arr(ri(0, 10), 0, 6)]);
+agree([minWindow, minWindowBrute], () => [word(ri(1, 12), 'abc'), word(ri(1, 4), 'abc')], (s) => s.length);
+agree([maxSlidingWindow, maxSlidingWindowBrute, maxSlidingWindowHeap], () => { const a = arr(ri(1, 10), -9, 9); return [a, ri(1, a.length)]; });
+agree([largestRectangleArea, largestRectangleBrute], () => [arr(ri(0, 10), 0, 8)]);
+agree([mergeKLists, mergeKListsSort, mergeKListsPairs].map((f) => (ls) => valuesOf(f(ls.map(listOf)))), () => [Array.from({ length: ri(0, 5) }, () => arr(ri(0, 5), -9, 20).sort((a, b) => a - b))]);
+agree([findMedianSortedArrays, medianMerge, medianWalk], () => [arr(ri(0, 6), -9, 9).sort((a, b) => a - b), arr(ri(1, 6), -9, 9).sort((a, b) => a - b)], (x) => x || 0);
+for (let n = 1; n <= 7; n++) assert.deepStrictEqual(solveNQueensCheck(n), solveNQueens(n));
+agree([ladderLength, ladderLengthCompare], () => ['aa', word(2, 'abc'), [...new Set(Array.from({ length: ri(1, 7) }, () => word(2, 'abc')))]].map((x) => x));
+for (let t = 0; t < 200; t++) {
+  const tree = treeOf(ri(1, 9));
+  assert.strictEqual(maxPathSumBrute(tree), maxPathSum(tree));
+  assert.deepStrictEqual(deserializeLevels(serializeLevels(tree)), tree);
+}
+assert.strictEqual(deserializeLevels(serializeLevels(null)), null);
+
 console.log('All part-5 solutions pass.');
 module.exports = {
   ListNode, TreeNode, trap, minWindow, maxSlidingWindow, largestRectangleArea, mergeKLists,

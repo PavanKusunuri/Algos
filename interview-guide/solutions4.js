@@ -313,6 +313,185 @@ assert.strictEqual(networkDelayTime([[1, 2, 1]], 2, 1), 1);
 assert.strictEqual(networkDelayTime([[1, 2, 1]], 2, 2), -1);
 assert.strictEqual(networkDelayTime([[1, 2, 5], [1, 3, 1], [3, 2, 1]], 3, 1), 2); // shorter path via 3
 
+// ---------------------------------------------------------------------------
+// Other ways to solve the questions above, as shown in the guide
+// ---------------------------------------------------------------------------
+
+// 28. Single Number
+function singleNumberMap(nums) {
+  const count = new Map();
+  for (const n of nums) count.set(n, (count.get(n) || 0) + 1);
+  for (const [n, c] of count) if (c === 1) return n;
+}
+function singleNumberSort(nums) {
+  const a = [...nums].sort((x, y) => x - y);
+  let i = 0;
+  while (a[i] === a[i + 1]) i += 2;             // pairs line up until the single one
+  return a[i];
+}
+
+// 29. Counting Bits
+function countBitsEach(n) {
+  const ones = (x) => { let c = 0; while (x) { x &= x - 1; c++; } return c; };   // clears one 1 bit per step
+  return Array.from({ length: n + 1 }, (_, i) => ones(i));
+}
+
+// 30. House Robber
+function robBrute(nums, i = 0) {
+  if (i >= nums.length) return 0;
+  return Math.max(robBrute(nums, i + 1), nums[i] + robBrute(nums, i + 2));
+}
+function robTable(nums) {
+  const dp = [0, nums[0] ?? 0];                 // dp[i] = best total from the first i houses
+  for (let i = 2; i <= nums.length; i++) dp[i] = Math.max(dp[i - 1], dp[i - 2] + nums[i - 1]);
+  return dp[nums.length];
+}
+
+// 32. Word Break
+function wordBreakMemo(s, wordDict) {
+  const memo = new Map([[s.length, true]]);
+  const canFrom = (i) => {
+    if (!memo.has(i)) memo.set(i, wordDict.some((w) => s.startsWith(w, i) && canFrom(i + w.length)));
+    return memo.get(i);
+  };
+  return canFrom(0);
+}
+
+// 33. Longest Common Subsequence
+function lcsBrute(a, b, i = 0, j = 0) {
+  if (i === a.length || j === b.length) return 0;
+  if (a[i] === b[j]) return 1 + lcsBrute(a, b, i + 1, j + 1);
+  return Math.max(lcsBrute(a, b, i + 1, j), lcsBrute(a, b, i, j + 1));
+}
+function lcsTwoRows(a, b) {
+  if (b.length > a.length) [a, b] = [b, a];     // rows as long as the shorter string
+  let prev = new Array(b.length + 1).fill(0);
+  for (const ch of a) {
+    const cur = [0];
+    for (let j = 1; j <= b.length; j++) cur[j] = ch === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// 34. Subsets
+function subsetsLoop(nums) {
+  let result = [[]];
+  for (const x of nums) result = result.concat(result.map((sub) => [...sub, x]));
+  return result;
+}
+function subsetsBits(nums) {
+  const result = [];
+  for (let mask = 0; mask < 1 << nums.length; mask++) result.push(nums.filter((_, i) => mask & (1 << i)));
+  return result;
+}
+
+// 35. Combination Sum
+function combinationSumTable(candidates, target) {
+  const ways = Array.from({ length: target + 1 }, () => []);
+  ways[0].push([]);
+  for (const c of candidates)                   // candidates outside, so [2,3] and [3,2] are not both built
+    for (let t = c; t <= target; t++)
+      for (const combo of ways[t - c]) ways[t].push([...combo, c]);
+  return ways[target];
+}
+
+// 36. Implement Trie
+class PrefixSets {
+  constructor() { this.words = new Set(); this.prefixes = new Set(); }
+  insert(word) {
+    this.words.add(word);
+    for (let i = 0; i <= word.length; i++) this.prefixes.add(word.slice(0, i));
+  }
+  search(word) { return this.words.has(word); }
+  startsWith(prefix) { return this.prefixes.has(prefix); }
+}
+
+// 37. Kth Largest Element in an Array
+const findKthLargestSort = (nums, k) => [...nums].sort((a, b) => b - a)[k - 1];
+function findKthLargestSelect(nums, k) {
+  const pivot = nums[Math.floor(Math.random() * nums.length)];
+  const bigger = nums.filter((x) => x > pivot), equal = nums.filter((x) => x === pivot).length;
+  if (k <= bigger.length) return findKthLargestSelect(bigger, k);
+  if (k <= bigger.length + equal) return pivot;
+  return findKthLargestSelect(nums.filter((x) => x < pivot), k - bigger.length - equal);
+}
+
+// 38. Rotting Oranges
+function orangesRottingScan(grid) {
+  let g = grid.map((row) => [...row]);
+  for (let minutes = 0; ; minutes++) {
+    if (!g.flat().includes(1)) return minutes;
+    const rots = (r, c) => g[r]?.[c] === 2;
+    const next = g.map((row, r) => row.map((v, c) => (v === 1 && (rots(r + 1, c) || rots(r - 1, c) || rots(r, c + 1) || rots(r, c - 1)) ? 2 : v)));
+    if (next.flat().join() === g.flat().join()) return -1;   // nothing changed: the rest is unreachable
+    g = next;
+  }
+}
+
+// 39. Course Schedule
+function canFinishDFS(numCourses, prerequisites) {
+  const graph = Array.from({ length: numCourses }, () => []);
+  for (const [course, pre] of prerequisites) graph[pre].push(course);
+  const state = new Array(numCourses).fill(0);  // 0 = new, 1 = on the current path, 2 = finished
+  const hasCycle = (u) => {
+    if (state[u] === 1) return true;            // came back to a course still in progress
+    if (state[u] === 2) return false;
+    state[u] = 1;
+    if (graph[u].some(hasCycle)) return true;
+    state[u] = 2;
+    return false;
+  };
+  return !graph.some((_, i) => hasCycle(i));
+}
+
+// 40. Network Delay Time
+function networkDelayTimeRelax(times, n, k) {
+  const dist = new Array(n + 1).fill(Infinity);
+  dist[k] = 0;
+  for (let round = 1; round < n; round++)       // a shortest path has at most n - 1 edges
+    for (const [u, v, w] of times) dist[v] = Math.min(dist[v], dist[u] + w);
+  const longest = Math.max(...dist.slice(1));
+  return longest === Infinity ? -1 : longest;
+}
+
+// Fixed edge cases are checked above. Here every way of solving a question must agree with the
+// main answer on hundreds of small random inputs (seeded, so a failure can be repeated).
+let seed = 20240611;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const ri = (a, b) => a + Math.floor(rand() * (b - a + 1));
+const arr = (n, a, b) => Array.from({ length: n }, () => ri(a, b));
+const word = (n, letters) => Array.from({ length: n }, () => letters[ri(0, letters.length - 1)]).join('');
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const agree = (fns, makeArgs, norm = (x) => x, times = 300) => {
+  for (let t = 0; t < times; t++) {
+    const args = makeArgs(), [first, ...rest] = fns.map((f) => norm(f(...copy(args))));
+    rest.forEach((got, k) => assert.deepStrictEqual(got, first, `${fns[k + 1].name} disagrees with ${fns[0].name} on ${JSON.stringify(args)}`));
+  }
+};
+const anyOrder = (list) => list.map((x) => JSON.stringify(x)).sort();
+
+agree([singleNumber, singleNumberMap, singleNumberSort], () => { const v = [...new Set(arr(5, -9, 9))]; return [[...v, ...v.slice(1)].sort(() => rand() - 0.5)]; });
+agree([countBits, countBitsEach], () => [ri(0, 70)]);
+agree([rob, (n) => robBrute(n), robTable], () => [arr(ri(0, 10), 0, 20)]);
+agree([lengthOfLIS, lengthOfLISQuadratic], () => [arr(ri(0, 10), 0, 12)]);
+agree([wordBreak, wordBreakMemo], () => [word(ri(1, 9), 'ab'), Array.from({ length: ri(1, 4) }, () => word(ri(1, 3), 'ab'))]);
+agree([longestCommonSubsequence, (a, b) => lcsBrute(a, b), lcsTwoRows], () => [word(ri(0, 6), 'abc'), word(ri(0, 6), 'abc')]);
+agree([subsets, subsetsLoop, subsetsBits], () => [Array.from({ length: ri(0, 6) }, (_, i) => i + 1)], anyOrder);
+agree([combinationSum, combinationSumTable], () => [[...new Set(arr(ri(1, 4), 2, 8))], ri(1, 16)], (cs) => cs.map((c) => [...c].sort((a, b) => a - b).join()).sort());
+for (let t = 0; t < 100; t++) {
+  const a = new Trie(), b = new PrefixSets();
+  for (let i = 0; i < 12; i++) {
+    const w = word(ri(1, 4), 'ab');
+    assert.strictEqual(b.search(w), a.search(w)); assert.strictEqual(b.startsWith(w), a.startsWith(w));
+    if (rand() < 0.5) { a.insert(w); b.insert(w); }
+  }
+}
+agree([findKthLargest, findKthLargestSort, findKthLargestSelect], () => { const a = arr(ri(1, 10), -5, 9); return [a, ri(1, a.length)]; });
+agree([orangesRotting, orangesRottingScan], () => { const c = ri(1, 4); return [Array.from({ length: ri(1, 4) }, () => arr(c, 0, 2))]; });
+agree([canFinish, canFinishDFS], () => { const n = ri(1, 5); return [n, Array.from({ length: ri(0, 6) }, () => [ri(0, n - 1), ri(0, n - 1)])]; });
+agree([networkDelayTime, networkDelayTimeRelax], () => { const n = ri(1, 5); return [Array.from({ length: ri(0, 9) }, () => [ri(1, n), ri(1, n), ri(0, 9)]), n, ri(1, n)]; });
+
 console.log('All part-4 solutions pass.');
 module.exports = {
   singleNumber, countBits, rob, lengthOfLIS, lengthOfLISQuadratic, wordBreak,

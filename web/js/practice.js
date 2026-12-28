@@ -1,11 +1,12 @@
-// Interview Guide (100 questions, 8 parts, each with hints, what it teaches,
-// an approach table and a hidden full solution) and Warm-up Exercises (with an
+// Prepare First (the topics to know, with self-checks), the Interview Guide (140
+// questions, each with hints, an editor with tests, 2 to 3 approaches, how to choose
+// between them and a hidden full solution) and Warm-up Exercises (with an
 // in-browser test runner and hints). Content comes from content-data.js, which
 // scripts/build-content.mjs generates from interview-guide/ and exercises/.
 import { GUIDE, EXERCISE_STAGES } from './content-data.js';
 import { highlight } from './highlight.js';
 import { runTests } from './testrunner.js';
-import { loadGuideDone, setGuideDone, loadExercises, setExercise } from './progress.js';
+import { CATALOG, loadGuideDone, setGuideDone, loadExercises, setExercise, loadPrep, setPrep } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -18,10 +19,10 @@ const codeKey = (id) => `algolab-exercise-code:${id}`;
 
 const DIFF = { Easy: '#34d399', Medium: '#fbbf24', Hard: '#fb7185' };
 const badge = (d) => `<span class="diff" style="--c:${DIFF[d]}">${d}</span>`;
-const GUIDE_COLOR = '#22d3ee', EX_COLOR = '#a3e635';
+const GUIDE_COLOR = '#22d3ee', EX_COLOR = '#a3e635', PREP_COLOR = '#fbbf24';
 // Stage names for the learning path, by part number. Stage 1 is the warm-up exercises;
 // GUIDE.path gives the order of the parts after it (basics first, hard questions last).
-const STAGE_NAMES = { 6: 'Basics: start here', 1: 'Core patterns', 2: 'More fundamentals', 3: 'Trees, graphs and design', 7: 'Arrays, binary search and stacks', 4: 'The remaining patterns', 8: 'Trees, graphs and DP in depth', 5: 'Hard problems' };
+const STAGE_NAMES = { 6: 'Basics: start here', 1: 'Core patterns', 2: 'More fundamentals', 9: 'Arrays in depth', 10: 'Strings in depth', 3: 'Trees, graphs and design', 7: 'Arrays, binary search and stacks', 4: 'The remaining patterns', 8: 'Trees, graphs and DP in depth', 5: 'Hard problems' };
 const PARTS = GUIDE.path.map((n) => GUIDE.parts.find((p) => p.n === n));
 const stageOf = (p) => PARTS.indexOf(p) + 2;
 const FIRST_PART = PARTS[0];
@@ -30,8 +31,10 @@ const FIRST_PART = PARTS[0];
 export const QUESTIONS = PARTS.flatMap((p) => p.items.filter((x) => x.type === 'question').map((q) => ({ ...q, part: p.n })));
 const QBY = Object.fromEntries(QUESTIONS.map((q) => [q.n, q]));
 export { EXERCISE_STAGES };
+export const TOPICS_FIRST = GUIDE.topics;
 export const EXERCISES = EXERCISE_STAGES.flatMap((s) => s.items.map((e) => ({ ...e, stage: s })));
 const EBY = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+const SLUG = Object.fromEntries(CATALOG.filter((c) => c.n).map((c) => [c.n, c.slug]));
 export const counts = { questions: QUESTIONS.length, exercises: EXERCISES.length, parts: GUIDE.parts.length };
 
 const countBy = (qs) => ['Easy', 'Medium', 'Hard'].map((d) => [d, qs.filter((q) => q.difficulty === d).length]).filter(([, n]) => n);
@@ -45,6 +48,63 @@ function wireCopy(root) {
     navigator.clipboard?.writeText(text);
     b.textContent = '✓'; setTimeout(() => (b.textContent = '⧉'), 1200);
   }));
+}
+
+/* ================================================================== prepare first */
+export function mountPrepare(root, arg) {
+  const t = TOPICS_FIRST.find((x) => x.n === +arg);
+  return t ? prepTopic(root, t) : prepHub(root);
+}
+
+function prepHub(root) {
+  document.title = 'Prepare First — AlgoLab';
+  const ready = loadPrep(), done = loadGuideDone();
+  const next = TOPICS_FIRST.find((t) => !ready.has(t.n));
+  const row = (t) => {
+    const solved = t.practise.filter((n) => done.has(n)).length;
+    return `<div class="qrow${ready.has(t.n) ? ' done' : ''}"><button class="chk${ready.has(t.n) ? ' on' : ''}" data-t="${t.n}" aria-pressed="${ready.has(t.n)}" aria-label="Mark ${esc(t.title)} as ready">✓</button>
+      <span class="bn">${t.n}</span><div class="qt"><a href="#/prepare/${t.n}">${esc(t.title)}</a><small>${solved} of ${t.practise.length} practice questions solved</small></div>${t === next ? '<span class="tagok">start here</span>' : ''}</div>`;
+  };
+  root.innerHTML = `
+  <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
+    <h1><span class="dot" style="--c:${PREP_COLOR}">🧭</span>Prepare First</h1>
+    <p>Most people who get stuck on a question are not bad at problem solving. They are missing one small idea that the question takes for granted. Learn those ideas here, check yourself, then solve questions that use them.</p></div>
+  <div class="cols2 guide">
+    <div class="stack">${GUIDE.prepIntro.map((s) => `<div class="block md"><h3>${esc(s.title)}</h3>${s.html}</div>`).join('')}</div>
+    <div class="stack">
+      <div class="block"><h3>The topics</h3><div class="prog" id="pprog">${progress(TOPICS_FIRST.filter((t) => ready.has(t.n)).length, TOPICS_FIRST.length, PREP_COLOR).replace(' done<', ' ready<')}</div>
+        <h4 class="sub">Arrays and strings</h4><div class="qlist">${TOPICS_FIRST.filter((t) => t.n <= 13).map(row).join('')}</div>
+        <h4 class="sub">The rest, in short</h4><div class="qlist">${TOPICS_FIRST.filter((t) => t.n > 13).map(row).join('')}</div></div>
+    </div>
+  </div>`;
+  root.querySelectorAll('.chk[data-t]').forEach((b) => (b.onclick = () => { setPrep(+b.dataset.t, !ready.has(+b.dataset.t)); prepHub(root); $(`.chk[data-t="${b.dataset.t}"]`, root)?.focus({ preventScroll: true }); }));
+}
+
+function prepTopic(root, t) {
+  document.title = `Prepare: ${t.title} — AlgoLab`;
+  const done = loadGuideDone(), exDone = loadExercises();
+  const prev = TOPICS_FIRST[t.n - 2], next = TOPICS_FIRST[t.n];
+  root.innerHTML = `
+  <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/prepare">Prepare first</a></div>
+    <h1><span class="dot" style="--c:${PREP_COLOR}">${t.n}</span>${esc(t.title)}</h1></div>
+  <div class="cols2 guide prep">
+    <div class="stack">
+      <div class="block md">${t.html}</div>
+      <div class="block"><h3><span aria-hidden="true">🧠</span> Check yourself</h3><p class="note" style="margin:0 0 10px">Say your answer out loud, then open it.</p>
+        ${t.checks.map((c) => `<details class="check"><summary>${c.q}</summary><p>${c.a}</p></details>`).join('')}</div>
+      <div class="block readybox"><h3><span aria-hidden="true">✅</span> You are ready when</h3><p>${t.ready.charAt(0).toUpperCase() + t.ready.slice(1)}</p><button class="run" id="pready"></button></div>
+    </div>
+    <div class="stack sticky">
+      ${t.warm.length ? `<div class="block"><h3>Warm up</h3><p class="note" style="margin:0 0 10px">Small exercises, with tests.</p><div class="lchips">${t.warm.map((id) => `<a class="lchip${exDone.has(id) ? ' on' : ''}" href="#/exercise/${id}">${exDone.has(id) ? '✓ ' : ''}${esc(EBY[id].title)}</a>`).join('')}</div></div>` : ''}
+      <div class="block"><h3>See it move</h3><p style="margin:0">${t.see}</p></div>
+      <div class="block"><h3>Now solve these, in order</h3><div class="qlist" id="plist"></div></div>
+    </div>
+  </div>
+  <div class="pager">${prev ? `<a href="#/prepare/${prev.n}"><small>← Previous topic</small><b>${esc(prev.title)}</b></a>` : '<a href="#/prepare"><small>← Back</small><b>All topics</b></a>'}${next ? `<a class="next" href="#/prepare/${next.n}"><small>Next topic →</small><b>${esc(next.title)}</b></a>` : '<a class="next" href="#/guide"><small>Finished →</small><b>Interview guide</b></a>'}</div>`;
+  const list = () => { $('#plist').innerHTML = t.practise.map((n) => qrow(QBY[n], done)).join(''); wireChecks($('#plist'), done, list); };
+  const ready = () => { const on = loadPrep().has(t.n), b = $('#pready'); b.textContent = on ? '✓ Ready (undo)' : "I'm ready"; b.setAttribute('aria-pressed', on); };
+  $('#pready').onclick = () => { setPrep(t.n, !loadPrep().has(t.n)); ready(); };
+  list(); ready(); wireCopy(root);
 }
 
 /* ================================================================== guide */
@@ -65,10 +125,12 @@ function guideHub(root) {
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${GUIDE_COLOR}">📘</span>Interview Guide</h1>
-    <p>${QUESTIONS.length} of the most-asked coding interview questions, from the basics to hard (${diffSummary(QUESTIONS)}). Every question tells you what it teaches, gives you 💡 hints one at a time, compares the brute-force, better and optimal approaches by time and space, and keeps the full solution hidden until you want it. All code is tested. Free, with no sign-up.</p></div>
+    <p>${QUESTIONS.length} of the most-asked coding interview questions, from the basics to hard (${diffSummary(QUESTIONS)}). Every question tells you what it teaches, gives you 💡 hints one at a time, solves it in 2 to 3 different ways, explains how to choose the best one, and keeps the full solution hidden until you want it. For most questions you can write your answer here and run tests on it. Free, with no sign-up.</p></div>
+
+  <a class="block prepcta" href="#/prepare"><span class="dot" style="--c:${PREP_COLOR}">🧭</span><span><b>Not confident yet? Prepare first.</b> ${TOPICS_FIRST.length} short topics that the questions take for granted, each with quick checks and a practice order.</span><span class="go" aria-hidden="true">→</span></a>
 
   <div class="block howto"><h3>How to practise a question</h3>
-    <ol class="steps"><li><b>Read the problem</b> and say the brute force out loud, with its time and space.</li><li><b>Stuck for 10 minutes?</b> Open 💡 hint 1. Still stuck, hint 2, then hint 3.</li><li><b>Write the optimal solution</b> yourself, then compare with the approach table.</li><li><b>Open the full solution</b>, read the edge cases, and mark the question done. Come back to it in a week.</li></ol></div>
+    <ol class="steps"><li><b>Check the topics</b> under "Prepare first" on the question page. If one is new to you, read it before you start.</li><li><b>Read the problem</b> and say the brute force out loud, with its time and space.</li><li><b>Stuck for 10 minutes?</b> Open 💡 hint 1. Still stuck, hint 2, then hint 3.</li><li><b>Write your answer and run the tests.</b> A slow answer that passes is a real success: improve it afterwards.</li><li><b>Compare the approaches</b> and read "How to choose". Can you say why the last one is best, and when it would not be?</li><li><b>Open the full solution</b>, read the edge cases, and mark the question done. Come back to it in a week.</li></ol></div>
 
   <div class="block"><h3>The learning path</h3>
     <p>Work through the stages in order: each one assumes the ones before it. Inside a stage, questions go from easier to harder.</p>
@@ -164,7 +226,7 @@ function guideQuestion(root, q) {
   const done = loadGuideDone();
   const p = GUIDE.parts.find((x) => x.n === q.part);
   const at = QUESTIONS.findIndex((x) => x.n === q.n), prev = QUESTIONS[at - 1], next = QUESTIONS[at + 1];
-  const best = q.approaches.length - 1;
+  const best = q.approaches.length - 1, prep = loadPrep();
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/guide">Interview guide</a> › <a href="#/guide/part/${p.n}">Stage ${stageOf(p)} · Part ${p.n}</a></div>
     <h1><span class="dot" style="--c:${DIFF[q.difficulty]}">${q.n}</span>${esc(q.title)}</h1>
@@ -172,21 +234,27 @@ function guideQuestion(root, q) {
       <span class="tog"><button class="chk${done.has(q.n) ? ' on' : ''}" id="qdone" aria-pressed="${done.has(q.n)}" aria-label="Mark as done">✓</button><span id="qdl">${done.has(q.n) ? 'Done' : 'Mark as done'}</span></span></div></div>
   <article class="block md qbody qstatement">${q.statement}</article>
   <div class="qgrid">
-    <div class="block learnbox"><h3><span aria-hidden="true">🎯</span> What you'll learn</h3><p>${q.learn}</p></div>
+    <div class="stack">
+      <div class="block learnbox"><h3><span aria-hidden="true">🎯</span> What you'll learn</h3><p>${q.learn}</p></div>
+      <div class="block prepbox"><h3><span aria-hidden="true">🧭</span> Prepare first</h3><p class="note" style="margin:0 0 10px">This question uses:</p>
+        <div class="lchips">${q.topics.map((n) => `<a class="lchip${prep.has(n) ? ' on' : ''}" href="#/prepare/${n}">${prep.has(n) ? '✓ ' : ''}${esc(TOPICS_FIRST[n - 1].title)}${prep.has(n) ? '<span class="vh"> (ready)</span>' : ''}</a>`).join('')}</div></div></div>
     <div class="block hintbox"><h3><span aria-hidden="true">💡</span> Hints <small id="hcount"></small></h3>
       <ol class="hints" id="hints"></ol>
       <button class="hintbtn" id="hnext"><span aria-hidden="true">💡</span> <span id="hnl"></span></button></div>
   </div>
-  <div class="block"><h3><span aria-hidden="true">⚖️</span> Approaches at a glance</h3>
+  ${answerHtml(q)}
+  <details class="block compare"><summary><h3><span aria-hidden="true">⚖️</span> Compare ${q.approaches.length} approaches and choose the best</h3><span class="note">Try the question first: this shows how it is solved.</span></summary>
     <div class="tablewrap"><table class="mdtable approaches"><thead><tr><th>Approach</th><th>Idea</th><th>Time</th><th>Space</th></tr></thead><tbody>
     ${q.approaches.map(([name, idea, time, space], k) => `<tr class="${k === best ? 'best' : ''}"><td><b>${name}</b>${k === best ? ' <span class="tagok">give this one</span>' : ''}</td><td>${idea}</td><td><code class="cx">${time}</code></td><td><code class="cx">${space}</code></td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note" style="margin:10px 0 0">In an interview, say the brute force and its complexity first, then improve it. The last row is the one to finish with.</p></div>
-  <div class="solgate" id="solgate"><p>Try it yourself first: write the code, then check it here.</p><button class="run" id="qsol"><span aria-hidden="true">👀</span> Show the full solution</button></div>
+    <div class="choose"><h4>How to choose</h4><p>${q.choose}</p></div>
+    <p class="note" style="margin:10px 0 0">In an interview, say the brute force and its complexity first, then improve it. The last row is the one to finish with. <a href="#/prepare">How to choose between two correct answers</a> has the general rules.</p></details>
+  <div class="solgate" id="solgate"><p>All ${q.approaches.length} approaches in code, with why they work and the edge cases.</p><button class="run" id="qsol"><span aria-hidden="true">👀</span> Show the full solution</button></div>
   <article class="block md qbody" id="qsolution" hidden><h3 class="solh">Full solution, step by step</h3>${q.html}</article>
   <div class="pager">${prev ? `<a href="#/guide/q/${prev.n}"><small>← Question ${prev.n}</small><b>${esc(prev.title)}</b></a>` : `<a href="#/exercises"><small>← Before this</small><b>Warm-up exercises</b></a>`}${next ? `<a class="next" href="#/guide/q/${next.n}"><small>Next: question ${next.n} →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="#/guide"><small>Finished →</small><b>Back to the guide</b></a>`}</div>`;
 
   wireHints(q.hints);
+  const stopAnswer = wireAnswer(q, () => { if (!done.has(q.n)) $('#qdone').click(); });
   $('#qsol').onclick = () => { $('#qsolution').hidden = false; $('#solgate').hidden = true; wireCopy($('#qsolution')); $('#qsolution').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#qdone').onclick = () => {
     done.has(q.n) ? done.delete(q.n) : done.add(q.n);
@@ -195,6 +263,49 @@ function guideQuestion(root, q) {
     $('#qdl').textContent = done.has(q.n) ? 'Done' : 'Mark as done';
   };
   wireCopy(root);
+  return stopAnswer;
+}
+
+/* ---------- write your answer to a guide question and test it */
+function answerHtml(q) {
+  const lc = `https://leetcode.com/problems/${SLUG[q.n]}/`;
+  if (!q.test) return `<div class="block"><h3><span aria-hidden="true">⌨</span> Write your answer</h3><p style="margin:0">Write it in an editor or on paper, then test it on <a href="${lc}" target="_blank" rel="noopener noreferrer">LeetCode ↗</a>. This question uses linked nodes or a class, so it has no tests here.</p></div>`;
+  return `<section class="panel play answer" aria-label="Write your answer">
+    <div class="phead"><b style="padding:0 6px"><span aria-hidden="true">⌨</span> Write your answer</b><span class="note" style="margin:0">JavaScript, saved in this browser</span><a class="lcl" style="margin-left:auto" href="${lc}" target="_blank" rel="noopener noreferrer">Also on LeetCode ↗</a></div>
+    <textarea id="aCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your answer in JavaScript"></textarea>
+    <div class="phead foot"><button class="run" id="aRun">▶ Run tests</button><button class="sm" id="aReset" title="Put the starter code back">Reset</button><span class="ehint">Ctrl/⌘ + Enter runs the tests</span></div>
+    <div class="ares" id="ares" aria-live="polite"><p class="note" style="margin:0">Start with any answer that works, even a slow one. Then press <b>Run tests</b>.</p></div>
+    <details class="atests"><summary>See the tests</summary>${roCode(q.test.tests)}</details>
+  </section>`;
+}
+
+function wireAnswer(q, onPass) {
+  if (!q.test) return () => {};
+  const key = codeKey('q-' + q.n), { starter, tests, files } = q.test, ta = $('#aCode');
+  let stop = null, timer = 0;
+  try { const saved = JSON.parse(store.get(key, '{}')); ta.value = typeof saved?.['index.js'] === 'string' ? saved['index.js'] : starter; } catch { ta.value = starter; }
+  const save = () => { if (ta.value !== starter) store.set(key, JSON.stringify({ 'index.js': ta.value })); else store.del(key); };
+  ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 300); });
+  editorKeys(ta, () => run());
+  $('#aReset').onclick = () => { if (ta.value !== starter && !confirm('Reset to the starter code? Your answer will be lost.')) return; ta.value = starter; save(); };
+  $('#aRun').onclick = () => run();
+  function run() {
+    if (stop) return;
+    save();
+    const btn = $('#aRun');
+    btn.disabled = true; btn.textContent = '… running';
+    stop = startRun({ ...files, 'index.js': ta.value, 'test.js': tests }, false, (r) => {
+      stop = null;
+      if (!btn.isConnected) return;
+      btn.disabled = false; btn.textContent = '▶ Run tests';
+      const fail = r.tests.filter((t) => t.status === 'fail').length, all = r.tests.length;
+      const passed = !r.fatal && all > 0 && !fail;
+      if (passed) onPass();
+      $('#ares').innerHTML = (r.fatal ? `<div class="verdict bad">✗ ${esc(r.fatal)}</div>` : `<div class="verdict ${fail ? 'bad' : 'good'}">${fail ? `✗ ${fail} failing` : '✓ All tests pass'}<span class="tally"><b class="g">${all - fail} of ${all} passed</b></span></div>`) +
+        (passed ? '<p class="note good">You solved it. Now say its time and space out loud, then open "Compare approaches" below: is there a better one?</p>' : fail ? '<p class="note">Take the first failing test and run it by hand, line by line. Most bugs show up within a minute.</p>' : '') + testRows(r);
+    });
+  }
+  return () => { stop?.(); clearTimeout(timer); save(); };
 }
 
 /* ================================================================== exercises hub */
@@ -204,7 +315,7 @@ export function mountExercises(root) {
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${EX_COLOR}">⌨</span>Warm-up Exercises</h1>
-    <p>Stage 1 of the learning path: ${EXERCISES.length} small problems that build the basics. Write your answer in the browser and run the real test suite, the same tests the repository runs with Jest.</p></div>
+    <p>Stage 1 of the learning path: ${EXERCISES.length} small problems that build the basics, each with two solutions and how to choose between them. Write your answer in the browser and run the real test suite, the same tests the repository runs with Jest.</p></div>
   <div class="block"><div class="prog" id="eprog"></div>
     <p class="note" style="margin-top:10px">Your code is saved in this browser. An exercise is marked done when every test passes, including any tests that start out skipped. After Stage 1, go on to <a href="#/guide/part/${FIRST_PART.n}">Stage 2 of the Interview Guide: ${STAGE_NAMES[FIRST_PART.n]}</a>.</p></div>
   <div id="elist"></div>`;
@@ -245,6 +356,20 @@ function startRun(files, includeSkipped, onDone) {
   return () => finish({ tests: [], logs: [], fatal: 'Stopped.' });
 }
 
+// Tab indents, and Ctrl/Cmd + Enter runs.
+function editorKeys(ta, run) {
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  });
+}
+const roCode = (src) => `<pre class="code ro" tabindex="0">${src.replace(/\n$/, '').split('\n').map((l, i) => `<div class="ln"><span class="no">${i + 1}</span><span>${highlight(l, 'js') || ' '}</span></div>`).join('')}</pre>`;
+function testRows(r) {
+  const rows = r.tests.map((t) => `<li class="t ${t.status}"><span class="ic">${t.status === 'pass' ? '✓' : t.status === 'fail' ? '✗' : '○'}</span><div><span class="tn">${t.path.length ? `<span class="tp">${esc(t.path.join(' › '))} › </span>` : ''}${esc(t.name)}</span>${t.error ? `<pre class="terr">${esc(t.error)}</pre>` : ''}</div></li>`).join('');
+  const logs = r.logs.length ? `<h4 class="sub">Console output</h4><pre class="out">${r.logs.map((l) => `<span class="${l.level === 'log' ? '' : 'e'}">${esc(l.text)}</span>`).join('\n')}</pre>` : '';
+  return `${rows ? `<ul class="tests">${rows}</ul>` : ''}${logs}`;
+}
+
 export function mountExercise(root, id) {
   const ex = EBY[id];
   if (!ex) return mountExercises(root);
@@ -264,8 +389,9 @@ export function mountExercise(root, id) {
     ...helpers.map((f) => ({ id: f, label: f, kind: 'ro', note: 'helper, read-only' })),
     { id: 'test.js', label: 'test.js', kind: 'ro', note: 'tests, read-only' },
     ...(showSolution ? Object.keys(ex.solution).map((f) => ({ id: 'sol:' + f, label: `solution/${f}`, kind: 'sol', note: 'reference solution' })) : []),
+    ...(showSolution ? [{ id: 'sol:alternative.js', label: 'another way', kind: 'sol', note: 'a second solution, and how to choose' }] : []),
   ];
-  const sourceOf = (t) => (t.startsWith('sol:') ? ex.solution[t.slice(4)] : t === 'test.js' ? ex.tests : ex.files[t]);
+  const sourceOf = (t) => (t === 'sol:alternative.js' ? ex.alternative : t.startsWith('sol:') ? ex.solution[t.slice(4)] : t === 'test.js' ? ex.tests : ex.files[t]);
 
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="#/">Home</a> › <a href="#/exercises">Warm-up exercises</a> › Stage ${ex.stage.id}</div>
@@ -312,17 +438,14 @@ export function mountExercise(root, id) {
       const ta = $('#eCode');
       ta.value = code[tab];
       ta.addEventListener('input', () => { code[tab] = ta.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); });
-      ta.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); code[tab] = ta.value; }
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
-      });
+      editorKeys(ta, () => run());
     } else {
       const src = sourceOf(tab);
-      box.innerHTML = `<div class="rohead">${tab.startsWith('sol:') ? 'Reference solution: try the exercise yourself first.' : tab === 'test.js' ? 'The tests your code must pass (read-only).' : 'A helper file the exercise uses (read-only).'}${tab.startsWith('sol:') ? ' <button class="sm" id="eUse">Copy into my code</button>' : ''}</div><pre class="code ro" tabindex="0">${src.replace(/\n$/, '').split('\n').map((l, i) => `<div class="ln"><span class="no">${i + 1}</span><span>${highlight(l, 'js') || ' '}</span></div>`).join('')}</pre>`;
+      box.innerHTML = `<div class="rohead">${tab.startsWith('sol:') ? (tab === 'sol:alternative.js' ? 'A second way to solve it. The comment says how to choose.' : 'Reference solution: try the exercise yourself first. Then open "another way".') : tab === 'test.js' ? 'The tests your code must pass (read-only).' : 'A helper file the exercise uses (read-only).'}${tab.startsWith('sol:') ? ' <button class="sm" id="eUse">Copy into my code</button>' : ''}</div>${roCode(src)}`;
       $('#eUse')?.addEventListener('click', () => {
-        const f = tab.slice(4);
-        if (code[f] !== ex.files[f] && code[f] !== ex.solution[f] && !confirm(`Replace your ${f} with the reference solution?`)) return;
-        code[f] = ex.solution[f]; save(); tab = f; renderTabs(); renderEditor();
+        const src = sourceOf(tab), f = tab === 'sol:alternative.js' ? 'index.js' : tab.slice(4);
+        if (code[f] !== ex.files[f] && code[f] !== ex.solution[f] && code[f] !== ex.alternative && !confirm(`Replace your ${f} with this solution?`)) return;
+        code[f] = src; save(); tab = f; renderTabs(); renderEditor();
       });
     }
   }
@@ -368,9 +491,7 @@ export function mountExercise(root, id) {
       : `<div class="verdict ${fail ? 'bad' : skip ? 'mid' : 'good'}">${fail ? `✗ ${fail} failing` : skip ? '✓ Everything that ran passed' : '✓ All tests pass'}<span class="tally"><b class="g">${pass} passed</b>${fail ? ` · <b class="r">${fail} failed</b>` : ''}${skip ? ` · ${skip} skipped` : ''}</span></div>
          ${allDone ? `<p class="note good">Exercise complete. ${next ? `Next up: <a href="#/exercise/${next.id}">${esc(next.title)}</a>.` : `That was the last warm-up: on to <a href="#/guide/part/${FIRST_PART.n}">the Interview Guide, Stage 2</a>.`}</p>` : ''}
          ${!fail && skip ? `<p class="note">${skip} test${skip === 1 ? ' is' : 's are'} skipped. Tick <b>include skipped tests</b> when you are ready for the next group (in the repo, you would change <code>describe.skip</code> to <code>describe</code>).</p>` : ''}`;
-    const rows = r.tests.map((t) => `<li class="t ${t.status}"><span class="ic">${t.status === 'pass' ? '✓' : t.status === 'fail' ? '✗' : '○'}</span><div><span class="tn">${t.path.length ? `<span class="tp">${esc(t.path.join(' › '))} › </span>` : ''}${esc(t.name)}</span>${t.error ? `<pre class="terr">${esc(t.error)}</pre>` : ''}</div></li>`).join('');
-    const logs = r.logs.length ? `<h4 class="sub">Console output</h4><pre class="out">${r.logs.map((l) => `<span class="${l.level === 'log' ? '' : 'e'}">${esc(l.text)}</span>`).join('\n')}</pre>` : '';
-    $('#results').innerHTML = `<h3>Test results</h3>${head}${rows ? `<ul class="tests">${rows}</ul>` : ''}${logs}`;
+    $('#results').innerHTML = `<h3>Test results</h3>${head}${testRows(r)}`;
   }
 
   return () => { stop?.(); clearTimeout(saveTimer); save(); };

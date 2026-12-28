@@ -55,6 +55,8 @@ function diameterOfBinaryTree(root) {
 
 **Why this works:** the longest path through a node goes down its deepest left branch and its deepest right branch, so its length is `height(left) + height(right)`. The DFS already computes those heights bottom-up, so record the path at every node *while* returning the height. "Return one thing to the parent, update a global answer with another" is the same trick as Binary Tree Maximum Path Sum (49).
 
+**How to choose:** One DFS that returns the height and records the best path. The brute force calculates each height many times. Remember that the diameter counts **edges**, and that the longest path need not pass through the root.
+
 **Edge cases:** empty tree, one node (0), the longest path not through the root.
 
 ---
@@ -101,6 +103,8 @@ function lowestCommonAncestor(root, p, q) {
 
 **Why this works:** in a BST, everything smaller than a node is on its left and everything larger is on its right. While both values are smaller, both nodes are in the left subtree, so the ancestor is there too; likewise on the right. The first node where they go different ways (or where one of them *is* the node) is the lowest common ancestor. For a general binary tree, use a recursive DFS that returns whichever of p or q it finds (LeetCode 236).
 
+**How to choose:** Use the order of the BST: O(h) with no memory. If the tree is **not** a BST, this does not work, and you need the general version that searches both sides.
+
 **Edge cases:** one node is the ancestor of the other, p and q in opposite subtrees of the root.
 
 ---
@@ -139,6 +143,8 @@ function kthSmallest(root, k) {
 - **Space: O(h)** for the stack.
 
 **Why this works:** an in-order traversal (left, node, right) of a BST visits the values in **sorted order**, so the k-th node visited is the answer and you can stop there. The iterative version makes stopping early easy. **Follow-up:** if the tree changes often and you query often, store each node's subtree size so you can skip whole subtrees: O(h) per query.
+
+**How to choose:** In-order with an early stop. Sorting all values ignores that the tree already is in order. If this is asked many times while the tree changes, store the size of each subtree in its node.
 
 **Edge cases:** k = 1 (leftmost node), k = n (rightmost node), a skewed tree.
 
@@ -179,6 +185,8 @@ function rightSideView(root) {
 - **Space: O(w)** for the widest level.
 
 **Why this works:** the node you can see at each depth is the **last** node of that level in left-to-right order, and it is not always on the right branch: in the example, 4 hangs under the right child, but a deeper node on the left would show if the right side were shorter. Level-order BFS (20) gives you the levels directly. (A DFS that visits the right child first and records the first node at each new depth works too, with O(h) space.)
+
+**How to choose:** BFS and take the last node of each level: easy to explain. DFS that visits the right child first is just as good, and shorter. Going only to the right child is wrong, because a left branch can be deeper.
 
 **Edge cases:** empty tree, a left-leaning tree (the left nodes are visible), one node.
 
@@ -224,6 +232,8 @@ function buildTree(preorder, inorder) {
 
 **Why this works:** pre-order lists a root before its subtrees, so `preorder[0]` is the root. In in-order, everything left of the root is its left subtree and everything right of it is its right subtree. Recursing left first consumes pre-order in exactly the right order, so one shared `next` index is enough, and the map replaces `indexOf`.
 
+**How to choose:** Give the index map version for O(n). The slicing version is easier to write and is a good first step: just say that `indexOf` and `slice` make it O(n²) on a skewed tree.
+
 **Edge cases:** empty input, one node, a completely left- or right-skewed tree.
 
 ---
@@ -253,7 +263,25 @@ function cloneGraph(node) {
 - **Time: O(V + E).** Each node and edge is handled once.
 - **Space: O(V)** for the map and the recursion.
 
+**Approach 3, the same idea with BFS.**
+```js
+function cloneGraphBFS(node) {
+  if (!node) return null;
+  const copies = new Map([[node, { val: node.val, neighbors: [] }]]), queue = [node];
+  for (const n of queue)                          // the queue grows while we walk it
+    for (const nb of n.neighbors) {
+      if (!copies.has(nb)) { copies.set(nb, { val: nb.val, neighbors: [] }); queue.push(nb); }
+      copies.get(n).neighbors.push(copies.get(nb));
+    }
+  return copies.get(node);
+}
+```
+- **Time: O(V + E).**
+- **Space: O(V).** No recursion, so a very long chain of nodes is safe.
+
 **Why this works:** the map does two jobs: it is the *visited set* that stops infinite loops, and it gives every original node exactly one copy, so shared neighbours stay shared. Register the copy **before** recursing into neighbours; otherwise a cycle back to this node would create a second copy. BFS with a queue and the same map works equally well and avoids deep recursion.
+
+**How to choose:** DFS is the shortest to write. BFS is safer when the graph can be a very long chain, since it does not use the call stack. What matters is the map, not the order of visiting.
 
 **Edge cases:** null input, a single node with no neighbours, a node that is its own neighbour.
 
@@ -317,6 +345,8 @@ function pacificAtlantic(h) {
 
 **Why this works:** "which cells can reach the ocean?" is the same as "which cells can the ocean reach going **uphill**?" Reversing the direction turns m · n searches into two, one per ocean, each starting from its whole border at once (multi-source, like Rotting Oranges (38)). A cell is in the answer when both searches marked it.
 
+**How to choose:** Start from the oceans and walk uphill: two searches in total instead of one per cell. This idea of turning the direction around works whenever many starts share a few goals.
+
 **Edge cases:** a single cell (it touches both oceans), a single row or column, a flat grid (every cell qualifies).
 
 ---
@@ -363,6 +393,8 @@ function countComponents(n, edges) {
 
 **Why this works:** every edge that joins two different groups reduces the number of groups by one, and an edge inside a group changes nothing. Union-Find answers "same group?" in near-constant time with path compression (here the "path halving" variant inside `find`). Both approaches are optimal; Union-Find shines when edges arrive one at a time. Watch it on AlgoLab's Union-Find lesson.
 
+**How to choose:** DFS is the most natural for a fixed graph. Choose Union-Find when edges **arrive over time** and you need the count after each one, because a new DFS every time would be too slow.
+
 **Edge cases:** no edges (n components), duplicate edges, a single node.
 
 ---
@@ -406,6 +438,8 @@ function uniquePaths(m, n) {
 
 **Why this works:** the only ways into a cell are from above or from the left, so `paths(cell) = paths(above) + paths(left)`. Each row depends only on the row above, so one array updated left to right holds both: before the update `row[c]` is "above", and `row[c - 1]` is already "left". (Maths shortcut: the answer is the binomial coefficient C(m + n − 2, m − 1).)
 
+**How to choose:** The single row: O(n) space and easy to write once you have seen the table. Keep the whole table if there are obstacles and you want to be sure of each cell. The formula with factorials is fastest but breaks as soon as a cell is blocked.
+
 **Edge cases:** a single row or column (1 path), a 1×1 grid (1 path).
 
 ---
@@ -447,6 +481,8 @@ function numDecodings(s) {
 
 **Why this works:** the number of ways to decode the first i characters is (ways for the first i−1, if the last digit alone is a letter) + (ways for the first i−2, if the last two digits form 10-26). It is Climbing Stairs (15) with conditions on each step. Zeros are the trap: "0" alone is never a letter, and "30" is not one either.
 
+**How to choose:** Two variables, built from the recursion. The danger here is zeros, not speed: `"0"` alone is never valid, and `"30"` has no reading at all. Test those before you make it faster.
+
 **Edge cases:** a leading `0` (0 ways), `"10"` and `"20"` (1 way), `"27"` (1 way), `"100"` (0 ways).
 
 ---
@@ -485,6 +521,8 @@ function longestPalindrome(s) {
 - **Space: O(1).**
 
 **Why this works:** every palindrome is symmetric around its centre, which is either one character (odd length) or the gap between two (even length). Growing outward from all 2n − 1 centres finds every palindrome, and each expansion stops at the first mismatch, so no substring is checked from scratch. A DP table (`dp[i][j]` = is `s[i..j]` a palindrome) is also O(n²) time but needs O(n²) space. Manacher's algorithm is O(n), but interviewers rarely expect it.
+
+**How to choose:** Expand around each centre: O(n²) time, O(1) space, short code. Manacher's algorithm is O(n), but is almost never expected. Mention that it exists, and do not try to write it.
 
 **Edge cases:** one character, all the same character, no palindrome longer than 1, even-length answers.
 
@@ -531,6 +569,8 @@ function minDistance(a, b) {
 
 **Why this works:** `dp[i][j]` is the cost of turning the first i letters of `a` into the first j letters of `b`. If the last letters match, they cost nothing: `dp[i-1][j-1]`. Otherwise the last operation was a delete (`dp[i-1][j]`), an insert (`dp[i][j-1]`) or a replace (`dp[i-1][j-1]`), plus one. It has the same shape as Longest Common Subsequence (33), and it is how spell checkers and diff tools rank suggestions.
 
+**How to choose:** The table (or its one-row version). Start with the recursion to get the three choices right: insert, delete, replace. If they ask for the actual edits, keep the full table, because you need it to walk back.
+
 **Edge cases:** an empty string on either side (the answer is the other's length), identical strings (0).
 
 ---
@@ -576,6 +616,8 @@ function permute(nums) {
 - **Space: O(n)** extra for the path, flags and recursion, besides the output.
 
 **Why this works:** each level of the recursion fills one position with any number not used yet, so the recursion tree has exactly n! leaves, one per permutation. Undoing the choice after exploring it lets one `path` array be reused for every branch. This template, with small changes, solves Subsets (34), Combination Sum (35), N-Queens (47) and Permutations II (skip equal neighbours after sorting).
+
+**How to choose:** Backtracking with a used set, because it extends easily to duplicates (47 on LeetCode) and to early stopping. Building by insertion is short and also correct, but keeps every partial list in memory.
 
 **Edge cases:** one element, an empty array (one empty permutation).
 
@@ -624,6 +666,8 @@ function exist(board, word) {
 - **Space: O(L)** recursion depth.
 
 **Why this works:** it is backtracking on a grid: try a cell, recurse into its neighbours for the next letter, and undo the mark when you return so other paths can use the cell. Marking the board itself replaces the visited set. Prune early: a mismatched letter stops a branch at once. **Speed-up:** if the word uses a letter more often than the board has it, return false before searching.
+
+**How to choose:** Mark the cell in place and restore it: O(1) per step. Copying the board is easier to reason about but much slower. If there are **many** words, put them in a trie and search once (Word Search II).
 
 **Edge cases:** a one-letter word, a word longer than the number of cells, a path that would need to reuse a cell (`"ABCB"` in the example is false).
 
@@ -675,6 +719,8 @@ class MedianFinder {
 `Heap` is a small binary heap that takes a comparator; it is in [`solutions8.js`](./solutions8.js) (JavaScript has no built-in heap; Python has `heapq`, which is a min-heap, so store negated numbers for the max-heap).
 
 **Why this works:** the median only depends on the middle of the data. Split the numbers into a lower half and an upper half: the max-heap gives the largest of the lower half and the min-heap the smallest of the upper half, both in O(1). Each `addNum` passes the new number through `low` to `high`, which keeps every number in `low` ≤ every number in `high`, then rebalances so `low` has the same size as `high` or one more. The median is then `low`'s top, or the average of both tops.
+
+**How to choose:** Two heaps. Keeping a sorted array and inserting with binary search is a reasonable answer for small data: finding the place is O(log n), but shifting the items is O(n). Say so, and then offer the heaps.
 
 **Edge cases:** one number, an even count, negative numbers, duplicates.
 

@@ -22,27 +22,27 @@ export default {
   4: {
     learn: 'Halving a sorted search range, the loop invariant lo ≤ hi, and avoiding off-by-one errors.',
     hints: ['The array is sorted. What does comparing target with the middle element tell you?', 'If nums[mid] < target the answer cannot be at mid or to its left, so drop that half.', 'Loop while lo <= hi: mid = (lo + hi) >> 1; move lo = mid + 1 or hi = mid − 1; return −1 if the loop ends.'],
-    approaches: [['Brute force', 'Scan left to right', 'O(n)', 'O(1)'], ['Optimal', 'Binary search: halve the range each step', 'O(log n)', 'O(1)']],
+    approaches: [['Brute force', 'Scan left to right', 'O(n)', 'O(1)'], ['Recursive', 'Binary search that calls itself on one half', 'O(log n)', 'O(log n)'], ['Optimal', 'Binary search: halve the range each step', 'O(log n)', 'O(1)']],
   },
   5: {
     learn: 'Keeping a running summary (the cheapest price so far) so that one pass replaces a pair of nested loops.',
     hints: ['If you sell on day i, which buy day is the best one?', 'The best buy day for selling on day i is the cheapest day before i. Can you track that as you go?', 'Keep minPrice and best. For each price: best = max(best, price − minPrice), then minPrice = min(minPrice, price).'],
-    approaches: [['Brute force', 'Try every buy/sell pair', 'O(n²)', 'O(1)'], ['Optimal', 'One pass tracking the minimum price so far', 'O(n)', 'O(1)']],
+    approaches: [['Brute force', 'Try every buy/sell pair', 'O(n²)', 'O(1)'], ['Better', 'Store the best later price for every day', 'O(n)', 'O(n)'], ['Optimal', 'One pass tracking the minimum price so far', 'O(n)', 'O(1)']],
   },
   6: {
     learn: 'Kadane\'s algorithm, your first dynamic programming idea: the best answer ending at i is built from the best answer ending at i − 1.',
     hints: ['Think about the best subarray that ends exactly at index i.', 'The best subarray ending at i either extends the one ending at i − 1, or starts fresh at i. When is starting fresh better?', 'cur = max(nums[i], cur + nums[i]); best = max(best, cur). A negative running sum is never worth keeping.'],
-    approaches: [['Brute force', 'Sum every subarray with a running sum', 'O(n²)', 'O(1)'], ['Optimal', 'Kadane: extend or restart at each index', 'O(n)', 'O(1)']],
+    approaches: [['Brute force', 'Sum every subarray with a running sum', 'O(n²)', 'O(1)'], ['Better', 'Prefix sum minus the smallest earlier prefix', 'O(n)', 'O(1)'], ['Optimal', 'Kadane: extend or restart at each index', 'O(n)', 'O(1)']],
   },
   7: {
     learn: 'The sliding window: grow the right edge, shrink the left edge only when the window breaks the rule.',
     hints: ['A substring is a contiguous window. What breaks the rule when you add a new character?', 'When the new character already appears in the window, the left edge must jump past its previous position.', 'Store each character\'s last index in a map. left = max(left, last[ch] + 1); best = max(best, i − left + 1).'],
-    approaches: [['Brute force', 'Check every substring for duplicates', 'O(n³)', 'O(k)'], ['Optimal', 'Sliding window with a map of last positions', 'O(n)', 'O(min(n, k))']],
+    approaches: [['Brute force', 'From every start, extend until a repeat', 'O(n · min(n, k))', 'O(min(n, k))'], ['Better', 'Window with a set, shrinking one step at a time', 'O(n)', 'O(min(n, k))'], ['Optimal', 'Sliding window with a map of last positions', 'O(n)', 'O(min(n, k))']],
   },
   8: {
     learn: '"Sort first, then sweep": sorting puts the things that can overlap next to each other.',
     hints: ['If the intervals were sorted by start, where could an overlapping interval be?', 'After sorting, an interval can only overlap the last one you kept.', 'Sort by start. If cur.start <= last.end, set last.end = max(last.end, cur.end); otherwise push cur.'],
-    approaches: [['Brute force', 'Merge any overlapping pair, repeat until nothing changes', 'O(n²) or worse', 'O(n)'], ['Optimal', 'Sort by start, then one sweep', 'O(n log n)', 'O(n)']],
+    approaches: [['Brute force', 'Merge any overlapping pair, repeat until nothing changes', 'O(n³)', 'O(n)'], ['Optimal', 'Sort by start, then one sweep', 'O(n log n)', 'O(n)']],
   },
   9: {
     learn: 'The hash set for "have I seen this before?" in O(1).',
@@ -57,7 +57,7 @@ export default {
   11: {
     learn: 'Grouping with a canonical key: map every item to a key that is equal for items that belong together.',
     hints: ['Which value would be the same for "eat", "tea" and "ate"?', 'Sorting the letters gives the same string for all anagrams. Can you use it as a map key?', 'Even faster: the key is the 26 letter counts joined into a string. Push each word into map[key].'],
-    approaches: [['Brute force', 'Compare every pair of words', 'O(n² · k)', 'O(n · k)'], ['Better', 'Key = the sorted word', 'O(n · k log k)', 'O(n · k)'], ['Optimal', 'Key = the letter-count signature', 'O(n · k)', 'O(n · k)']],
+    approaches: [['Brute force', 'Compare every pair of words', 'O(n² · k log k)', 'O(n · k)'], ['Better', 'Key = the sorted word', 'O(n · k log k)', 'O(n · k)'], ['Optimal', 'Key = the letter-count signature', 'O(n · k)', 'O(n · k)']],
   },
   12: {
     learn: 'Re-wiring pointers safely: save next before you overwrite it. This is the core linked-list skill.',
@@ -72,7 +72,7 @@ export default {
   14: {
     learn: 'The dummy head node, which removes the special case of "what is the first node?" in list building.',
     hints: ['At each step, which of the two current heads goes next?', 'Building a list is easier if it already has a fake first node to attach to.', 'Create dummy; tail = dummy. Attach the smaller head, advance it and tail. At the end attach whatever list is left. Return dummy.next.'],
-    approaches: [['Simple', 'Collect all values, sort, rebuild', 'O((n + m) log(n + m))', 'O(n + m)'], ['Optimal', 'Dummy head + two pointers, re-link nodes', 'O(n + m)', 'O(1)']],
+    approaches: [['Simple', 'Recursion: take the smaller head, merge the rest', 'O(n + m)', 'O(n + m)'], ['Optimal', 'Dummy head + two pointers, re-link nodes', 'O(n + m)', 'O(1)']],
   },
   15: {
     learn: 'Spotting overlapping subproblems and turning recursion into memoization, then into two variables.',
@@ -87,7 +87,7 @@ export default {
   17: {
     learn: 'Prefix and suffix passes: "everything except me" = (everything before me) × (everything after me).',
     hints: ['Division is not allowed. What do the products to the left of i and to the right of i give you?', 'out[i] = (product of nums[0..i−1]) × (product of nums[i+1..n−1]).', 'First pass left to right writes the prefix products into out. Second pass right to left multiplies in a running suffix product.'],
-    approaches: [['Brute force', 'Multiply everything else for each i', 'O(n²)', 'O(1)'], ['Not allowed', 'Total product ÷ nums[i] (breaks on zeros)', 'O(n)', 'O(1)'], ['Optimal', 'Prefix pass, then suffix pass into the output', 'O(n)', 'O(1) extra']],
+    approaches: [['Brute force', 'Multiply everything else for each i', 'O(n²)', 'O(1) extra'], ['Better', 'Two arrays: products to the left and to the right', 'O(n)', 'O(n)'], ['Optimal', 'Prefix pass, then suffix pass into the output', 'O(n)', 'O(1) extra']],
   },
   18: {
     learn: 'Reducing a problem to one you know: fix one number, then solve Two Sum on a sorted array with two pointers.',
@@ -107,32 +107,32 @@ export default {
   21: {
     learn: 'Passing constraints down a recursion. A local check (node vs its children) is not enough.',
     hints: ['Is it enough to check that left.val < node.val < right.val at every node?', 'No: a node deep in the left subtree must also be smaller than every ancestor it is left of. Each node has an allowed range.', 'validate(node, lo, hi): node.val must be strictly between lo and hi; recurse left with (lo, node.val) and right with (node.val, hi).'],
-    approaches: [['Brute force', 'For each node, scan its whole subtree', 'O(n²)', 'O(h)'], ['Option', 'In-order traversal must be strictly increasing', 'O(n)', 'O(h)'], ['Optimal', 'Recursion with (min, max) bounds', 'O(n)', 'O(h)']],
+    approaches: [['Option', 'In-order traversal must be strictly increasing', 'O(n)', 'O(h)'], ['Optimal', 'Recursion with (min, max) bounds', 'O(n)', 'O(h)']],
   },
   22: {
     learn: 'Modified binary search: find which half is sorted, then decide whether the target can be in it.',
     hints: ['Split the array at mid. Is at least one half always sorted?', 'Yes. If nums[lo] <= nums[mid], the left half is sorted. Can the target be inside that range?', 'If the target lies inside the sorted half\'s range, search there; otherwise search the other half.'],
-    approaches: [['Brute force', 'Linear scan', 'O(n)', 'O(1)'], ['Optimal', 'Binary search on the sorted half', 'O(log n)', 'O(1)']],
+    approaches: [['Brute force', 'Linear scan', 'O(n)', 'O(1)'], ['Two searches', 'Find the smallest value, then a normal binary search', 'O(log n)', 'O(1)'], ['Optimal', 'Binary search on the sorted half', 'O(log n)', 'O(1)']],
   },
   23: {
     learn: 'Flood fill on a grid: treat cells as graph nodes and mark each connected group once.',
     hints: ['When you find a piece of land, how do you avoid counting the same island again later?', 'Visit every land cell connected to it (up, down, left, right) and mark them as seen.', 'Scan all cells; on unseen land, count++ and run a DFS/BFS that marks the whole island.'],
-    approaches: [['Option', 'Union-Find over land cells', 'O(m · n · α)', 'O(m · n)'], ['Optimal', 'DFS/BFS flood fill from each new island', 'O(m · n)', 'O(m · n)']],
+    approaches: [['Simple', 'Recursion that sinks each island', 'O(m · n)', 'O(m · n)'], ['Optimal', 'DFS/BFS flood fill from each new island', 'O(m · n)', 'O(m · n)']],
   },
   24: {
     learn: 'Count, then select: bucket sort by frequency beats sorting when the values are bounded by n.',
     hints: ['First you need how often each number appears. Which structure?', 'A frequency can only be between 1 and n. Could you index an array by frequency?', 'buckets[f] = numbers seen f times. Walk the buckets from n down to 1 until you have k numbers.'],
-    approaches: [['Brute force', 'Count, then sort all entries by frequency', 'O(n log n)', 'O(n)'], ['Better', 'Count, then a min-heap of size k', 'O(n log k)', 'O(n)'], ['Optimal', 'Count, then bucket by frequency', 'O(n)', 'O(n)']],
+    approaches: [['Brute force', 'Count, then sort all entries by frequency', 'O(n log n)', 'O(n)'], ['Optimal', 'Count, then bucket by frequency', 'O(n)', 'O(n)']],
   },
   25: {
     learn: 'Bottom-up DP and why greedy fails: build the answer for every amount from 0 up.',
     hints: ['Does taking the largest coin first always work? Try coins [1, 3, 4] and amount 6.', 'If the last coin you use is c, the rest is the best answer for amount − c.', 'dp[0] = 0, others Infinity. For a from 1 to amount: dp[a] = min over coins of dp[a − c] + 1. Answer dp[amount] or −1.'],
-    approaches: [['Brute force', 'Recursion trying every coin at every step', 'O(coins^amount)', 'O(amount)'], ['Better', 'Recursion + memoization', 'O(amount · coins)', 'O(amount)'], ['Optimal', 'Bottom-up DP table', 'O(amount · coins)', 'O(amount)']],
+    approaches: [['Better', 'Recursion + memoization', 'O(amount × coins)', 'O(amount)'], ['Optimal', 'Bottom-up DP table', 'O(amount × coins)', 'O(amount)']],
   },
   26: {
     learn: 'Designing with two structures together: a hash map for O(1) lookup plus an ordering for O(1) eviction.',
     hints: ['You need O(1) lookup by key AND to know which key was used least recently. Can one structure do both?', 'Combine a map with a list that keeps keys in order of use (a doubly linked list, or JavaScript\'s insertion-ordered Map).', 'On get/put move the key to the "most recent" end. When over capacity, delete the key at the "least recent" end.'],
-    approaches: [['Brute force', 'Array of entries; scan to find or evict', 'O(n) per op', 'O(capacity)'], ['Optimal', 'Hash map + recency order (Map or linked list)', 'O(1) per op', 'O(capacity)']],
+    approaches: [['Classic', 'Hash map + doubly linked list', 'O(1) per operation', 'O(capacity)'], ['Optimal', 'A Map, which keeps insertion order', 'O(1) per operation', 'O(capacity)']],
   },
   27: {
     learn: 'Read/write pointers for in-place filtering: one pointer reads every element, the other marks where to write.',
@@ -157,37 +157,37 @@ export default {
   31: {
     learn: 'Going from an O(n²) DP to O(n log n) by keeping "smallest tails" and binary searching them.',
     hints: ['Start with the DP: what is the longest increasing subsequence ending at index i?', 'dp[i] = 1 + max(dp[j]) for j < i with nums[j] < nums[i]. That is O(n²). Can you do better?', 'Keep tails[len] = smallest tail of an increasing run of that length. For each x, binary search the first tail >= x and replace it (or append).'],
-    approaches: [['Brute force', 'Try every subsequence', 'O(2ⁿ · n)', 'O(n)'], ['Better', 'DP: best ending at each index', 'O(n²)', 'O(n)'], ['Optimal', 'Smallest tails + binary search', 'O(n log n)', 'O(n)']],
+    approaches: [['Better', 'DP: best ending at each index', 'O(n²)', 'O(n)'], ['Optimal', 'Smallest tails + binary search', 'O(n log n)', 'O(n)']],
   },
   32: {
     learn: 'DP over prefixes: "can the first i characters be built?" depends on smaller prefixes.',
     hints: ['If s[0..i) can be split into words, what must be true about some earlier position j?', 's[0..j) must be splittable and s[j..i) must be a dictionary word.', 'dp[0] = true. For each i, dp[i] = some j with dp[j] && dict.has(s.slice(j, i)). Use a Set for the dictionary.'],
-    approaches: [['Brute force', 'Recursion trying every split', 'O(2ⁿ)', 'O(n)'], ['Optimal', 'DP over prefixes with a word set', 'O(n · L²)', 'O(n + dictionary)']],
+    approaches: [['Memoized', 'Recursion that remembers dead ends', 'O(n · W · L)', 'O(n)'], ['Optimal', 'DP over prefixes with a word set', 'O(n · L²)', 'O(n) plus the dictionary']],
   },
   33: {
     learn: '2-D DP on two strings: the cell (i, j) answers the question for the prefixes a[0..i) and b[0..j).',
     hints: ['Compare the last characters of the two prefixes. What happens if they match?', 'If a[i−1] === b[j−1] the answer is 1 + dp[i−1][j−1]. If not, drop one character from either string.', 'dp[i][j] = match ? dp[i−1][j−1] + 1 : max(dp[i−1][j], dp[i][j−1]). Only the previous row is needed.'],
-    approaches: [['Brute force', 'Plain recursion', 'O(2^(m+n))', 'O(m + n)'], ['Better', '2-D DP table', 'O(m · n)', 'O(m · n)'], ['Optimal', 'DP with two rows', 'O(m · n)', 'O(min(m, n))']],
+    approaches: [['Brute force', 'Plain recursion', 'O(2^(m+n))', 'O(m + n)'], ['Least memory', 'DP with two rows', 'O(m · n)', 'O(min(m, n))'], ['Clearest', '2-D DP table', 'O(m · n)', 'O(m · n)']],
   },
   34: {
     learn: 'Backtracking: choose, explore, un-choose. Every element is either in the subset or not.',
     hints: ['For each number there are two choices. How many subsets are there in total?', 'Write a recursive function that decides for index i, then moves to i + 1.', 'backtrack(start): record a copy of path; for i from start: push nums[i], backtrack(i + 1), pop.'],
-    approaches: [['Option', 'Iterative: start with [[]] and add each number to every subset', 'O(n · 2ⁿ)', 'O(n · 2ⁿ) output'], ['Optimal', 'Backtracking (choose / explore / un-choose)', 'O(n · 2ⁿ)', 'O(n) extra']],
+    approaches: [['Loop', 'Start with [[]] and add each number to every subset', 'O(n · 2ⁿ)', 'O(1) extra'], ['Binary', 'Count from 0 to 2ⁿ − 1; bit i says whether number i is in', 'O(n · 2ⁿ)', 'O(1) extra'], ['Optimal', 'Backtracking (choose / explore / un-choose)', 'O(n · 2ⁿ)', 'O(n) extra']],
   },
   35: {
     learn: 'Backtracking with reuse and pruning: sort the candidates so you can stop early.',
     hints: ['How do you avoid getting [2, 3] and [3, 2] as different answers?', 'Only allow picking candidates at index >= the last one you picked. Pass the same index again to reuse a number.', 'Sort first; in the loop, break as soon as candidates[i] > remaining, because every later one is bigger.'],
-    approaches: [['Brute force', 'Generate all multisets, keep those that sum to target', 'Exponential (more)', 'O(T / m)'], ['Optimal', 'Backtracking from a start index, with pruning', 'Exponential', 'O(T / m) extra']],
+    approaches: [['Build up', 'All combinations for every smaller target', 'Exponential', 'Exponential'], ['Optimal', 'Backtracking from a start index, with pruning', 'Exponential', 'O(T / m) extra']],
   },
   36: {
     learn: 'The trie: a tree where each edge is a character, so all words with a prefix share one path.',
     hints: ['Storing words in a Set handles search, but how would you do startsWith fast?', 'Make each node a map from character to child node, plus a flag for "a word ends here".', 'insert walks/creates nodes for each character and sets the end flag. search needs the flag; startsWith only needs the path.'],
-    approaches: [['Simple', 'Array/Set of words; startsWith scans all words', 'O(N · L) for startsWith', 'O(total chars)'], ['Optimal', 'Trie of character nodes', 'O(L) per op', 'O(total chars)']],
+    approaches: [['Simple', 'Store every prefix in a set', 'O(L²) insert, O(L) lookup', 'O(total words × L²)'], ['Optimal', 'Trie of character nodes', 'O(L) per operation', 'O(total characters)']],
   },
   37: {
     learn: 'A min-heap of size k keeps the k largest items, which is useful for any "top k" or streaming question.',
     hints: ['Sorting works in O(n log n). Do you need the whole array sorted?', 'You only care about the k largest. Which structure lets you drop the smallest of them quickly?', 'Push each number into a min-heap; when its size exceeds k, pop. The heap top is the k-th largest.'],
-    approaches: [['Simple', 'Sort descending, take index k − 1', 'O(n log n)', 'O(1) to O(n)'], ['Better', 'Min-heap holding the k largest', 'O(n log k)', 'O(k)'], ['Alternative', 'Quickselect', 'O(n) average, O(n²) worst', 'O(1)']],
+    approaches: [['Simple', 'Sort descending, take index k − 1', 'O(n log n)', 'O(n)'], ['Fastest on average', 'Quickselect', 'O(n) average, O(n²) worst', 'O(n), or O(1) in place'], ['For streams', 'Min-heap holding the k largest', 'O(n log k)', 'O(k)']],
   },
   38: {
     learn: 'Multi-source BFS: start the queue with every source at once and count levels as minutes.',
@@ -227,7 +227,7 @@ export default {
   45: {
     learn: 'Merging many sorted streams with a min-heap of their heads.',
     hints: ['With two lists you compare two heads. With k lists, what do you compare?', 'You need the smallest of k heads, repeatedly. Which structure gives the minimum in O(log k)?', 'Push each head into a min-heap. Pop the smallest, attach it, push its next. Repeat until the heap is empty.'],
-    approaches: [['Simple', 'Collect all values, sort, rebuild', 'O(N log N)', 'O(N)'], ['Brute force', 'Merge lists one by one', 'O(k · N)', 'O(1)'], ['Optimal', 'Min-heap of the k heads (or merge in pairs)', 'O(N log k)', 'O(k)']],
+    approaches: [['Simple', 'Collect all values, sort, rebuild', 'O(N log N)', 'O(N)'], ['Optimal, no heap', 'Merge the lists in pairs', 'O(N log k)', 'O(1)'], ['Optimal', 'Min-heap of the k heads', 'O(N log k)', 'O(k)']],
   },
   46: {
     learn: 'Binary search on a partition instead of on values: find a split where everything left ≤ everything right.',
@@ -237,7 +237,7 @@ export default {
   47: {
     learn: 'Backtracking with constraint sets: O(1) checks for columns and both diagonals.',
     hints: ['Each row must have exactly one queen. So what do you choose at each step?', 'Choose a column for row r. Which squares does a queen attack besides its column?', 'Diagonals are identified by r − c and r + c. Keep three sets; skip a column if any set has it, else add, recurse, remove.'],
-    approaches: [['Brute force', 'Try all placements of n queens, then check', 'O(n^n) or more', 'O(n)'], ['Optimal', 'Row-by-row backtracking with column/diagonal sets', 'O(n!)', 'O(n)']],
+    approaches: [['Simpler', 'Check each queen against all earlier ones', 'O(n!) placements, O(n) per check', 'O(n)'], ['Optimal', 'Row-by-row backtracking with column/diagonal sets', 'O(n!) placements, O(1) per check', 'O(n)']],
   },
   48: {
     learn: 'Seeing an implicit graph: the nodes and edges are not given, you generate neighbours on the fly.',

@@ -1,12 +1,13 @@
 # Algos: learn data structures and algorithms, from warm-ups to hard interview questions
 
-**Free for everyone.** No sign-up, no paywall, no ads. If you are preparing for a coding interview, everything here (lessons, 100 interview questions with hints and tested solutions, 55 exercises) is yours to use.
+**Free for everyone.** No sign-up, no paywall, no ads. If you are preparing for a coding interview, everything here (lessons, topics to prepare first, 140 interview questions with hints and 2 to 3 tested solutions each, 55 exercises) is yours to use.
 
 This repository has three parts that work together:
 
-- **[AlgoLab](#algolab--see-algorithms-think)** (`web/`): an interactive site with animated lessons that show each data structure and algorithm step by step, with the matching JavaScript and Python code highlighted. It also has a patterns guide, a Blind 75 tracker, and the warm-up exercises and interview guide below: read the guide, and write and test exercise answers, right in the browser.
-- **Warm-up exercises** (`exercises/`): 55 exercises: 27 small warm-ups (strings, recursion, stacks, queues, linked lists, trees, sorting) and 28 real interview questions on strings, arrays and objects. Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`.
-- **Interview guide** (`interview-guide/`): 100 of the most-asked interview questions in 8 parts, from 20 basics to hard. Each one has a brute-force approach, a better or optimal approach, time and space complexity listed separately, and *why* the pattern works. Every solution is in a runnable, tested `solutionsN.js` file. `meta-1.mjs` and `meta-2.mjs` hold, for every question, what it teaches, three 💡 hints and an approach table, which the site shows on each question page.
+- **[AlgoLab](#algolab--see-algorithms-think)** (`web/`): an interactive site with animated lessons that show each data structure and algorithm step by step, with the matching JavaScript and Python code highlighted. It also has a patterns guide, a Blind 75 tracker, and the warm-up exercises and interview guide below: read the guide, and write and test your answers, right in the browser.
+- **Warm-up exercises** (`exercises/`): 55 exercises: 27 small warm-ups (strings, recursion, stacks, queues, linked lists, trees, sorting) and 28 real interview questions on strings, arrays and objects. Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`: `index.js` is the one to learn first, and `alternative.js` solves the same exercise another way and says how to choose.
+- **Prepare first** ([`interview-guide/PREPARE.md`](interview-guide/PREPARE.md)): 20 short topics the questions take for granted, 13 of them on arrays and strings. Each has the idea in plain words, code to know by heart, quick checks with answers, and a list of questions to practise in order.
+- **Interview guide** (`interview-guide/`): 140 of the most-asked interview questions in 10 parts, from basics to hard, with extra depth on arrays (Part 9) and strings (Part 10). Every question is solved in at least two ways in code, with time and space listed separately, *why* the pattern works, and **How to choose** the best answer. All the code is in runnable, tested `solutionsN.js` files. `meta-1.mjs` to `meta-3.mjs` hold, for every question, what it teaches, three 💡 hints and an approach table. `cases.mjs` holds the tests for the 118 questions you can answer in the browser.
 
 Use AlgoLab to *see* how a structure or pattern works, then use the exercises and the interview guide to *practise* it, either on the site or in your editor. The [learning path](#learning-path-exercises-and-interview-guide) below gives the order.
 
@@ -18,9 +19,11 @@ Topics: Array, Linked List, Stack, Queue, Hash Table, BST, Min-Heap, Graph (BFS/
 
 **Interview prep:** a guide to 28 patterns (the 20 from the "DSA 20 patterns" checklist plus 8 extras: hashing, two heaps, trie, shortest path, grid/matrix, divide & conquer, binary search on the answer, stack matching) at `#/patterns`, each with signals, a JS/Python template, a worked example and pitfalls; every pattern links to an animated lesson. 14 new pattern lessons were added (Two Pointers, Sliding Window, Fast & Slow, Prefix Sum, Monotonic Stack, Merge Intervals, Cyclic Sort, Topological Sort, Union-Find, Backtracking, Greedy, Bit Manipulation, Trie, Grid/Matrix); the rest reuse the data-structure and algorithm lessons. `#/blind75` is a Blind 75 tracker with progress saved in the browser, filters by difficulty/topic/pattern, and hints.
 
-**Interview guide and warm-up exercises on the site:** `#/guide` shows the learning path and all 100 guide questions (filter by difficulty, tick them off), with a page per part (`#/guide/part/N`) and per question (`#/guide/q/N`). A question page shows the problem, *What you'll learn*, 💡 hints revealed one at a time, an *Approaches at a glance* table (brute force → better → optimal, with time and space), and the full solution behind a **Show the full solution** button so you try it first. Every exercise page also has three 💡 hints (from `exercises/hints.mjs`). `#/exercises` lists the 55 exercises by stage, and `#/exercise/<name>` has the directions, an editor, the read-only test file and helpers, and a **Run tests** button that runs the exercise's real `test.js` in the browser. Code and progress are saved in the browser. The tests run in a Web Worker through `web/js/testrunner.js`, a small Jest-compatible runner (`describe`, `test`, `expect` matchers, `jest.fn`/`spyOn`) that gives the same pass/fail/skip result as Jest for every test in the repo; a run that takes over 5 seconds is stopped. "Include skipped tests" does what changing `describe.skip` to `describe` does in the repo, and "Show solution" shows the reference solution.
+**Interview guide and warm-up exercises on the site:** `#/prepare` lists the topics to know first, with self-checks and an "I'm ready" tick, and `#/prepare/N` is one topic. `#/guide` shows the learning path and all 140 guide questions (filter by difficulty, tick them off), with a page per part (`#/guide/part/N`) and per question (`#/guide/q/N`). A question page shows the problem, *What you'll learn*, the topics to *Prepare first*, 💡 hints revealed one at a time, and an editor with **Run tests** (the 22 questions about linked nodes or classes link to LeetCode instead). Passing every test ticks the question off. The approach table with *How to choose*, and the full solution, stay closed until you open them, so you try first. Every exercise page also has three 💡 hints (from `exercises/hints.mjs`). `#/exercises` lists the 55 exercises by stage, and `#/exercise/<name>` has the directions, an editor, the read-only test file and helpers, and a **Run tests** button that runs the exercise's real `test.js` in the browser. Code and progress are saved in the browser. The tests run in a Web Worker through `web/js/testrunner.js`, a small Jest-compatible runner (`describe`, `test`, `expect` matchers, `jest.fn`/`spyOn`) that gives the same pass/fail/skip result as Jest for every test in the repo; a run that takes over 5 seconds is stopped. "Include skipped tests" does what changing `describe.skip` to `describe` does in the repo, and "Show solution" shows the reference solution and a second way to do it.
 
-**Progress on the site:** `#/progress` counts every lesson, warm-up exercise and interview question once, shows progress by topic and difficulty, suggests what to do next, and lists all the questions with filters. The guide and the Blind 75 share their ticks, so a question in both is done in both. Lesson quiz answers are saved, and a lesson is done when its whole quiz is right (or you tick it off). Progress lives only in the browser (`localStorage`), so the page can download a backup file and restore it on another device; restoring only adds, it never clears a tick or replaces exercise code. All of this is in `web/js/progress.js` (saving, and `TOPIC_TABLE`, the list of questions) and `web/js/dashboard.js` (the page). **When you add a guide or Blind 75 question, add it to `TOPIC_TABLE`**; CI fails until you do.
+**Progress on the site:** `#/progress` counts every lesson, warm-up exercise and interview question once, shows progress by topic and difficulty, suggests what to do next, and lists all the questions with filters. The guide and the Blind 75 share their ticks, so a question in both is done in both. Lesson quiz answers are saved, and a lesson is done when its whole quiz is right (or you tick it off). Progress lives only in the browser (`localStorage`), so the page can download a backup file and restore it on another device; restoring only adds, it never clears a tick or replaces your code. All of this is in `web/js/progress.js` (saving, and `TOPIC_TABLE`, the list of questions) and `web/js/dashboard.js` (the page). **When you add a guide or Blind 75 question, add it to `TOPIC_TABLE`**; CI fails until you do.
+
+**To add a guide question:** write it in a `GUIDE-N.md` with at least two coded approaches and a one-paragraph `**How to choose:**`, put the same code in `solutionsN.js`, add its entry in a `meta-*.mjs`, list it under a topic in `PREPARE.md`, add its test cases to `cases.mjs` if its inputs are plain data, and add it to `TOPIC_TABLE`. The build and CI name whatever is missing.
 
 The site's copy of the guide and exercises, `web/js/content-data.js`, is **generated**: after changing anything in `interview-guide/*.md` or `exercises/`, run `node scripts/build-content.mjs`. CI fails if the file is out of date.
 
@@ -31,7 +34,7 @@ How it works: each topic in `web/js/topics/` is pure logic that turns an operati
 
 ### CI/CD
 
-- `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`. It also checks that `web/js/content-data.js` matches the guide and exercises, that every exercise's reference solution passes all of its tests (skipped ones included) in the site's browser test runner, and that every starter file loads. It also checks that the progress page lists every question exactly once, and that saving, sharing ticks, and backup and restore work.
+- `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`. It also checks that `web/js/content-data.js` matches the guide and exercises, that every exercise's reference solution and its alternative pass all of its tests (skipped ones included) in the site's browser test runner, and that every starter file loads. Every code block in the guide must be in the tested solutions file, and every approach must pass the same tests the site runs on your answer. It also checks that the progress page lists every question exactly once, and that saving, sharing ticks, and backup and restore work.
 - `.github/workflows/ci.yml` runs it on every push to any branch (including `master`) and on every pull request.
 - **Deployment is automatic.** The Vercel project `algolab` is connected to this repository with `master` as the production branch: merging to `master` deploys to https://algolab-mu.vercel.app, and other branches get preview deployments. `vercel.json` publishes the `web/` folder as-is, with no build step. Vercel does not wait for CI, so merge only when the checks pass.
 
@@ -39,18 +42,18 @@ How it works: each topic in `web/js/topics/` is pure logic that turns an operati
 
 | | Easy | Medium | Hard | Total |
 |---|---|---|---|---|
-| Interview guide | 35 | 54 | 11 | 100 |
+| Interview guide | 44 | 83 | 13 | 140 |
 
 Difficulty labels follow LeetCode's ratings for these problems. Platforms occasionally re-rate problems, so treat them as a guide.
 
 ### Quick start
 
-No setup needed on the site: open **Warm-up Exercises** or **Interview Guide** from the AlgoLab menu. To work locally instead, you need Node.js 18 or newer:
+No setup needed on the site: open **Prepare First**, **Warm-up Exercises** or **Interview Guide** from the AlgoLab menu. To work locally instead, you need Node.js 18 or newer:
 
 ```bash
 # Interview guide: each file checks its own answers with assertions
 node interview-guide/solutions.js       # Part 1
-for f in interview-guide/solutions*.js; do node "$f" || break; done   # all 8 parts
+for f in interview-guide/solutions*.js; do node "$f" || break; done   # all 10 parts
 
 # Warm-up exercises (Jest)
 cd exercises
@@ -63,6 +66,8 @@ npm run test:solutions                  # tests the reference solutions instead
 `npm test` runs against the `index.js` files you edit, so unsolved exercises fail until you solve them. That's expected. `npm run test:solutions` runs the **same** test files against `exercises/solutions/` (and also enables the `describe.skip` blocks in `linkedlist` and `tree`). Use it to check that the tests themselves pass, or to compare your answer with a reference.
 
 ### The learning path
+
+**Before each stage, prepare.** Every question page on the site names the topics it uses. If one is new to you, read it in [Prepare first](interview-guide/PREPARE.md) and do its checks. If you have little time, do Stages 1 to 6: they cover arrays and strings, where most interviews start.
 
 Work through the stages in order. Each stage assumes the ones before it. Inside a stage, the order shown goes from easier to harder.
 
@@ -78,7 +83,7 @@ Get comfortable with loops, recursion and building basic data structures. Write 
 | 1d. Linked lists | `linkedlist` → `midpoint` → `circular` → `fromlast` | Pointer handling, fast/slow pointers, fixed-gap pointers |
 | 1e. Trees and sorting | `tree` → `levelwidth` → `bst` → `validate` → `sorting` | BFS vs DFS, BST insert/search, range validation, O(n²) vs O(n log n) sorts |
 
-#### Stage 2: Real interview questions (`exercises/`)
+#### Stage 1, second half: real interview questions (`exercises/`)
 
 Short questions of the kind reported in real screening rounds, from basic to challenging, on strings, arrays and objects. Every reference solution ends with the **method**, the **brute force** it beats, and the **time and space complexity** with the reason. [`exercises/REAL-QUESTIONS.md`](exercises/REAL-QUESTIONS.md) lists all 28 with the level, where each was reported (candidate posts on Glassdoor and Naukri Code360, or "classic") and a one-line summary of the method and complexity. Run one with `npx jest <folder>` from `exercises/`.
 
@@ -104,27 +109,37 @@ Two Sum, Valid Palindrome, Valid Parentheses, Binary Search, Best Time to Buy an
 Contains Duplicate, Valid Anagram, Group Anagrams, Reverse Linked List, Linked List Cycle, Merge Two Sorted Lists, Climbing Stairs, Maximum Depth of Binary Tree, Product of Array Except Self, 3Sum, Container With Most Water.
 **Patterns:** hash set, frequency counts, canonical keys, linked list re-wiring, fast/slow pointers, intro to DP, tree recursion, prefix/suffix products, sort + two pointers.
 
-#### Stage 5: Trees, graphs and design ([Part 3](interview-guide/GUIDE-3.md), questions 20-27: 1 Easy, 7 Medium)
+#### Stage 5: Arrays in depth ([Part 9](interview-guide/GUIDE-9.md), questions 101-120: 3 Easy, 16 Medium, 1 Hard)
+
+Contains Duplicate II, Find All Numbers Disappeared in an Array, Pascal's Triangle, Best Time to Buy and Sell Stock II, Two Sum II, Rotate Array, Sort Colors, 3Sum Closest, Minimum Size Subarray Sum, Max Consecutive Ones III, Find First and Last Position of Element in Sorted Array, Maximum Product Subarray, Next Permutation, Find the Duplicate Number, Gas Station, Insert Interval, Non-overlapping Intervals, Meeting Rooms II, Valid Sudoku, First Missing Positive.
+**Patterns:** maps of last positions, the array as its own hash table, greedy with proof, two pointers, reversals, three regions, shrinking windows, boundary binary search, tracking two running values, cycle detection on values, intervals and sweeps.
+
+#### Stage 6: Strings in depth ([Part 10](interview-guide/GUIDE-10.md), questions 121-140: 6 Easy, 13 Medium, 1 Hard)
+
+Is Subsequence, Valid Palindrome II, Isomorphic Strings, Find the Index of the First Occurrence in a String, Add Strings, Backspace String Compare, Reverse Words in a String, String Compression, String to Integer (atoi), Find All Anagrams in a String, Palindromic Substrings, Encode and Decode Strings, Decode String, Minimum Remove to Make Valid Parentheses, Partition Labels, Letter Combinations of a Phone Number, Generate Parentheses, Largest Number, Basic Calculator II, Text Justification.
+**Patterns:** two pointers from either end, two-way maps, KMP, carry addition, reading and writing in place, parsing in stages, fixed-size windows, expanding around a centre, length prefixes, stacks for nesting, backtracking with a validity rule, custom comparators.
+
+#### Stage 7: Trees, graphs and design ([Part 3](interview-guide/GUIDE-3.md), questions 20-27: 1 Easy, 7 Medium)
 
 Binary Tree Level Order Traversal, Validate BST, Search in Rotated Sorted Array, Number of Islands, Top K Frequent Elements, Coin Change, LRU Cache, Move Zeroes.
 **Patterns:** BFS, recursion with bounds, modified binary search, grid DFS (flood fill), bucket sort, bottom-up DP, hash map + ordering, read/write pointers.
 
-#### Stage 6: Arrays, binary search and stacks ([Part 7](interview-guide/GUIDE-7.md), questions 71-85: 15 Medium)
+#### Stage 8: Arrays, binary search and stacks ([Part 7](interview-guide/GUIDE-7.md), questions 71-85: 15 Medium)
 
 Longest Consecutive Sequence, Spiral Matrix, Rotate Image, Set Matrix Zeroes, Find Minimum in Rotated Sorted Array, Search a 2D Matrix, Koko Eating Bananas, Daily Temperatures, Evaluate Reverse Polish Notation, Min Stack, Remove Nth Node From End of List, Longest Repeating Character Replacement, Permutation in String, Subarray Sum Equals K, Jump Game.
 **Patterns:** hash set run starts, matrix boundaries and in-place markers, binary search on a property and on the answer, monotonic stack, stack design, fixed-gap pointers, sliding windows with counts, prefix sum + hash map, greedy reach.
 
-#### Stage 7: The remaining patterns ([Part 4](interview-guide/GUIDE-4.md), questions 28-40: 2 Easy, 11 Medium)
+#### Stage 9: The remaining patterns ([Part 4](interview-guide/GUIDE-4.md), questions 28-40: 2 Easy, 11 Medium)
 
 Single Number, Counting Bits, House Robber, Longest Increasing Subsequence, Word Break, Longest Common Subsequence, Subsets, Combination Sum, Implement Trie, Kth Largest Element, Rotting Oranges, Course Schedule, Network Delay Time.
 **Patterns:** bit manipulation, 1D and 2D DP, backtracking, trie, heap (with a from-scratch [`heap.js`](interview-guide/heap.js)), multi-source BFS, topological sort, Dijkstra.
 
-#### Stage 8: Trees, graphs and DP in depth ([Part 8](interview-guide/GUIDE-8.md), questions 86-100: 1 Easy, 13 Medium, 1 Hard)
+#### Stage 10: Trees, graphs and DP in depth ([Part 8](interview-guide/GUIDE-8.md), questions 86-100: 1 Easy, 13 Medium, 1 Hard)
 
 Diameter of Binary Tree, Lowest Common Ancestor of a BST, Kth Smallest Element in a BST, Binary Tree Right Side View, Construct Binary Tree from Preorder and Inorder, Clone Graph, Pacific Atlantic Water Flow, Number of Connected Components, Unique Paths, Decode Ways, Longest Palindromic Substring, Edit Distance, Permutations, Word Search, Find Median from Data Stream.
 **Patterns:** tree DFS returning one value and recording another, BST ordering, in-order traversal, level-order BFS, rebuilding trees from traversals, graph copy with a map, multi-source search from the borders, Union-Find, grid and string DP, expand around a centre, backtracking, two heaps.
 
-#### Stage 9: Hard problems ([Part 5](interview-guide/GUIDE-5.md), questions 41-50: 10 Hard)
+#### Stage 11: Hard problems ([Part 5](interview-guide/GUIDE-5.md), questions 41-50: 10 Hard)
 
 Trapping Rain Water, Minimum Window Substring, Sliding Window Maximum, Largest Rectangle in Histogram, Merge k Sorted Lists, Median of Two Sorted Arrays, N-Queens, Word Ladder, Binary Tree Maximum Path Sum, Serialize and Deserialize Binary Tree.
 **Patterns:** monotonic stack and deque, binary search on a partition, backtracking with constraint sets, BFS on an implicit graph, and combinations of earlier patterns. Part 5 opens with a table showing which earlier questions each hard problem builds on, and ends with a step-by-step approach for hard problems in interviews.
@@ -133,33 +148,36 @@ Trapping Rain Water, Minimum Window Substring, Sliding Window Maximum, Largest R
 
 | Topic | Where |
 |---|---|
-| Complexity analysis (Big-O, time vs space) | Part 1 primer, and every question |
-| Arrays and strings | Warm-ups 1a; Q1, 2, 5, 7, 9-11, 17, 27 |
-| Hashing (maps, sets, frequency counts) | Warm-ups `maxchar`, `anagrams`; Q1, 9, 10, 11, 24, 26 |
-| Two pointers | Q2, 18, 19, 27, 41 |
-| Sliding window | Q7, 42, 43 |
-| Stacks and monotonic stacks/deques | Warm-ups 1c; Q3, 43, 44 |
+| Complexity analysis (Big-O, time vs space) | Prepare topic 1, Part 1 primer, and every question |
+| Arrays and strings | Prepare topics 2 and 3; warm-ups 1a, 2a and 2b; Q1, 2, 5, 7, 9-11, 17, 27, 51-74, all of 101-140 |
+| Hashing (maps, sets, frequency counts) | Warm-ups `maxchar`, `anagrams`; Q1, 9, 10, 11, 24, 26, 61-63, 71, 84, 101, 123, 130 |
+| Two pointers | Q2, 18, 19, 27, 41, 51, 57, 60, 68, 105, 107, 108, 121, 122, 126 |
+| Sliding window | Q7, 42, 43, 82, 83, 109, 110, 130 |
+| Stacks and monotonic stacks/deques | Warm-ups 1c; Q3, 43, 44, 78-80, 133, 134, 139 |
 | Queues | Warm-ups 1c; Q20, 38, 48 |
-| Linked lists | Warm-ups 1d; Q12, 13, 14, 45 |
-| Binary search | Q4, 22, 31, 46 |
-| Sorting | Warm-up `sorting`; Q8, 18 |
-| Trees: traversal, BST | Warm-ups 1e; Q16, 20, 21, 49, 50 |
-| Heaps / priority queues | Q24 (discussion), 37, 40, 45 |
+| Linked lists | Warm-ups 1d; Q12, 13, 14, 45, 69, 81 |
+| Binary search | Q4, 22, 31, 46, 75-77, 111, 114 |
+| Sorting | Warm-up `sorting`; Q8, 18, 107, 138 |
+| Trees: traversal, BST | Warm-ups 1e; Q16, 20, 21, 49, 50, 70, 86-90 |
+| Heaps / priority queues | Q24 (discussion), 37, 40, 45, 100 |
 | Tries | Q36 |
-| Graphs: BFS/DFS, grids | Q23, 38, 48 |
+| Graphs: BFS/DFS, grids | Q23, 38, 48, 91, 92, 93 |
 | Graphs: topological sort, shortest paths | Q39, 40 |
-| Backtracking | Q34, 35, 47 |
-| Dynamic programming | Warm-up `fib`; Q6, 15, 25, 29, 30, 31, 32, 33 |
-| Greedy (and when it fails) | Q5, 19; counter-examples in Q25 and 30 |
-| Bit manipulation | Q28, 29 |
-| Design | Warm-up `events`; Q26, 36, 50 |
+| Backtracking | Q34, 35, 47, 98, 99, 136, 137 |
+| Dynamic programming | Warm-up `fib`; Q6, 15, 25, 29, 30, 31, 32, 33, 94, 95, 97, 112, 131 |
+| Greedy (and when it fails) | Q5, 19, 85, 104, 115, 117, 135; counter-examples in Q25 and 30 |
+| Intervals | Q8, 116, 117, 118 |
+| Union-Find | Q93 |
+| Bit manipulation | Q28, 29, 53, 56 |
+| Design | Warm-up `events`; Q26, 36, 50, 80, 100, 132 |
 
-**Not covered yet in the exercises and guide:** union-find (disjoint sets; AlgoLab has an animated lesson for it), segment trees and Fenwick trees, minimum spanning trees, and advanced string algorithms (KMP, rolling hash). These come up less often in typical interviews. Learn them after the stages above.
+**Not covered yet in the exercises and guide:** segment trees and Fenwick trees, minimum spanning trees, and rolling hash. These come up less often in typical interviews. The guide is also only about coding rounds: system design and behavioural interviews need their own preparation.
 
 ### How to study a question
 
-1. Read only the **Problem** line and try it yourself for 15-20 minutes before reading the solution.
-2. Say the brute force and its complexity out loud, then look for what it wastes.
-3. Read the guide's explanation, then close it and write the solution from memory.
-4. Run the matching `solutionsN.js` file, or add your own assertions to it.
-5. Come back a few days later and solve it again without looking. Being able to re-derive a pattern is what makes it stick.
+1. Check the topics it uses in [Prepare first](interview-guide/PREPARE.md). If one is new, read that first.
+2. Read only the **Problem** line and try it yourself for 15-20 minutes before reading the solution.
+3. Say the brute force and its complexity out loud, then look for what it wastes.
+4. Read the guide's explanation and **How to choose**, then close it and write the solution from memory.
+5. Test it: on the site press **Run tests**, or add your own assertions to the matching `solutionsN.js` file.
+6. Come back a few days later and solve it again without looking. Being able to re-derive a pattern is what makes it stick.

@@ -75,6 +75,8 @@ function longestConsecutive(nums) {
 
 **Why this works:** the brute force recounts the same run from every member. Skipping any `x` whose `x - 1` exists means each run is counted once, from its smallest number, so the total work over all runs is n. The set turns "is x + 1 present?" into an O(1) question.
 
+**How to choose:** Sorting is a safe first answer. The set gives O(n), which the question asks for. The line that skips numbers with a smaller neighbour is what makes it O(n), so do not forget it, and explain it.
+
 **Edge cases:** empty array, duplicates (`[1,2,2,3] → 3`), negative numbers.
 
 ---
@@ -125,6 +127,8 @@ function spiralOrder(matrix) {
 
 **Why this works:** each lap walks the outer ring (top row, right column, bottom row, left column) and then shrinks the boundaries, so the next lap is the next ring in. The two `if` checks matter for non-square matrices: after the top row and right column, the remaining area may be a single row or column, and without the checks you would read it twice.
 
+**How to choose:** The four boundaries need no extra memory and are the usual answer. The visited grid is easier to adapt when the path is unusual, for example with walls or a different turning rule.
+
 **Edge cases:** one row, one column, a 1×1 matrix, an empty matrix, non-square matrices.
 
 ---
@@ -159,6 +163,8 @@ function rotate(matrix) {
 - **Space: O(1).**
 
 **Why this works:** rotating clockwise sends cell `(r, c)` to `(c, n-1-r)`. A transpose sends `(r, c)` to `(c, r)`; reversing the row then sends column `r` to column `n-1-r`. Two simple in-place steps compose into the rotation. (Counter-clockwise: transpose, then reverse each column; or reverse rows first.)
+
+**How to choose:** Transpose and reverse: two short steps that you can check separately. Moving four cells at a time also works in place, but the index arithmetic is easy to get wrong. Use the copy only if a new matrix is allowed.
 
 **Edge cases:** 1×1 and 2×2 matrices. Loop `c` from `r + 1`, or every pair is swapped twice and the transpose undoes itself.
 
@@ -210,6 +216,8 @@ function setZeroes(matrix) {
 
 **Why this works:** Approach 2 needs one flag per row and per column. The first row and first column can *be* those flags: write a 0 into `matrix[r][0]` and `matrix[0][c]` instead of into sets. The first row and column then hold markers, so remember separately (two booleans) whether they had zeros of their own, and clear them last.
 
+**How to choose:** Give the two sets first: clear and already O(m · n). Move to markers in the first row and column if O(1) space is asked for. Then be careful to clear that row and column **last**.
+
 **Edge cases:** a zero in the first row or column, a single row, no zeros at all.
 
 ---
@@ -242,6 +250,8 @@ function findMin(nums) {
 - **Space: O(1).**
 
 **Why this works:** compare `nums[mid]` with the last element. If `nums[mid] > nums[hi]`, the array drops somewhere after `mid`, so the minimum is in `mid+1..hi`. Otherwise `mid..hi` is sorted and the minimum is at `mid` or to its left. Each step halves the range, and the loop ends when only the minimum is left. This is the first half of Search in Rotated Sorted Array (22).
+
+**How to choose:** Binary search, since the question asks for O(log n). Compare with the **right** end, not the left: comparing with the left needs a special case when the array is not rotated. With duplicates the worst case becomes O(n).
 
 **Edge cases:** not rotated at all, rotated by one, two elements, one element.
 
@@ -295,6 +305,8 @@ function searchMatrix(matrix, target) {
 
 **Why this works:** with these rules, reading the rows one after another gives a single sorted list of `m · n` numbers. Index `i` in that list is row `i / n` (rounded down), column `i % n`, so you can binary search it without building it. **Follow-up:** if rows and columns are sorted but rows do not continue each other (Search a 2D Matrix II), start at the top-right corner and step left or down: O(m + n).
 
+**How to choose:** If you are sure of the index arithmetic, flatten. If not, first find the row with one binary search and then search inside it: also O(log(m · n)). If the rows are sorted but do not continue each other, start from the top-right corner.
+
 **Edge cases:** one row, one column, target smaller than everything or larger than everything.
 
 ---
@@ -330,6 +342,8 @@ function minEatingSpeed(piles, h) {
 - **Space: O(1).**
 
 **Why this works:** the answer has a **monotonic** yes/no shape: if speed k is fast enough, every faster speed is too. Whenever the question asks for "the minimum X such that a condition holds" and the condition flips only once, binary search over X instead of over an array. The same template solves Capacity to Ship Packages, Split Array Largest Sum and Minimum Days to Make Bouquets.
+
+**How to choose:** Binary search on the speed. The hard part is noticing it, so learn the sign: "the smallest value that still works", where every larger value also works. Then you only have to write the check.
 
 **Edge cases:** `h` equal to the number of piles (answer is the largest pile), one pile, huge piles.
 
@@ -370,6 +384,8 @@ function dailyTemperatures(t) {
 - **Space: O(n)** for the stack.
 
 **Why this works:** the stack holds days that have not found a warmer day yet, and their temperatures are **decreasing** from bottom to top. A new, warmer day answers every colder day on top of the stack at once. This "next greater element" stack is one of the most reused interview tools: watch it on AlgoLab's Monotonic Stack lesson.
+
+**How to choose:** The stack. The brute force is only acceptable for short lists. Whenever you read "next greater" or "how long until", think of a stack of positions that are still waiting for their answer.
 
 **Edge cases:** strictly decreasing (all zeros), equal temperatures (not warmer), one day.
 
@@ -413,6 +429,8 @@ function evalRPN(tokens) {
 
 **Why this works:** in postfix, an operator always applies to the two most recent values, which is exactly what is on top of a stack. Pop the **right** operand first (`b`), then the left (`a`): getting this order wrong breaks `-` and `/`. Note the `tok.length > 1` check so `"-3"` is read as a number, not an operator.
 
+**How to choose:** The stack: one pass, and no reshaping of the array. Take care with the order when popping: the **second** number popped is the left operand. That matters for minus and divide.
+
 **Edge cases:** a single number, negative numbers, division that truncates toward zero (`-7 / 2 → -3`).
 
 ---
@@ -451,6 +469,8 @@ class MinStack {
 - **Space: O(n)** for the second stack.
 
 **Why this works:** the minimum of a stack only changes when you push or pop, and after a pop it goes back to what it was before that push. So store "the minimum so far" next to each value; popping both stacks restores the previous minimum for free. Watch it in the AlgoLab Stack lesson (min stack).
+
+**How to choose:** A second stack is the clearest O(1) answer. Storing pairs `[value, min so far]` in one stack is the same thing written differently, so use whichever you prefer. Scanning for the minimum breaks the O(1) rule.
 
 **Edge cases:** duplicate minimums (push 2, 2, pop: the minimum is still 2), negative numbers.
 
@@ -491,6 +511,8 @@ function removeNthFromEnd(head, n) {
 - **Space: O(1).**
 
 **Why this works:** if `fast` starts n nodes ahead and both move together, then when `fast` is on the last node, `slow` is n nodes before it, which is right before the node to delete. The **dummy head** makes removing the first node (when n equals the length) the same as any other case.
+
+**How to choose:** Two passes with a count are fine, and O(n). The one-pass version is the usual follow-up. In both, use a dummy head, because the node to remove may be the first one.
 
 **Edge cases:** remove the head (n = length), remove the last node (n = 1), a one-node list.
 
@@ -538,6 +560,8 @@ function characterReplacement(s, k) {
 - **Space: O(1)** (at most 26 counts).
 
 **Why this works:** a window can become one letter when `window length − count of its most common letter ≤ k`: you replace everything else. Grow the window on the right; when it needs too many replacements, shrink from the left. `top` is never decreased: a stale, too-high `top` can only keep the window at its best length so far, never report a longer answer than really exists, so the result is still correct and the loop stays O(n).
+
+**How to choose:** The window. If the reason for not lowering `maxCount` confuses you, recalculate it from the 26 counts: still O(n), and easier to defend. A correct version you can explain is worth more than the shorter one.
 
 **Edge cases:** `k = 0`, `k` at least the string length, all the same letter.
 
@@ -587,6 +611,8 @@ function checkInclusion(s1, s2) {
 
 **Why this works:** two strings are anagrams exactly when their letter counts match. Sliding the window by one changes only two counts, so you update the window instead of recounting it, and keep `matches` = how many of the 26 letters currently agree, so checking a window is O(1). This is Valid Anagram (10) on a sliding window (7).
 
+**How to choose:** The window of counts. Sorting each window is fine for tiny inputs. If you need **every** position instead of yes or no, it is the same code with a list (130).
+
 **Edge cases:** `s1` longer than `s2`, the match at the very start or end, repeated letters.
 
 ---
@@ -628,6 +654,8 @@ function subarraySum(nums, k) {
 
 **Why this works:** the sum of `nums[i..j]` is `prefix[j+1] − prefix[i]`. It equals `k` exactly when an earlier prefix equals `sum − k`. So at each position, the number of subarrays ending here is the number of earlier prefixes with that value: a hash-map lookup. Start with `{0: 1}` so subarrays that start at index 0 count. A sliding window does **not** work here, because negative numbers mean growing the window can shrink the sum. Watch it in the AlgoLab Prefix Sum lesson.
 
+**How to choose:** Prefix sums with a map. Do not use a sliding window here: with negative numbers or zeros, a bigger window does not mean a bigger sum. If all numbers are positive, the window works, and uses O(1) space.
+
 **Edge cases:** negative numbers, zeros (`[0,0,0], k = 0 → 6`), `k = 0`.
 
 ---
@@ -667,6 +695,8 @@ function canJump(nums) {
 - **Space: O(1).**
 
 **Why this works:** every index up to `reach` is reachable, because you can always jump *shorter* than the maximum. So you never need to know *which* jumps you took, only how far the reachable region extends. If you ever stand past `reach`, there is a gap you cannot cross. Greedy works because a larger reach is never worse.
+
+**How to choose:** The greedy reach: one variable, one pass. The DP version is easier to find and is a good stepping stone. For the **number** of jumps, keep the same idea and add the end of the current jump.
 
 **Edge cases:** one element (already there), a 0 at index 0, zeros that can be jumped over.
 
