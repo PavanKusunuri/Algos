@@ -80,7 +80,7 @@ for (const x of nums) if (set.has(x + 1)) count++;         // now O(n) in total
 **You are ready when** you can look at a loop and say its cost before you run it.
 
 **Warm up:** `fizzbuzz`, `fib`
-**See it move:** [Big-O Explorer](https://algolab-mu.vercel.app/#/bigo)
+**See it move:** [Big-O Explorer](https://algolab-mu.vercel.app/big-o)
 **Practise in this order:** 55, 52, 66
 
 ---
@@ -119,8 +119,8 @@ while (s[i] >= '0' && s[i] <= '9') value = value * 10 + Number(s[i++]);
 **You are ready when** you can reverse a string, count its vowels and split it into words without looking anything up.
 
 **Warm up:** `reversestring`, `vowels`, `capitalize`, `reversewords`
-**See it move:** [Array lesson](https://algolab-mu.vercel.app/#/t/array)
-**Practise in this order:** 51, 64, 65, 124, 125, 127, 128, 131, 96, 129, 132, 140
+**See it move:** [Array lesson](https://algolab-mu.vercel.app/lessons/array)
+**Practise in this order:** 51, 142, 64, 65, 124, 125, 127, 128, 147, 245, 146, 131, 96, 129, 132, 159, 252, 140
 
 ---
 
@@ -154,8 +154,8 @@ for (let read = 0; read < nums.length; read++) {
 **You are ready when** you can move all zeros to the end without creating a second array.
 
 **Warm up:** `chunk`, `rotatearray`, `secondlargest`, `missingnumber`
-**See it move:** [Array lesson](https://algolab-mu.vercel.app/#/t/array), [Cyclic sort lesson](https://algolab-mu.vercel.app/#/t/cyclicsort)
-**Practise in this order:** 59, 57, 27, 103, 102, 106, 107, 113, 120
+**See it move:** [Array lesson](https://algolab-mu.vercel.app/lessons/array), [Cyclic sort lesson](https://algolab-mu.vercel.app/lessons/cyclicsort)
+**Practise in this order:** 59, 141, 57, 144, 27, 103, 102, 157, 106, 107, 113, 120
 
 ---
 
@@ -193,8 +193,8 @@ for (const w of words) {
 **You are ready when** you can write the counting loop without thinking, and can say what your keys and values are before you type.
 
 **Warm up:** `maxchar`, `anagrams`, `charfrequency`, `firstunique`, `findduplicates`, `groupby`
-**See it move:** [Hash table lesson](https://algolab-mu.vercel.app/#/t/hashtable)
-**Practise in this order:** 9, 1, 10, 63, 62, 61, 101, 123, 58, 11, 24, 71, 130, 135, 119
+**See it move:** [Hash table lesson](https://algolab-mu.vercel.app/lessons/hashtable)
+**Practise in this order:** 9, 1, 10, 63, 62, 61, 143, 101, 123, 243, 58, 11, 24, 71, 130, 135, 152, 149, 201, 119, 155
 
 ---
 
@@ -223,8 +223,8 @@ A comparator answers "who goes first?". Negative means `a`, positive means `b`, 
 **You are ready when** you can sort objects by two fields and explain what each sign means.
 
 **Warm up:** `sorting`, `sortbyfrequency`, `mergesorted`
-**See it move:** [Sorting lesson](https://algolab-mu.vercel.app/#/t/sorting)
-**Practise in this order:** 10, 11, 8, 37, 138, 117
+**See it move:** [Sorting lesson](https://algolab-mu.vercel.app/lessons/sorting)
+**Practise in this order:** 10, 11, 8, 145, 37, 138, 117, 160, 196, 174
 
 ---
 
@@ -256,8 +256,8 @@ while (i < a.length && j < b.length) out.push(a[i] <= b[j] ? a[i++] : b[j++]);  
 **You are ready when** you can explain, for one question, what each move rules out.
 
 **Warm up:** `palindrome`, `mergesorted`, `longestpalindrome`
-**See it move:** [Two pointers lesson](https://algolab-mu.vercel.app/#/t/twopointers)
-**Practise in this order:** 51, 2, 68, 60, 121, 122, 126, 105, 19, 18, 108, 107, 41
+**See it move:** [Two pointers lesson](https://algolab-mu.vercel.app/lessons/twopointers)
+**Practise in this order:** 51, 2, 68, 60, 141, 121, 122, 126, 144, 105, 19, 18, 108, 107, 41
 
 ---
 
@@ -286,8 +286,8 @@ For the **shortest** window, turn it around: `while (valid()) { record; remove(s
 **You are ready when** you can write the loop from memory and say what "broken" means for the question in front of you.
 
 **Warm up:** `isunique`, `uniquechars`
-**See it move:** [Sliding window lesson](https://algolab-mu.vercel.app/#/t/slidingwindow)
-**Practise in this order:** 7, 110, 109, 82, 83, 130, 42, 43
+**See it move:** [Sliding window lesson](https://algolab-mu.vercel.app/lessons/slidingwindow)
+**Practise in this order:** 7, 110, 109, 82, 83, 130, 42, 43, 155
 
 ---
 
@@ -317,8 +317,8 @@ for (const x of nums) prefix.push(prefix[prefix.length - 1] + x);
 **You are ready when** you can say in one sentence what your running variable means after each step.
 
 **Warm up:** `secondlargest`, `missingnumber`
-**See it move:** [Prefix sum lesson](https://algolab-mu.vercel.app/#/t/prefixsum), [Greedy lesson](https://algolab-mu.vercel.app/#/t/greedy)
-**Practise in this order:** 5, 67, 6, 104, 17, 84, 112, 85, 115, 41
+**See it move:** [Prefix sum lesson](https://algolab-mu.vercel.app/lessons/prefixsum), [Greedy lesson](https://algolab-mu.vercel.app/lessons/greedy)
+**Practise in this order:** 5, 67, 6, 104, 17, 84, 112, 150, 85, 151, 115, 154, 41
 
 ---
 
@@ -347,8 +347,8 @@ return lo;                                   // first index with a value >= targ
 **You are ready when** you can write the loop from memory and test it on an array of two items.
 
 **Warm up:** none, go straight to question 4.
-**See it move:** [Binary search lesson](https://algolab-mu.vercel.app/#/t/binarysearch)
-**Practise in this order:** 4, 75, 111, 22, 76, 77, 114, 46
+**See it move:** [Binary search lesson](https://algolab-mu.vercel.app/lessons/binarysearch)
+**Practise in this order:** 4, 156, 244, 75, 111, 22, 163, 76, 164, 77, 184, 114, 46
 
 ---
 
@@ -381,8 +381,8 @@ for (let i = 0; i < nums.length; i++) {      // monotonic stack: the next larger
 **You are ready when** you can check brackets with three types without help.
 
 **Warm up:** `stack`, `qfroms`
-**See it move:** [Stack lesson](https://algolab-mu.vercel.app/#/t/stack), [Monotonic stack lesson](https://algolab-mu.vercel.app/#/t/monostack)
-**Practise in this order:** 3, 126, 80, 79, 134, 133, 78, 139, 44
+**See it move:** [Stack lesson](https://algolab-mu.vercel.app/lessons/stack), [Monotonic stack lesson](https://algolab-mu.vercel.app/lessons/monostack)
+**Practise in this order:** 3, 126, 80, 79, 159, 134, 133, 78, 160, 161, 192, 139, 165, 44
 
 ---
 
@@ -414,8 +414,8 @@ Sort by **start** to merge. Sort by **end** to keep as many as possible.
 **You are ready when** you can draw the ways two intervals can meet, and merge a list of them.
 
 **Warm up:** `sortbyfrequency`
-**See it move:** [Merge intervals lesson](https://algolab-mu.vercel.app/#/t/mergeintervals), [Greedy lesson](https://algolab-mu.vercel.app/#/t/greedy)
-**Practise in this order:** 8, 116, 117, 118, 135, 85, 115
+**See it move:** [Merge intervals lesson](https://algolab-mu.vercel.app/lessons/mergeintervals), [Greedy lesson](https://algolab-mu.vercel.app/lessons/greedy)
+**Practise in this order:** 157, 158, 8, 116, 117, 162, 118, 135, 85, 151, 115, 153, 152, 161, 154, 202, 166
 
 ---
 
@@ -446,8 +446,8 @@ const empty = Array.from({ length: rows }, () => new Array(cols).fill(0));   // 
 **You are ready when** you can print the four neighbours of any cell without going off the edge.
 
 **Warm up:** `matrix`, `steps`, `pyramid`
-**See it move:** [Grid lesson](https://algolab-mu.vercel.app/#/t/grid)
-**Practise in this order:** 119, 76, 73, 72, 74, 23, 99
+**See it move:** [Grid lesson](https://algolab-mu.vercel.app/lessons/grid)
+**Practise in this order:** 119, 76, 73, 72, 74, 148, 23, 209, 210, 211, 99, 193
 
 ---
 
@@ -479,8 +479,8 @@ function choose(start) {
 **You are ready when** you can draw the tree of calls for the subsets of `[1,2,3]`.
 
 **Warm up:** `fib`, `flattenarray`, `steps`
-**See it move:** [Recursion lesson](https://algolab-mu.vercel.app/#/t/recursion), [Backtracking lesson](https://algolab-mu.vercel.app/#/t/backtracking)
-**Practise in this order:** 52, 34, 136, 98, 137, 35, 99, 47
+**See it move:** [Recursion lesson](https://algolab-mu.vercel.app/lessons/recursion), [Backtracking lesson](https://algolab-mu.vercel.app/lessons/backtracking)
+**Practise in this order:** 52, 251, 34, 204, 205, 136, 98, 137, 35, 206, 207, 99, 183, 193, 47, 208
 
 ---
 
@@ -504,8 +504,8 @@ while (fast && fast.next) { slow = slow.next; fast = fast.next.next; }
 **You are ready when** you can reverse a list on paper, one arrow at a time.
 
 **Warm up:** `linkedlist`, `midpoint`, `circular`, `fromlast`
-**See it move:** [Linked list lesson](https://algolab-mu.vercel.app/#/t/linkedlist), [Fast and slow lesson](https://algolab-mu.vercel.app/#/t/fastslow)
-**Practise in this order:** 69, 12, 14, 13, 81, 26, 45
+**See it move:** [Linked list lesson](https://algolab-mu.vercel.app/lessons/linkedlist), [Fast and slow lesson](https://algolab-mu.vercel.app/lessons/fastslow)
+**Practise in this order:** 69, 12, 14, 13, 81, 167, 171, 173, 172, 170, 168, 174, 169, 26, 45, 175
 
 ---
 
@@ -530,8 +530,8 @@ In a **binary search tree** everything on the left is smaller and everything on 
 **You are ready when** you can write depth, and list values level by level.
 
 **Warm up:** `tree`, `levelwidth`, `bst`, `validate`
-**See it move:** [BST lesson](https://algolab-mu.vercel.app/#/t/bst)
-**Practise in this order:** 16, 70, 86, 87, 20, 89, 21, 88, 90, 50, 49
+**See it move:** [BST lesson](https://algolab-mu.vercel.app/lessons/bst)
+**Practise in this order:** 16, 70, 176, 177, 178, 180, 179, 86, 182, 87, 183, 181, 20, 89, 186, 185, 187, 21, 88, 192, 184, 90, 190, 188, 189, 191, 50, 49
 
 ---
 
@@ -547,8 +547,8 @@ To keep the **k largest**, use a **min**-heap of size k: the smallest of the bes
 
 **You are ready when** you can say what is on top of your heap and why.
 
-**See it move:** [Heap lesson](https://algolab-mu.vercel.app/#/t/heap)
-**Practise in this order:** 37, 24, 118, 45, 40, 100
+**See it move:** [Heap lesson](https://algolab-mu.vercel.app/lessons/heap)
+**Practise in this order:** 195, 194, 37, 196, 24, 118, 198, 197, 199, 45, 40, 202, 166, 100
 
 ---
 
@@ -574,8 +574,8 @@ while (queue.length) {
 
 **You are ready when** you can count the islands in a small grid by hand, using a seen set.
 
-**See it move:** [Graph lesson](https://algolab-mu.vercel.app/#/t/graph), [Topological sort lesson](https://algolab-mu.vercel.app/#/t/toposort), [Union-Find lesson](https://algolab-mu.vercel.app/#/t/unionfind), [Dijkstra lesson](https://algolab-mu.vercel.app/#/t/dijkstra)
-**Practise in this order:** 23, 38, 91, 93, 39, 92, 40, 48
+**See it move:** [Graph lesson](https://algolab-mu.vercel.app/lessons/graph), [Topological sort lesson](https://algolab-mu.vercel.app/lessons/toposort), [Union-Find lesson](https://algolab-mu.vercel.app/lessons/unionfind), [Dijkstra lesson](https://algolab-mu.vercel.app/lessons/dijkstra)
+**Practise in this order:** 23, 209, 38, 210, 211, 91, 93, 212, 214, 39, 213, 92, 217, 216, 215, 40, 219, 218, 48, 220, 222, 221
 
 ---
 
@@ -601,8 +601,8 @@ for (let i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];
 **You are ready when** you can say the meaning of `dp[i]` in one sentence before writing code.
 
 **Warm up:** `fib`
-**See it move:** [Dynamic programming lesson](https://algolab-mu.vercel.app/#/t/dp)
-**Practise in this order:** 15, 30, 94, 25, 95, 32, 31, 33, 97
+**See it move:** [Dynamic programming lesson](https://algolab-mu.vercel.app/lessons/dp)
+**Practise in this order:** 15, 223, 30, 224, 94, 227, 226, 225, 25, 230, 231, 95, 32, 31, 229, 232, 33, 97, 228, 233, 234, 235, 236, 237, 238, 239, 240
 
 ---
 
@@ -623,8 +623,8 @@ const isPowerOfTwo = n > 0 && (n & (n - 1)) === 0;   // n & (n - 1) clears the l
 **You are ready when** you can reverse the digits of a number without turning it into a string.
 
 **Warm up:** `reverseint`
-**See it move:** [Bit manipulation lesson](https://algolab-mu.vercel.app/#/t/bitmanip)
-**Practise in this order:** 53, 56, 28, 54, 65, 29, 66
+**See it move:** [Bit manipulation lesson](https://algolab-mu.vercel.app/lessons/bitmanip)
+**Practise in this order:** 53, 241, 56, 28, 54, 243, 65, 29, 245, 246, 242, 249, 248, 247, 250, 251, 252, 66, 253
 
 ---
 
@@ -639,5 +639,5 @@ const isPowerOfTwo = n > 0 && (n & (n - 1)) === 0;   // n & (n - 1) clears the l
 **You are ready when** you can list a class's methods and their target costs before writing any of them.
 
 **Warm up:** `events`, `queue`
-**See it move:** [Trie lesson](https://algolab-mu.vercel.app/#/t/trie)
-**Practise in this order:** 80, 36, 26, 132
+**See it move:** [Trie lesson](https://algolab-mu.vercel.app/lessons/trie)
+**Practise in this order:** 80, 36, 149, 26, 132, 164, 192, 200, 199, 201, 203

@@ -90,7 +90,7 @@ print(missing([3, 0, 1]))                          # 2`,
   },
   learn: [
     { h: 'XOR: the pair canceller', html: `<p><code>a ^ a = 0</code> and <code>a ^ 0 = a</code>. So XOR-ing a whole list makes every <b>pair cancel to 0</b>, leaving only the number that has no partner. No hash map, no sorting: O(n) time, O(1) space.</p>` },
-    { h: 'n & (n−1): clear the lowest 1-bit', html: `<p>Subtracting 1 flips the lowest set bit to 0 and the zeros below it to 1s. AND-ing with the original wipes exactly that bit. Repeat until n is 0 — the number of repeats is the number of 1-bits. Also: n is a power of two ⇔ <code>n &amp; (n−1) == 0</code>. Guide: <a href="#/pattern/bit-manipulation">Bit Manipulation pattern page</a>.</p>` },
+    { h: 'n & (n−1): clear the lowest 1-bit', html: `<p>Subtracting 1 flips the lowest set bit to 0 and the zeros below it to 1s. AND-ing with the original wipes exactly that bit. Repeat until n is 0 — the number of repeats is the number of 1-bits. Also: n is a power of two ⇔ <code>n &amp; (n−1) == 0</code>. Guide: <a href="/patterns/bit-manipulation">Bit Manipulation pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `Bitwise ops work on <b>32-bit signed</b> ints. Use <code>&gt;&gt;&gt;</code> for an unsigned shift; <code>.toString(2)</code> prints binary.`], ['Python', `Integers are unbounded — negatives need masking (<code>x &amp; 0xFFFFFFFF</code>). <code>bin(x)</code> and <code>x.bit_count()</code> help.`]],
   complexity: [['XOR scan', 'O(n)'], ['Count bits', 'O(set bits)'], ['Space', 'O(1)']],

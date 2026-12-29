@@ -107,7 +107,7 @@ print(find_duplicates([4, 3, 2, 7, 8, 2, 3, 1]))  # [2, 3]`,
   },
   learn: [
     { h: 'The big idea', html: `<p>If values are exactly <code>1..n</code>, value <b>v</b> belongs at index <b>v−1</b> — no comparison sort needed. Look at <code>a[i]</code>: if it's not home, <b>swap it into its home slot</b> and look at the new <code>a[i]</code> again. Each swap puts one number in its final place permanently, so there are at most n swaps → <b>O(n) time, O(1) space</b>.</p>` },
-    { h: 'What it solves', html: `<p>After sorting, anything <i>out of place</i> is the answer: the <b>missing</b> number, the <b>duplicate</b>, the smallest missing positive. Guide: <a href="#/pattern/cyclic-sort">Cyclic Sort pattern page</a>.</p>` },
+    { h: 'What it solves', html: `<p>After sorting, anything <i>out of place</i> is the answer: the <b>missing</b> number, the <b>duplicate</b>, the smallest missing positive. Guide: <a href="/patterns/cyclic-sort">Cyclic Sort pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `Swap with destructuring: <code>[a[i], a[j]] = [a[j], a[i]]</code>.`], ['Python', `<code>a[i], a[j] = a[j], a[i]</code> — evaluate <code>j</code> first, since a[i] changes!`]],
   complexity: [['Time', 'O(n)'], ['Space', 'O(1)']],

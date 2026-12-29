@@ -5,10 +5,10 @@
 //   node scripts/build-content.mjs --check  fail if the file is out of date (used by validate.mjs)
 //
 // Sources (edit these, not the generated file):
-//   interview-guide/GUIDE*.md                 the 10 guide parts (140 questions)
+//   interview-guide/GUIDE*.md                 the 18 guide parts (253 questions)
 //   interview-guide/PREPARE.md                the topics to know first, each with its practice list
-//   interview-guide/meta-1.mjs ... meta-3.mjs what each question teaches, hints, approach tables
-//   interview-guide/cases.mjs                 test cases for the questions you can answer on the site
+//   interview-guide/meta-1.mjs ... meta-4.mjs what each question teaches, hints, approach tables
+//   interview-guide/cases.mjs, cases-2.mjs    test cases for the questions you can answer on the site
 //   exercises/<name>/{index,test,...}.js      starter code, tests and helper files
 //   exercises/linkedlist/directions.html      the linked list API table
 //   exercises/solutions/<name>/*.js           reference solutions, and alternative.js: a second way
@@ -29,7 +29,7 @@ const REPO = 'https://github.com/PavanKusunuri/Algos';
 const { highlight } = await import(pathToFileURL(path.join(ROOT, 'web/js/highlight.js')).href);
 const EX_HINTS = (await import(pathToFileURL(path.join(ROOT, 'exercises/hints.mjs')).href)).default;
 const META = {};
-for (const f of ['meta-1.mjs', 'meta-2.mjs', 'meta-3.mjs']) Object.assign(META, (await import(pathToFileURL(path.join(ROOT, 'interview-guide', f)).href)).default);
+for (const f of ['meta-1.mjs', 'meta-2.mjs', 'meta-3.mjs', 'meta-4.mjs']) Object.assign(META, (await import(pathToFileURL(path.join(ROOT, 'interview-guide', f)).href)).default);
 
 /* ---------------------------------------------------------------- warm-up exercises: order and titles */
 // Same stages and order as the README's learning path (Stage 1).
@@ -68,10 +68,10 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 function mapUrl(url) {
   let m;
-  if ((m = url.match(/^\.\/GUIDE(?:-(\d+))?\.md$/))) return { href: `#/guide/part/${m[1] || 1}` };
-  if (url === './PREPARE.md') return { href: '#/prepare' };
-  if ((m = url.match(/^https:\/\/algolab-mu\.vercel\.app\/(#\/.*)$/))) return { href: m[1] }; // the site itself
-  if (url === '../README.md') return { href: '#/guide' }; // the learning path lives on the guide's home page
+  if ((m = url.match(/^\.\/GUIDE(?:-(\d+))?\.md$/))) return { href: `/guide/part/${m[1] || 1}` };
+  if (url === './PREPARE.md') return { href: '/prepare' };
+  if ((m = url.match(/^https:\/\/algolab-mu\.vercel\.app(\/[^#]*)$/))) return { href: m[1] }; // the site itself
+  if (url === '../README.md') return { href: '/guide' }; // the learning path lives on the guide's home page
   if (/^\.\/[\w.-]+\.js$/.test(url)) return { href: `${REPO}/blob/master/interview-guide/${url.slice(2)}`, external: true };
   if (/^https:\/\//.test(url)) return { href: url, external: true };
   throw new Error(`build-content: don't know where to point the link "${url}"`);
@@ -213,17 +213,17 @@ function parsePart(file, n) {
 }
 
 function buildGuide() {
-  const files = ['GUIDE.md', 'GUIDE-2.md', 'GUIDE-3.md', 'GUIDE-4.md', 'GUIDE-5.md', 'GUIDE-6.md', 'GUIDE-7.md', 'GUIDE-8.md', 'GUIDE-9.md', 'GUIDE-10.md'];
+  const files = Array.from({ length: 18 }, (_, k) => (k ? `GUIDE-${k + 1}.md` : 'GUIDE.md'));
   const parts = files.map((f, k) => parsePart(f, k + 1));
   const numbers = parts.flatMap((p) => p.items.filter((x) => x.type === 'question').map((x) => x.n));
   numbers.forEach((num, k) => { if (num !== k + 1) throw new Error(`build-content: guide questions must be numbered 1..N in order; found ${num} at position ${k + 1}`); });
   const extra = Object.keys(META).map(Number).filter((n) => !numbers.includes(n));
   if (extra.length) throw new Error(`build-content: meta-*.mjs has entries for questions that don't exist: ${extra.join(', ')}`);
   // Study order shown on the site: basics first, hard questions last. Part numbers stay as the files are named.
-  const path = [6, 1, 2, 9, 10, 3, 7, 4, 8, 5];
+  const path = [6, 1, 2, 9, 10, 3, 7, 4, 8, 11, 12, 13, 14, 15, 16, 17, 18, 5];
   if ([...path].sort((a, b) => a - b).join() !== parts.map((p) => p.n).join()) throw new Error('build-content: the guide path must list every part once');
   const noQuestion = CASE_NUMBERS.filter((n) => !numbers.includes(n));
-  if (noQuestion.length) throw new Error(`build-content: cases.mjs has entries for questions that don't exist: ${noQuestion.join(', ')}`);
+  if (noQuestion.length) throw new Error(`build-content: cases*.mjs has entries for questions that don't exist: ${noQuestion.join(', ')}`);
   const { intro: prepIntro, topics } = parsePrepare(numbers);
   for (const q of parts.flatMap((p) => p.items.filter((x) => x.type === 'question'))) {
     q.topics = topics.filter((t) => t.practise.includes(q.n)).map((t) => t.n);

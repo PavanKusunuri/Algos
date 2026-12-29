@@ -6,10 +6,17 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../interview-guide');
-const { default: CASES, CHECKS } = await import(pathToFileURL(path.join(DIR, 'cases.mjs')).href);
+const CASES = {}, CHECKS = {};
+for (const f of ['cases.mjs', 'cases-2.mjs']) {
+  const m = await import(pathToFileURL(path.join(DIR, f)).href);
+  Object.assign(CASES, m.default); Object.assign(CHECKS, m.CHECKS);
+}
+const NODES = fs.readFileSync(path.join(DIR, 'nodes.js'), 'utf8');
 const HEAP = fs.readFileSync(path.join(DIR, 'heap.js'), 'utf8');
 const NEEDS_HEAP = [37, 40, 43]; // JavaScript has no built-in heap, so these questions come with one
-const MODES = [undefined, 'inplace', 'prefix', 'any', 'sets', 'valid', 'pair'];
+const MODES = [undefined, 'inplace', 'prefix', 'any', 'sets', 'valid', 'pair', 'class', 'custom'];
+// How linked lists and trees are written in cases: as arrays, turned into nodes and back by nodes.js.
+const IN = { list: 'toList', tree: 'toTree' }, OUT = { list: 'fromList', tree: 'fromTree' }, NODE = { list: 'ListNode', tree: 'TreeNode' };
 
 const show = (x) => (Array.isArray(x) ? `[${x.map(show).join(', ')}]` : typeof x === 'string' ? `'${x.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` : String(x));
 const title = (s) => (s.length > 90 ? s.slice(0, 87) + '...' : s);
@@ -26,13 +33,37 @@ export const CASE_NUMBERS = Object.keys(CASES).map(Number);
 export function guideTest(n) {
   const entry = CASES[n];
   if (!entry) return null;
-  const [fn, params, cases, mode] = entry;
+  const [fn, params, cases, mode, opts = {}] = entry;
   if (!MODES.includes(mode)) throw new Error(`cases.mjs: question ${n} has unknown mode ${mode}`);
   if (cases.length < 2) throw new Error(`cases.mjs: question ${n} needs at least 2 cases`);
   if ((mode === 'valid') !== !!CHECKS[n]) throw new Error(`cases.mjs: question ${n} needs both mode "valid" and a CHECKS entry`);
-  const heap = NEEDS_HEAP.includes(n), arity = params.split(',').length;
-  const files = heap ? { 'heap.js': HEAP } : {};
-  const head = heap ? "const { MinHeap } = require('./heap'); // push, pop, peek, size: use it if you like\n\n" : '';
+  const heap = NEEDS_HEAP.includes(n) || !!opts.heap, arity = params.split(',').length;
+  const inTypes = opts.in ?? [], kinds = [...new Set([...inTypes, opts.out, ...(opts.nodes ?? [])].filter(Boolean))];
+  for (const k of kinds) if (!IN[k]) throw new Error(`cases: question ${n} has unknown type ${k}`);
+  const files = { ...(heap ? { 'heap.js': HEAP } : {}), ...(kinds.length ? { 'nodes.js': NODES } : {}) };
+  let head = '';
+  if (heap) head += "const { MinHeap } = require('./heap'); // new MinHeap((a, b) => a - b), push, pop, peek, size()\n";
+  if (kinds.length) head += `const { ${kinds.map((k) => NODE[k]).join(', ')} } = require('./nodes'); // ${kinds.map((k) => (k === 'list' ? 'new ListNode(val, next)' : 'new TreeNode(val, left, right)')).join(', ')}\n`;
+  if (head) head += '\n';
+  // What the tests need from nodes.js.
+  const need = [...new Set([...inTypes.map((k) => IN[k]), OUT[opts.out], ...(opts.nodes ?? []).flatMap((k) => [NODE[k], IN[k], OUT[k]])].filter(Boolean))];
+  const nodeLine = need.length ? `const { ${need.join(', ')} } = require('./nodes');\n` : '';
+
+  if (mode === 'class') { // [title, constructor arguments, [[method, arguments, expected result (leave out to only call it)], ...]]
+    return {
+      fn, files,
+      starter: `${head}class ${fn} {\n${opts.starter.map((l) => `  ${l} {}`).join('\n')}\n}\n\nmodule.exports = ${fn};\n`,
+      tests: `const ${fn} = require('./index');\n${nodeLine}\n` + cases.map(([name, ctor, ops]) =>
+        `test(${show(name)}, () => {\n  const x = new ${fn}(${ctor.map((a, i) => (inTypes[i] ? `${IN[inTypes[i]]}(${show(a)})` : show(a))).join(', ')});\n${ops.map(([m, args, ...want]) => { const call = `x.${m}(${args.map(show).join(', ')})`; return want.length ? `  expect(${call}).toEqual(${show(want[0])});` : `  ${call};`; }).join('\n')}\n});\n`).join('\n'),
+    };
+  }
+  if (mode === 'custom') { // [title, body of the test]
+    return {
+      fn, files,
+      starter: `${head}${opts.starter ?? `function ${fn}(${params}) {}`}\n\nmodule.exports = ${fn};\n`,
+      tests: `const ${fn} = require('./index');\n${nodeLine}\n${opts.setup ? opts.setup + '\n\n' : ''}` + cases.map(([name, body]) => `test(${show(name)}, () => {\n${body.trim().split('\n').map((l) => `  ${l}`).join('\n')}\n});\n`).join('\n'),
+    };
+  }
 
   if (mode === 'pair') {
     const [a, b] = fn.split('+');
@@ -45,25 +76,26 @@ export function guideTest(n) {
   }
 
   const zero = cases.some(([, e]) => hasZero(e)) && ['any', 'sets', 'valid'].includes(mode) === false;
-  let tests = `const ${fn} = require('./index');\n\n`;
+  let tests = `const ${fn} = require('./index');\n${nodeLine}\n`;
+  const arg = (x, i) => (inTypes[i] ? `${IN[inTypes[i]]}(${show(x)})` : show(x)), result = (s) => (opts.out ? `${OUT[opts.out]}(${s})` : s);
   if (HELPERS[mode]) tests += HELPERS[mode] + '\n';
   if (zero) tests += HELPERS.clean + '\n';
   if (mode === 'valid') tests += `// Several answers can be right: this checks that yours is one of them.\nconst isValid = ${CHECKS[n]};\n\n`;
-  const wrap = (s) => (zero ? `clean(${s})` : s);
+  const wrap = (s) => (zero ? `clean(${result(s)})` : result(s));
   tests += cases.map(([args, expected]) => {
     if (args.length !== arity) throw new Error(`cases.mjs: question ${n} has a case with ${args.length} arguments, expected ${arity}`);
-    const list = args.map(show).join(', '), call = `${fn}(${list})`;
+    const list = args.map(arg).join(', '), call = `${fn}(${list})`, plainCall = `${fn}(${args.map(show).join(', ')})`;
     let body;
     if (mode === 'inplace' || mode === 'prefix') {
       const [first, ...rest] = args, what = params.split(',')[0].trim();
-      const again = [what, ...rest.map(show)].join(', ');
+      const again = [what, ...rest.map((x, i) => arg(x, i + 1))].join(', ');
       body = mode === 'inplace'
-        ? `  const ${what} = ${show(first)};\n  ${fn}(${again});            // it must change ${what} itself\n  expect(${wrap(what)}).toEqual(${show(expected)});`
+        ? `  const ${what} = ${arg(first, 0)};\n  ${fn}(${again});            // it must change ${what} itself\n  expect(${wrap(what)}).toEqual(${show(expected)});`
         : `  const ${what} = ${show(first)};\n  const k = ${fn}(${again});  // it must change ${what} itself and return the new length\n  expect(k).toEqual(${expected.length});\n  expect(${what}.slice(0, k)).toEqual(${show(expected)});`;
-    } else if (mode === 'any' || mode === 'sets') body = `  expect(sorted(${call})).toEqual(sorted(${show(expected)}));`;
-    else if (mode === 'valid') body = `  const answer = ${call};\n  expect(typeof answer).toEqual('string');\n  if (!isValid(answer, [${list}], ${show(expected)})) expect(answer).toEqual(${show(expected)}); // shows one right answer`;
+    } else if (mode === 'any' || mode === 'sets') body = `  expect(sorted(${result(call)})).toEqual(sorted(${show(expected)}));`;
+    else if (mode === 'valid') body = `  const answer = ${call};\n${typeof expected === 'string' ? "  expect(typeof answer).toEqual('string');\n" : ''}  if (!isValid(answer, [${list}], ${show(expected)})) expect(answer).toEqual(${show(expected)}); // shows one right answer`;
     else body = `  expect(${wrap(call)}).toEqual(${show(expected)});`;
-    return `test(${show(title(call))}, () => {\n${body}\n});\n`;
+    return `test(${show(title(plainCall))}, () => {\n${body}\n});\n`;
   }).join('\n');
   return { fn, files, starter: `${head}function ${fn}(${params}) {}\n\nmodule.exports = ${fn};\n`, tests };
 }
@@ -75,8 +107,8 @@ export function guideTest(n) {
 export function checkBlocks(n, blocks, runTests) {
   const t = guideTest(n);
   if (!t) return [];
-  const names = (code) => [...code.matchAll(/^(?:function|const) (\w+)/gm)].map((m) => m[1]);
-  const all = (t.files['heap.js'] ? "const { MinHeap } = require('./heap');\n" : '') + blocks.join('\n').replace(/^const \{?.*require\(.*$/gm, '');
+  const names = (code) => [...code.matchAll(/^(?:function|const|class) (\w+)/gm)].map((m) => m[1]);
+  const all = (t.files['heap.js'] ? "const { MinHeap } = require('./heap');\n" : '') + (t.files['nodes.js'] ? "const { ListNode, TreeNode } = require('./nodes');\n" : '') + blocks.join('\n').replace(/^const \{?.*require\(.*$/gm, '');
   const run = (exported) => {
     const r = runTests({ ...t.files, 'index.js': `${all}\nmodule.exports = ${exported};`, 'test.js': t.tests });
     const failed = r.tests.filter((x) => x.status !== 'pass');

@@ -2,7 +2,7 @@
 
 Continues from [Part 7](./GUIDE-7.md). These 15 questions round out the patterns for trees, graphs, dynamic programming, backtracking and heaps. Each one shows the **brute force**, a **better** step where there is one, and the **optimal** approach, with **time and space listed separately**. Code is in [`solutions8.js`](./solutions8.js) and is tested (`node interview-guide/solutions8.js`), including random tests that check brute force and optimal agree.
 
-**After this part:** the hard questions in [Part 5](./GUIDE-5.md).
+**After this part:** more practice by topic in [Part 11](./GUIDE-11.md), or the hard questions in [Part 5](./GUIDE-5.md).
 
 | Question | Built on |
 |---|---|
@@ -746,4 +746,4 @@ class MedianFinder {
 | 99 | Word Search | Copy the visited set | Mark in place + undo | O(m·n·3^L) | O(L) |
 | 100 | Find Median from Data Stream | Sorted array, O(n) add | Two heaps | O(log n) add, O(1) median | O(n) |
 
-Next: the hard questions in [Part 5](./GUIDE-5.md), which combine these patterns.
+Next: [Part 11](./GUIDE-11.md) to [Part 18](./GUIDE-18.md) give you more practice, topic by topic. If your interview is close, go straight to the hard questions in [Part 5](./GUIDE-5.md), which combine these patterns.

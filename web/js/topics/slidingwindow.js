@@ -106,7 +106,7 @@ print(min_len([2, 3, 1, 2, 4, 3], 7))         # 2`,
   },
   learn: [
     { h: 'The big idea', html: `<p>Need the best <b>contiguous</b> chunk? Don't re-add the whole chunk each time. When the window moves one step, <b>one item enters and one leaves</b> — so update the answer in O(1): <code>sum += new − old</code>. That turns O(n·k) into O(n).</p>` },
-    { h: 'Fixed vs variable', html: `<ul><li><b>Fixed size k</b> — slide both ends together.</li><li><b>Variable</b> — expand the right end each step; <i>while the window is invalid</i>, shrink from the left. Every item enters once and leaves once → still O(n).</li></ul><p>Full guide: <a href="#/pattern/sliding-window">Sliding Window pattern page</a>.</p>` },
+    { h: 'Fixed vs variable', html: `<ul><li><b>Fixed size k</b> — slide both ends together.</li><li><b>Variable</b> — expand the right end each step; <i>while the window is invalid</i>, shrink from the left. Every item enters once and leaves once → still O(n).</li></ul><p>Full guide: <a href="/patterns/sliding-window">Sliding Window pattern page</a>.</p>` },
   ],
   lang: [['JavaScript', `<code>Set</code>/<code>Map</code> track what is in the window. Use <code>s[l++]</code> to read then advance.`], ['Python', `<code>enumerate(s)</code> gives the right index; <code>collections.Counter</code> or <code>dict</code> for counts.`]],
   complexity: [['Fixed window', 'O(n)'], ['Variable window', 'O(n)'], ['Space', 'O(1)–O(k)']],

@@ -172,7 +172,7 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   // progress saved by older versions of the site, when the two trackers were separate
   mem.set('algolab-blind75', '["two-sum","same-tree"]'); mem.set('algolab-guide-done', '[4]');
   check([...P.loadSolved()].sort().join() === 'binary-search,same-tree,two-sum', 'old progress is not combined');
-  check([...P.loadGuideDone()].sort().join() === '1,4', 'a Blind 75 tick does not show in the guide');
+  check([...P.loadGuideDone()].sort((a, b) => a - b).join() === '1,4,176', 'a Blind 75 tick does not show in the guide');
   P.setSolved('two-sum', false); check(!P.loadSolved().has('two-sum') && !P.loadGuideDone().has(1), 'unticking does not clear both trackers');
   P.setGuideDone(1, true); check(JSON.parse(mem.get('algolab-blind75')).includes('two-sum'), 'a guide tick does not reach the Blind 75');
   P.setExercise('fib'); P.setLesson('array'); P.setQuizAnswer('array', 0, 1);
@@ -192,12 +192,52 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
   mem.clear(); for (const k of ['algolab-blind75', 'algolab-guide-done', 'algolab-quiz']) mem.set(k, '{broken');
   check(P.loadSolved().size === 0 && Object.keys(P.loadQuiz('array')).length === 0, 'damaged saved data is not ignored');
   delete globalThis.localStorage;
+  // The 150-question lists: complete, without repeats, and every question solved in the guide.
+  const { LISTS } = await js('lists.js');
+  for (const l of LISTS) {
+    const all = l.sections.flatMap((s) => s.slugs);
+    if (all.length !== 150 || new Set(all).size !== 150) bad(`lists.js: ${l.name} has ${new Set(all).size} different questions, expected 150`);
+    for (const s of all) if (!P.bySlug[s]?.n) bad(`lists.js: ${l.name}: ${s} is not in the guide`);
+  }
+  for (const p of PROBLEMS) if (!P.bySlug[p.slug]?.n) bad(`Blind 75: ${p.slug} is not in the guide`);
+  console.log(`✓ lists: ${LISTS.map((l) => l.name).join(', ')} and the Blind 75 are all solved in the guide`);
   console.log(`✓ progress: ${P.CATALOG.length} different questions in ${P.QTOPICS.length} topics, saving and backups work`);
+}
+
+// ---- the pre-built pages: every address has one, every link leads to one, old links still work
+{
+  const { buildPages, renderPage, sitemap } = await import(pathToFileURL(path.join(root, 'scripts/build-pages.mjs')).href);
+  const R = await js('routes.js');
+  const { GUIDE } = await js('content-data.js');
+  const pages = await buildPages(), known = new Set(pages.map((p) => p.path));
+  const template = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  if (known.size !== pages.length) bad('build-pages: two pages have the same address');
+  if (R.PREP_SLUGS.length !== GUIDE.topics.length || new Set(R.PREP_SLUGS).size !== R.PREP_SLUGS.length) bad(`routes.js: PREP_SLUGS needs one address for each of the ${GUIDE.topics.length} topics`);
+  for (const key of ['title', 'description']) {
+    const by = new Map();
+    for (const p of pages) { if (!p[key] || /undefined|\[object/.test(p[key])) bad(`page ${p.path}: bad ${key}: ${p[key]}`); if (by.has(p[key])) bad(`pages ${by.get(p[key])} and ${p.path} have the same ${key}`); by.set(p[key], p.path); }
+  }
+  for (const p of pages) {
+    const html = renderPage(template, p);
+    if (html.includes('<!--head-->') || html.includes('<!--page-->')) bad(`page ${p.path}: template was not filled in`);
+    for (const [, href] of html.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) if (!known.has(href)) bad(`page ${p.path}: link to ${href}, which does not exist`);
+    if (/href="#\//.test(html)) bad(`page ${p.path}: has an old "#/" link`);
+  }
+  for (const [hash, to] of [['#/', '/'], ['#/t/heap', '/lessons/heap'], ['#/pattern/dp', '/patterns/dp'], ['#/guide/q/1', '/questions/two-sum'], ['#/guide/part/9', '/guide/part/9'], ['#/prepare/6', '/prepare/two-pointers'], ['#/exercise/fib', '/exercises/fib'], ['#/blind75', '/blind-75'], ['#/bigo', '/big-o'], ['#/nope', '/'], ['#/guide/q/9999', '/guide']]) {
+    if (R.fromHash(hash) !== to || !known.has(to)) bad(`routes.js: old address ${hash} leads to ${R.fromHash(hash)}, expected ${to}`);
+  }
+  // Links written in the app's own code.
+  for (const f of fs.readdirSync(path.join(root, 'web/js'), { recursive: true }).filter((x) => x.endsWith('.js') && x !== 'content-data.js')) {
+    const src = fs.readFileSync(path.join(root, 'web/js', f), 'utf8');
+    if (/href="#\//.test(src)) bad(`${f}: has an old "#/" link`);
+    for (const [, href] of src.matchAll(/href="(\/[^"$]*)"/g)) if (!known.has(href)) bad(`${f}: link to ${href}, which does not exist`);
+  }
+  console.log(`✓ pages: ${pages.length} addresses, ${sitemap(pages).split('<loc>').length - 1} in the sitemap, all links resolve`);
 }
 
 // ---- deploy config + entry files
 const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-if (v.outputDirectory !== 'web') bad('vercel.json: outputDirectory must be "web"');
+if (v.outputDirectory !== 'dist' || v.buildCommand !== 'node scripts/build-pages.mjs') bad('vercel.json: must build with scripts/build-pages.mjs and publish "dist"');
 for (const f of ['web/index.html', 'web/css/style.css', 'web/js/app.js']) if (!fs.existsSync(path.join(root, f))) bad(`missing ${f}`);
 // every relative import in web/js must resolve
 for (const f of fs.readdirSync(path.join(root, 'web/js'), { recursive: true }).filter((x) => x.endsWith('.js'))) {
