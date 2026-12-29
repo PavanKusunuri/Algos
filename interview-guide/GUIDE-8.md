@@ -700,23 +700,23 @@ class MedianFinderSorted {
 ```js
 class MedianFinder {
   constructor() {
-    this.low = new Heap((a, b) => b - a);    // max-heap: the smaller half
-    this.high = new Heap((a, b) => a - b);   // min-heap: the larger half
+    this.low = new MinHeap((a, b) => b - a);    // max-heap: the smaller half
+    this.high = new MinHeap((a, b) => a - b);   // min-heap: the larger half
   }
   addNum(x) {
     this.low.push(x);
     this.high.push(this.low.pop());          // move low's largest to high
-    if (this.high.size > this.low.size) this.low.push(this.high.pop());   // keep low >= high
+    if (this.high.size() > this.low.size()) this.low.push(this.high.pop());   // keep low >= high
   }
   findMedian() {
-    return this.low.size > this.high.size ? this.low.peek() : (this.low.peek() + this.high.peek()) / 2;
+    return this.low.size() > this.high.size() ? this.low.peek() : (this.low.peek() + this.high.peek()) / 2;
   }
 }
 ```
 - **Time:** `addNum` **O(log n)**, `findMedian` **O(1)**.
 - **Space: O(n).**
 
-`Heap` is a small binary heap that takes a comparator; it is in [`solutions8.js`](./solutions8.js) (JavaScript has no built-in heap; Python has `heapq`, which is a min-heap, so store negated numbers for the max-heap).
+`MinHeap` is a small binary heap that takes a comparator; it is in [`heap.js`](./heap.js), and the editor on this page has it too (JavaScript has no built-in heap; Python has `heapq`, which is a min-heap, so store negated numbers for the max-heap).
 
 **Why this works:** the median only depends on the middle of the data. Split the numbers into a lower half and an upper half: the max-heap gives the largest of the lower half and the min-heap the smallest of the upper half, both in O(1). Each `addNum` passes the new number through `low` to `high`, which keeps every number in `low` ≤ every number in `high`, then rebalances so `low` has the same size as `high` or one more. The median is then `low`'s top, or the average of both tops.
 

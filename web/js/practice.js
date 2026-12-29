@@ -117,7 +117,7 @@ export function mountList(root, l) {
   root.innerHTML = `
   <div class="thead"><div class="crumb"><a href="/">Home</a> › Interview prep</div>
     <h1><span class="dot" style="--c:${l.color}">${l.icon}</span>${l.name}</h1>
-    <p>${esc(l.about)} ${all.length} questions (${diffSummary(all)}), and all of them are here, with hints, 2 to 3 solutions, and how to choose between them. ${all.filter((q) => q.test).length} have tests you run in the browser; the others link to LeetCode. Ticks are shared with the Interview Guide and the other lists.</p></div>
+    <p>${esc(l.about)} ${all.length} questions (${diffSummary(all)}), and all of them are here, with hints, 2 to 3 solutions, and how to choose between them. Every question has tests you run in the browser. Ticks are shared with the Interview Guide and the other lists.</p></div>
   <div class="bar" style="margin-bottom:6px">
     <div class="seg" id="lf" role="group" aria-label="Filter by difficulty">${['all', 'Easy', 'Medium', 'Hard'].map((d) => `<button data-d="${d}">${d === 'all' ? 'All' : d}</button>`).join('')}</div>
     <label class="tog"><input type="checkbox" id="lhide"> hide solved</label>
@@ -300,7 +300,6 @@ function guideQuestion(root, q) {
 /* ---------- write your answer to a guide question and test it */
 function answerHtml(q) {
   const lc = `https://leetcode.com/problems/${SLUG[q.n]}/`;
-  if (!q.test) return `<div class="block"><h3><span aria-hidden="true">⌨</span> Write your answer</h3><p style="margin:0">Write it in an editor or on paper, then test it on <a href="${lc}" target="_blank" rel="noopener noreferrer">LeetCode ↗</a>. This question uses linked nodes or a class, so it has no tests here.</p></div>`;
   return `<section class="panel play answer" aria-label="Write your answer">
     <div class="phead"><b style="padding:0 6px"><span aria-hidden="true">⌨</span> Write your answer</b><span class="note" style="margin:0">JavaScript, saved in this browser</span><a class="lcl" style="margin-left:auto" href="${lc}" target="_blank" rel="noopener noreferrer">Also on LeetCode ↗</a></div>
     <textarea id="aCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your answer in JavaScript"></textarea>
@@ -311,7 +310,6 @@ function answerHtml(q) {
 }
 
 function wireAnswer(q, onPass) {
-  if (!q.test) return () => {};
   const key = codeKey('q-' + q.n), { starter, tests, files } = q.test, ta = $('#aCode');
   let stop = null, timer = 0;
   try { const saved = JSON.parse(store.get(key, '{}')); ta.value = typeof saved?.['index.js'] === 'string' ? saved['index.js'] : starter; } catch { ta.value = starter; }

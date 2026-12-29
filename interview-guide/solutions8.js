@@ -2,6 +2,7 @@
 // Each question has its brute force (or simpler version) and its optimal answer. Fixed examples check
 // both, and a seeded random test checks that they agree on generated inputs.
 const assert = require('assert');
+const { MinHeap } = require('./heap');
 
 class TreeNode { constructor(val, left = null, right = null) { this.val = val; this.left = left; this.right = right; } }
 // Level-order array (null for a missing child) to a tree, and back.
@@ -23,31 +24,6 @@ function levels(root) {
 }
 const findNode = (root, val) => { for (let n = root; n;) { if (n.val === val) return n; n = val < n.val ? n.left : n.right; } return null; };
 function bstInsert(root, v) { if (!root) return new TreeNode(v); if (v < root.val) root.left = bstInsert(root.left, v); else root.right = bstInsert(root.right, v); return root; }
-
-// A small binary heap with a comparator (used by 100).
-class Heap {
-  constructor(cmp) { this.a = []; this.cmp = cmp; }
-  get size() { return this.a.length; }
-  peek() { return this.a[0]; }
-  push(x) {
-    const a = this.a; a.push(x);
-    for (let i = a.length - 1; i > 0;) { const p = (i - 1) >> 1; if (this.cmp(a[i], a[p]) >= 0) break; [a[i], a[p]] = [a[p], a[i]]; i = p; }
-  }
-  pop() {
-    const a = this.a, top = a[0], last = a.pop();
-    if (a.length) {
-      a[0] = last;
-      for (let i = 0; ;) {
-        const l = 2 * i + 1, r = l + 1; let m = i;
-        if (l < a.length && this.cmp(a[l], a[m]) < 0) m = l;
-        if (r < a.length && this.cmp(a[r], a[m]) < 0) m = r;
-        if (m === i) break;
-        [a[i], a[m]] = [a[m], a[i]]; i = m;
-      }
-    }
-    return top;
-  }
-}
 
 // 86. Diameter of Binary Tree ------------------------------------------------
 const height = (n) => (n ? 1 + Math.max(height(n.left), height(n.right)) : 0);
@@ -379,16 +355,16 @@ class MedianFinderSorted {
 }
 class MedianFinder {
   constructor() {
-    this.low = new Heap((a, b) => b - a);
-    this.high = new Heap((a, b) => a - b);
+    this.low = new MinHeap((a, b) => b - a);
+    this.high = new MinHeap((a, b) => a - b);
   }
   addNum(x) {
     this.low.push(x);
     this.high.push(this.low.pop());
-    if (this.high.size > this.low.size) this.low.push(this.high.pop());
+    if (this.high.size() > this.low.size()) this.low.push(this.high.pop());
   }
   findMedian() {
-    return this.low.size > this.high.size ? this.low.peek() : (this.low.peek() + this.high.peek()) / 2;
+    return this.low.size() > this.high.size() ? this.low.peek() : (this.low.peek() + this.high.peek()) / 2;
   }
 }
 

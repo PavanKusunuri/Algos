@@ -13,8 +13,7 @@
 //   valid    several answers are right: see CHECKS below
 //   pair     two functions, encode and decode: decode(encode(x)) must give x back
 //
-// Questions about linked lists, trees, graphs of nodes and classes have no entry: their inputs
-// are not plain data. Practise those on LeetCode, from the link on the question page.
+// Linked lists, trees, graphs of nodes and classes are in cases-2.mjs, which has modes for them.
 export const CHECKS = {
   // Same letters, balanced, made only by deleting parentheses, and no longer than the best answer.
   134: `(out, [s], best) => {
