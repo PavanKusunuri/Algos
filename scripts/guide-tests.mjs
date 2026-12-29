@@ -69,9 +69,9 @@ export function guideTest(n) {
     const [a, b] = fn.split('+');
     return {
       fn, files,
-      starter: `function ${a}(${params}) {}\n\nfunction ${b}(text) {}\n\nmodule.exports = { ${a}, ${b} };\n`,
-      tests: `const { ${a}, ${b} } = require('./index');\n\n` +
-        cases.map(([[x]]) => `test(${show(title(`${b}(${a}(x)) gives back x = ${show(x)}`))}, () => {\n  const text = ${a}(${show(x)});\n  expect(typeof text).toEqual('string');\n  expect(${b}(text)).toEqual(${show(x)});\n});\n`).join('\n'),
+      starter: `${head}function ${a}(${params}) {}\n\nfunction ${b}(text) {}\n\nmodule.exports = { ${a}, ${b} };\n`,
+      tests: `const { ${a}, ${b} } = require('./index');\n${nodeLine}\n` +
+        cases.map(([[x]]) => `test(${show(title(`${b}(${a}(x)) gives back x = ${show(x)}`))}, () => {\n  const text = ${a}(${inTypes[0] ? `${IN[inTypes[0]]}(${show(x)})` : show(x)});\n  expect(typeof text).toEqual('string');\n  expect(${opts.out ? `${OUT[opts.out]}(${b}(text))` : `${b}(text)`}).toEqual(${show(x)});\n});\n`).join('\n'),
     };
   }
 
@@ -116,9 +116,10 @@ export function checkBlocks(n, blocks, runTests) {
   };
   const problems = [];
   if (t.fn.includes('+')) {
+    const [a, b] = t.fn.split('+');
     for (const code of blocks) {
-      const enc = names(code).find((x) => /^encode/.test(x)), dec = names(code).find((x) => /^decode/.test(x));
-      const p = enc && dec ? run(`{ encode: ${enc}, decode: ${dec} }`) : 'no encode and decode functions';
+      const enc = names(code).find((x) => x.startsWith(a)), dec = names(code).find((x) => x.startsWith(b));
+      const p = enc && dec ? run(`{ ${a}: ${enc}, ${b}: ${dec} }`) : `no ${a} and ${b} functions`;
       if (p) problems.push(`${enc}: ${p}`);
     }
     return problems;

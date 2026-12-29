@@ -127,7 +127,7 @@ if (!probe.error) console.log(`✓ ${py.length} Python snippets compile`);
       for (const code of blocks) if (!src.includes(bare(code))) bad(`${file}: this code block is not in solutions${n === 1 ? '' : n}.js, so it is untested: ${code.split('\n')[0]}`);
       if (!q) continue;
       ways += blocks.length;
-      if (!q.test) continue;
+      if (!q.test) { bad(`question ${q.n} (${q.title}) has no tests: add it to cases.mjs or cases-2.mjs`); continue; }
       withTests++;
       for (const p of checkBlocks(q.n, blocks, runTests)) bad(`question ${q.n} (${q.title}): ${p}`);
       const s = runTests({ ...q.test.files, 'index.js': q.test.starter, 'test.js': q.test.tests });
