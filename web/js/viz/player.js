@@ -184,10 +184,12 @@ export class Player {
     b.setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
   }
 
-  // Tall scenes get a taller stage; narrow screens scroll sideways rather than shrink the text.
+  // Tall scenes get a taller stage. On a narrow screen a drawing shrinks until its text would get
+  // hard to read, then scrolls sideways; a narrow drawing therefore fits where a wide one scrolls.
   #fit(sc) {
-    const min = this.opts.minWidth ?? 600, w = this.stage.clientWidth || min;
-    const h = Math.round(Math.max(this.opts.minHeight ?? 240, Math.min(this.opts.maxHeight ?? 470, Math.max(w, min) * sc.h / sc.w + 12)));
+    const min = Math.min(this.opts.minWidth ?? 600, Math.round(sc.w * 0.72)), w = this.stage.clientWidth || min;
+    if (this.stage.firstElementChild) this.stage.firstElementChild.style.minWidth = `${min}px`;
+    const h = Math.round(Math.max(this.opts.minHeight ?? 240, Math.min(this.opts.maxHeight ?? 470, Math.max(w, min) * sc.h / (sc.ref ?? sc.w) + 12)));
     this.stage.style.height = `${h}px`;
   }
 

@@ -4,12 +4,12 @@ import { crumbs } from '../ui/layout.js';
 import { TITLE } from '../routes.js';
 
 const CURVES = [
-  { k: '1', name: 'O(1)', f: () => 1, c: '#34d399' },
-  { k: 'log', name: 'O(log n)', f: (n) => Math.log2(Math.max(n, 1)), c: '#2dd4bf' },
-  { k: 'n', name: 'O(n)', f: (n) => n, c: '#38bdf8' },
-  { k: 'nlog', name: 'O(n log n)', f: (n) => n * Math.log2(Math.max(n, 1)), c: '#fbbf24' },
-  { k: 'n2', name: 'O(n²)', f: (n) => n * n, c: '#fb7185' },
-  { k: '2n', name: 'O(2ⁿ)', f: (n) => Math.pow(2, n), c: '#c084fc' },
+  { k: '1', name: 'O(1)', f: () => 1, c: 'var(--g1)' },
+  { k: 'log', name: 'O(log n)', f: (n) => Math.log2(Math.max(n, 1)), c: 'var(--g2)' },
+  { k: 'n', name: 'O(n)', f: (n) => n, c: 'var(--g3)' },
+  { k: 'nlog', name: 'O(n log n)', f: (n) => n * Math.log2(Math.max(n, 1)), c: 'var(--g4)' },
+  { k: 'n2', name: 'O(n²)', f: (n) => n * n, c: 'var(--g5)' },
+  { k: '2n', name: 'O(2ⁿ)', f: (n) => Math.pow(2, n), c: 'var(--g6)' },
 ];
 const human = (x) => (x >= 1e21 ? '∞' : x >= 1e15 ? x.toExponential(1) : x >= 1e9 ? (x / 1e9).toFixed(1) + 'B' : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e4 ? (x / 1e3).toFixed(0) + 'K' : Math.round(x).toLocaleString());
 const time = (ops) => { const s = ops / 1e9; return s < 1e-6 ? '< 1 µs' : s < 1e-3 ? (s * 1e6).toFixed(0) + ' µs' : s < 1 ? (s * 1e3).toFixed(1) + ' ms' : s < 60 ? s.toFixed(1) + ' s' : s < 3600 ? (s / 60).toFixed(0) + ' min' : s < 86400 * 365 ? (s / 3600).toFixed(0) + ' h' : s < 86400 * 365 * 1e6 ? (s / 86400 / 365).toFixed(0) + ' years' : 'longer than the universe'; };

@@ -2,12 +2,13 @@ import { sc, fr, need, rnd } from '../kit.js';
 import { cells, tags } from '../arrview.js';
 
 const MAX = 9;
-const W = 600;
-const layout = (n) => { const cw = Math.min(84, Math.floor(560 / n)); return { cw, x0: W / 2 - ((n - 1) * cw) / 2, size: Math.min(52, cw - 8) }; };
+// A short array gets a narrower drawing, which fits a phone screen without scrolling.
+const width = (n) => (n <= 4 ? 440 : 600);
+const layout = (n) => { const cw = Math.min(84, Math.floor(560 / n)); return { cw, x0: width(n) / 2 - ((n - 1) * cw) / 2, size: Math.min(52, cw - 8) }; };
 
 // The array on top, the sum being looked for in the middle, the hash map below it.
 function view(nums, o = {}) {
-  const at = layout(nums.length);
+  const at = layout(nums.length), W = width(nums.length);
   const nodes = [
     { id: 'lbl', shape: 'text', x: 16, y: 28, text: 'nums', cls: 'idx', anchor: 'start', fs: 13 },
     ...cells(nums.map((v) => ({ v })), { y: 68, cls: o.cls || {}, ...at }),
@@ -23,7 +24,8 @@ function view(nums, o = {}) {
       nodes.push({ id: 'k' + value, shape: 'rect', x, y, w: 84, h: 38, text: `${value} → ${index}`, cls: o.mapCls?.[value] || '', fs: 15, fx: x, fy: 192 });
     });
   }
-  return sc(nodes, [], W, o.map ? (o.map.size > 6 ? 345 : 300) : 215);
+  // ref: size the box as for a 600-wide drawing, so a narrow one does not make it taller
+  return { ...sc(nodes, [], W, o.map ? (o.map.size > 6 ? 345 : 300) : 215), ref: 600 };
 }
 
 const parse = (str) => {
@@ -130,8 +132,8 @@ print(two_sum([1, 2, 3], 100))      # []`,
   ],
   create() {
     let nums = [2, 7, 11, 15];
-    const sample = () => {
-      const n = rnd(4, 7), a = [];
+    const sample = (max = 7) => {
+      const n = rnd(4, max), a = [];
       while (a.length < n) { const v = rnd(1, 30); if (!a.includes(v)) a.push(v); }
       return a;
     };
@@ -143,8 +145,8 @@ print(two_sum([1, 2, 3], 100))      # []`,
         label: 'nums', hint: `2 to ${MAX} whole numbers`,
         get: () => nums.join(', '),
         set(str) { nums = parse(str); },
-        random() {
-          nums = sample();
+        random(op, max) {
+          nums = sample(max);
           // Pick a target that has an answer, so the walk-through ends with a match.
           const i = rnd(0, nums.length - 2), j = rnd(i + 1, nums.length - 1);
           return { target: nums[i] + nums[j] };

@@ -1,5 +1,5 @@
 // A lesson: the visualizer with synced code, the explanation, a playground, costs and a quiz.
-import { $, $$, esc, clip, plain } from '../ui/dom.js';
+import { $, $$, esc, clip, plain, reducedMotion } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { crumbs } from '../ui/layout.js';
 import { pager, qrow, wireChecks } from '../ui/common.js';
@@ -88,6 +88,11 @@ export function mount(root, { T }) {
   function renderArgs(keep = {}) {
     $('#args', root).innerHTML = argsHTML(T, op, { ...defaultArgs(T, inst, op), ...keep });
   }
+  // On a small screen the drawing can be below the fold: bring it up, so that Run visibly does something.
+  const reveal = () => {
+    const stage = $('#lesson .stage', root), box = stage.getBoundingClientRect();
+    if (box.top < 60 || box.bottom + 90 > innerHeight) stage.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
   function run(autoplay = true) {
     // An operation may change the data (push, insert); show that, unless the learner is typing.
     const untouched = dataForm && dataForm.elements.data.value === synced;
@@ -101,6 +106,7 @@ export function mount(root, { T }) {
     try {
       const frames = inst.run(op, args);
       player.load([{ scene: before, msg: 'Before: the data as it is now.', tag: null }, ...frames], { autoplay });
+      if (autoplay) reveal();
       if (untouched) syncData();
     } catch (e) {
       if (!(e instanceof UserError)) console.error(e);

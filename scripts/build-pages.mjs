@@ -88,7 +88,8 @@ export async function renderPage(template, p, { SITE, shell, structuredData, ldJ
     `<meta property="og:title" content="${esc(p.title)}">`, `<meta property="og:description" content="${esc(p.description)}">`, `<meta property="og:url" content="${url}">`,
     `<meta property="og:image" content="${image}">`, '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta property="og:image:alt" content="AlgoLab: understand algorithms, don\'t just memorize them">',
     '<meta name="twitter:card" content="summary_large_image">', `<meta name="twitter:title" content="${esc(p.title)}">`, `<meta name="twitter:description" content="${esc(p.description)}">`, `<meta name="twitter:image" content="${image}">`,
-    ...(await modulesFor(p.path)).map((m) => `<link rel="modulepreload" href="${m}">`),
+    // The page is already drawn from HTML and CSS, so its scripts should not compete with them.
+    ...(await modulesFor(p.path)).map((m) => `<link rel="modulepreload" href="${m}" fetchpriority="low">`),
     ...structuredData(p).map((d) => `<script type="application/ld+json">${ldJSON(d)}</script>`)].join('\n  ');
   const kind = p.path.split('/')[1] || 'home';
   const body = shell(p.active, p.html).replace('<main id="view" class="wrap" tabindex="-1">', `<main id="view" class="wrap" tabindex="-1" data-page="${p.path}" data-kind="${kind}">`);

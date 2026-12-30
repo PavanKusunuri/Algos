@@ -73,7 +73,7 @@ const interview = () => `<section class="sec" aria-labelledby="h-int">
       ${sample.statement}
       <ol class="hints" id="samplehints" aria-live="polite"></ol>
       <button type="button" class="hintbtn" id="samplehint">Show hint 1</button>
-      <p class="note"><a href="${questionPath(sample.n)}">Solve it, with tests ${icon('arrow')}</a></p>
+      <p class="more"><a href="${questionPath(sample.n)}">Solve it, with tests ${icon('arrow')}</a></p>
     </div>
   </div>
 </section>`;
@@ -128,8 +128,9 @@ export function mount(root) {
   // Hero: Two Sum, playing on a loop (unless the visitor prefers less motion).
   const inst = twosum.create();
   const hp = new Player($('#heroviz', root), {
-    minWidth: 520, minHeight: 230, maxHeight: 330, pauseOffscreen: true,
-    loop: (p) => { const args = inst.data.random(); p.load(inst.run('hash', args), { autoplay: true }); },
+    minWidth: 520, minHeight: 280, maxHeight: 280, pauseOffscreen: true, // the CSS reserves this height
+    // four numbers, so the new drawing still fits a phone screen
+    loop: (p) => { const args = inst.data.random('hash', 4); p.load(inst.run('hash', args), { autoplay: true }); },
   });
   players.push(hp);
   hp.load(inst.run('hash', { target: 9 }), { autoplay: !reducedMotion() });

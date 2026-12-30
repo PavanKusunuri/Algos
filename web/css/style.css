@@ -9,6 +9,8 @@
   --node: #1a2a52; --node-s: #4f6cb8; --stage: #0a1124; --grid: rgba(120, 150, 255, .07);
   --code-bg: #0a1022; --kw: #c4b5fd; --str: #86efac; --num: #fdba74; --com: #8190b5; --fn: #7dd3fc;
   --c1: #38bdf8; --c2: #f472b6; --c3: #fbbf24; --c4: #34d399;
+  /* growth curves in the Big-O explorer, O(1) to O(2^n) */
+  --g1: #34d399; --g2: #2dd4bf; --g3: #38bdf8; --g4: #fbbf24; --g5: #fb7185; --g6: #c084fc;
   --r: 12px; --rs: 8px;
   --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -22,6 +24,7 @@
   --node: #e3ebff; --node-s: #5c7fd6; --stage: #fbfcff; --grid: rgba(40, 70, 160, .08);
   --code-bg: #f7f9fe; --kw: #6d28d9; --str: #126a32; --num: #9a3412; --com: #56648c; --fn: #03598a;
   --c1: #036193; --c2: #a7155a; --c3: #8a4b08; --c4: #046c4e;
+  --g1: #046c4e; --g2: #0f766e; --g3: #036193; --g4: #8a4b08; --g5: #b0113a; --g6: #7e22ce;
   color-scheme: light;
 }
 
@@ -281,6 +284,9 @@ pre.code { margin: 0; padding: 10px 0; overflow: auto; max-height: 520px; backgr
 .ln .no { flex: none; width: 36px; padding-right: 12px; text-align: right; color: var(--faint); user-select: none; }
 .ln.hl { background: color-mix(in srgb, var(--accent) 18%, transparent); border-left-color: var(--accent); }
 .ln.hl .no { color: var(--accent); font-weight: 700; }
+.ln.hl .c { color: var(--mute); }
+/* a link inside a heading must not rely on its colour alone */
+:is(h2, h3) > a:not([class]) { text-decoration: underline; text-underline-offset: 4px; }
 .k { color: var(--kw); } .s { color: var(--str); } .n:not(g) { color: var(--num); } .c { color: var(--com); font-style: italic; } .f { color: var(--fn); }
 .codeh { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 10px; background: var(--card2); border-bottom: 1px solid var(--line); }
 .codeh .sm { min-height: 30px; padding: 3px 9px; margin-left: auto; }
@@ -303,7 +309,7 @@ pre.code { margin: 0; padding: 10px 0; overflow: auto; max-height: 520px; backgr
 /* ---------------------------------------------------------------- visualization player */
 .player { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 18px; }
 .player.nocode, .player.compact { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
-.stage { position: relative; height: 320px; overflow-x: auto; overflow-y: hidden; background: var(--stage) radial-gradient(var(--grid) 1px, transparent 1px); background-size: 22px 22px; transition: height .3s ease; }
+.stage { scroll-margin-top: 112px; position: relative; height: 320px; overflow-x: auto; overflow-y: hidden; background: var(--stage) radial-gradient(var(--grid) 1px, transparent 1px); background-size: 22px 22px; transition: height .3s ease; }
 .stage > svg { display: block; width: 100%; height: 100%; min-width: 600px; max-width: none; }
 .compact .stage { height: 260px; }
 .compact .stage > svg { min-width: 500px; }
@@ -321,6 +327,13 @@ pre.code { margin: 0; padding: 10px 0; overflow: auto; max-height: 520px; backgr
 .spd { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--faint); }
 .spd input { width: 80px; }
 .varbox { padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+/* The home page demo plays by itself: keep room for its tallest step, so the page never jumps. */
+#heroviz .stage { height: 280px; }
+#heroviz .narr { min-height: 124px; }
+#heroviz .varbox { min-height: 104px; }
+#heroviz .varbox[hidden] { display: block !important; visibility: hidden; }
+@media (max-width: 560px) { #heroviz .narr { min-height: 152px; } }
+@media (max-width: 370px) { #heroviz .narr { min-height: 176px; } #heroviz .varbox { min-height: 136px; } }
 .varh { display: block; margin-bottom: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .var { display: flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--rs); background: var(--card2); font: .82rem var(--mono); }
@@ -650,7 +663,7 @@ dialog.search::backdrop { background: rgba(3, 6, 14, .66); }
   .block { padding: 15px 14px; }
   .btn { flex: 1 1 auto; }
   .btn.sm-btn { flex: 0 0 auto; }
-  .spd > span { display: none; }
+  .spd input { width: 64px; }
   .transport .scrub { flex-basis: 100%; order: 5; }
   .transport .spd { margin-left: auto; }
   .narr { flex-direction: column; gap: 6px; }
