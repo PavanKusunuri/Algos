@@ -1,5 +1,5 @@
 import { fr, need, rnd, numberList } from '../kit.js';
-import { cells, tags, note, sc, label } from '../arrview.js';
+import { cells, tags, note, sc } from '../arrview.js';
 const mkArr = () => { const s = new Set(); while (s.size < 7) s.add(rnd(1, 20)); return [...s].sort((a, b) => a - b); };
 
 export default {
@@ -160,7 +160,7 @@ print(max_area([1, 8, 6, 2, 5, 4, 8, 3, 7]))  # 49`,
           while (l < r) {
             Object.assign(V, { l, r, sum: a[l] + a[r] });
             const s = a[l] + a[r], P = [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], win = [l, r];
-            snap(`<code>${a[l]} + ${a[r]} = ${s}</code> — compare with the target ${T}.`, 'sum', { ptrs: P, cls: { [l]: 'compare', [r]: 'compare' }, win: [0, a.length - 1].map((_, k) => (k ? r : l)) });
+            snap(`<code>${a[l]} + ${a[r]} = ${s}</code> — compare with the target ${T}.`, 'sum', { ptrs: P, cls: { [l]: 'compare', [r]: 'compare' }, win });
             if (s === T) { snap(`<b>${s} = ${T}</b> → found the pair <b>${a[l]}</b> and <b>${a[r]}</b> (indices ${l}, ${r}).`, 'found', { ptrs: P, cls: { [l]: 'found', [r]: 'found' }, note: `${a[l]} + ${a[r]} = ${T}` }); return F; }
             if (s < T) { snap(`${s} < ${T}: too small. ${a[l]} is too small to pair with <i>anything</i> left (even the biggest, ${a[r]}, fell short) → <b>l++</b>.`, 'left', { ptrs: P, cls: { [l]: 'swap' }, win: [l, r] }); l++; }
             else { snap(`${s} > ${T}: too big. ${a[r]} is too big to pair with anything left → <b>r--</b>.`, 'right', { ptrs: P, cls: { [r]: 'swap' }, win: [l, r] }); r--; }

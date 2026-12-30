@@ -6,7 +6,7 @@ import { badge, DIFF, progressBar } from '../ui/common.js';
 import { PROBLEMS } from '../blind75-data.js';
 import { TITLE, questionPath } from '../routes.js';
 import { studyOrder } from '../stages.js';
-import { CATALOG, QTOPICS, bySlug, loadSolved, setSolved, loadExercises, loadLessons, exportProgress, importProgress, canSave } from '../progress.js';
+import { CATALOG, QTOPICS, loadSolved, setSolved, loadExercises, loadLessons, exportProgress, importProgress, canSave } from '../progress.js';
 import guide from '../data/guide.js';
 import stages from '../data/exercises.js';
 import topics from '../data/topics.js';

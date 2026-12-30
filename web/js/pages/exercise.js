@@ -1,5 +1,5 @@
 // One exercise: the task and examples, an editor with its tests, hints, and two solutions.
-import { $, $$, esc, store, clip } from '../ui/dom.js';
+import { $, esc, store, clip } from '../ui/dom.js';
 import { crumbs } from '../ui/layout.js';
 import { codeLines, hintsHTML, wireHints, pager } from '../ui/common.js';
 import { editorHTML, createEditor } from '../ui/editor.js';

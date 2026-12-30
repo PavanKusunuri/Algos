@@ -1,4 +1,4 @@
-import { sc, fr, need, rnd, numberList } from '../kit.js';
+import { sc, fr, rnd, numberList } from '../kit.js';
 const N = 15; // the size of a generated array
 
 function view(a, { cls = {}, ptrs = [], dimBefore = -1, dimAfter = a.length, note = '' } = {}) {
@@ -7,7 +7,7 @@ function view(a, { cls = {}, ptrs = [], dimBefore = -1, dimAfter = a.length, not
   a.forEach((v, i) => nodes.push({ id: 'c' + i, shape: 'rect', x: X(i), y: 120, w: 46, h: 54, text: v, cls: (i <= dimBefore || i >= dimAfter ? 'dim ' : '') + (cls[i] || ''), fs: 15 }));
   a.forEach((v, i) => nodes.push({ id: 'i' + i, shape: 'text', x: X(i), y: 162, text: i, cls: 'idx', fs: 11 }));
   const lane = {};
-  ptrs.forEach((p) => { const k = lane[p.slot] = (lane[p.slot] ?? -1) + 1; nodes.push({ id: 'p' + p.name, shape: 'tag', x: X(p.slot), y: 186 + k * 30, text: p.name, dir: 'up', cls: p.cls || 'c1' }); });
+  ptrs.forEach((p) => { const k = lane[p.slot] = (lane[p.slot] ?? -1) + 1; nodes.push({ id: 'p' + p.name, shape: 'tag', x: X(p.slot), y: 194 + k * 30, text: p.name, dir: 'up', cls: p.cls || 'c1' }); });
   if (note) nodes.push({ id: 'note', shape: 'text', x: 430, y: 30, text: note, cls: 'big', fs: 17 });
   return sc(nodes, [], 860, 270);
 }

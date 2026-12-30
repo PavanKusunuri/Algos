@@ -45,7 +45,7 @@ print(largest([3, 9, 2]))  # (9, 1)`,
     slug: 'time-complexity', name: 'Time complexity', stage: 'foundation', level: 'Beginner', minutes: 30, prereqs: ['programming-fundamentals'],
     intro: 'Time complexity counts how the number of steps grows as the input grows, not how many seconds a laptop takes. It is the first thing an interviewer asks about any solution.',
     idea: ['A loop over n items costs n steps; a loop inside a loop costs n × n.', 'Steps that run one after the other add up, and only the biggest term matters.', 'Cutting the remaining input in half on every step costs log n.'],
-    lesson: null, prep: 1, patterns: [], questions: [52, 66, 1], exercises: ['fib'],
+    lesson: null, prep: 1, patterns: [], questions: [52, 66, 1], exercises: ['fib'], explorer: '/big-o', see: 'binarysearch',
     js: `// Same question, two costs: does the array hold a duplicate?
 function hasDuplicateSlow(a) {           // O(n²): every pair
   for (let i = 0; i < a.length; i++)
@@ -83,7 +83,7 @@ def has_duplicate(a):             # O(n): one pass with a set
     slug: 'space-complexity', name: 'Space complexity', stage: 'foundation', level: 'Beginner', minutes: 20, prereqs: ['time-complexity'],
     intro: 'Space complexity counts the extra memory an algorithm needs on top of its input. It is often what you trade to save time, so say both numbers together.',
     idea: ['A few counters are O(1), however long the input is.', 'A copy, a set or a map of the input is O(n).', 'Recursion uses the call stack: its depth counts as memory.'],
-    lesson: null, prep: 1, patterns: [], questions: [51, 27, 73], exercises: ['rotatearray'],
+    lesson: null, prep: 1, patterns: [], questions: [51, 27, 73], exercises: ['rotatearray'], explorer: '/big-o', see: 'recursion',
     js: `// O(n) extra space: builds a new array.
 const reversedCopy = (a) => a.map((_, i) => a[a.length - 1 - i]);
 

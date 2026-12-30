@@ -8,7 +8,7 @@ import { codeFor, loadTopic, opLabel, defaultArgs } from '../viz/run.js';
 import { sandboxHTML, mountSandbox } from '../ui/sandbox.js';
 import { TITLE, SITE } from '../routes.js';
 import { UserError } from '../kit.js';
-import { STAGES, ROADMAP, BY_SLUG, hubPath, hubForLesson } from '../roadmap-data.js';
+import { STAGES, BY_SLUG, hubPath, hubForLesson } from '../roadmap-data.js';
 import { loadLessons, setLesson, loadQuiz, setQuizAnswer, clearQuiz, loadGuideDone } from '../progress.js';
 import TOPICS from '../data/topics.js';
 import guide from '../data/guide.js';

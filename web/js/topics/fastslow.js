@@ -1,4 +1,4 @@
-import { fr, need, rnd } from '../kit.js';
+import { fr, need } from '../kit.js';
 import { sc } from '../kit.js';
 import { note } from '../arrview.js';
 

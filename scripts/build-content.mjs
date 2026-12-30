@@ -85,6 +85,7 @@ export function inline(text) {
   s = s.replace(/\*\*([^*]+?)\*\*/g, '<b>$1</b>');
   s = s.replace(/(^|[^*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)/g, '$1<i>$2</i>');
   if (/(^|[^\\])\*\*/.test(s)) throw new Error(`build-content: unbalanced ** in: ${text}`);
+  // eslint-disable-next-line no-control-regex -- NUL marks where a code span was set aside
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
 }
 

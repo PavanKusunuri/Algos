@@ -370,7 +370,6 @@ print(list(lst))     # [9, 7, 3, 1]`,
             vars();
             const P = (extra = []) => [...(prev ? [{ name: 'prev', id: prev.id, up: false, cls: 'c3' }] : []), ...(curr ? [{ name: 'curr', id: curr.id, up: false }] : []), ...extra];
             snap(F, `Reverse by walking once and flipping each <code>next</code> arrow. Start with <code>prev = null</code>, <code>curr = head</code>.`, 'start', { ptrs: P(), cls: { [curr.id]: 'active' } });
-            const origSlot = new Map(o.map((x) => [x.id, x.slot]));
             let done = 0;
             while (curr) {
               const nxt = curr.next === 'nil' ? null : items.find((i) => i.id === curr.next);
@@ -388,8 +387,6 @@ print(list(lst))     # [9, 7, 3, 1]`,
             // final layout in new order
             const rev = o.slice().reverse();
             rev.forEach((it, i) => { it.slot = i; });
-            // the node that used to be last now needs "nil" slot logic: handled by n
-            for (const it of o) if (it.next === 'nil') it.next = 'nil';
             snap(F, `Reversed in one pass: <b>O(n)</b> time, <b>O(1)</b> extra space. Brute force would copy the values into an array and rebuild the list: O(n) extra space.`, 'head');
             break;
           }

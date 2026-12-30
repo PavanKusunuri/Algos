@@ -5,14 +5,12 @@ const ty = (i) => 44 + Math.floor(Math.log2(i + 1)) * 62;
 
 function view(a, { cls = {}, out = null, note = null } = {}) {
   const nodes = [], edges = [];
-  const levels = Math.max(1, Math.floor(Math.log2(Math.max(1, a.length))) + 1);
   const ay = 44 + 4 * 62 + 24;
   a.forEach((it, i) => {
     nodes.push({ id: 'h' + it.id, shape: 'circle', x: tx(i), y: ty(i), w: 42, h: 42, text: it.v, cls: cls[it.id] || '' });
     if (i > 0) edges.push({ id: 'e' + it.id, a: 'h' + a[(i - 1) >> 1].id, b: 'h' + it.id, arrow: false });
   });
   // array strip
-  const cw = Math.min(54, 800 / Math.max(a.length, 1));
   nodes.push({ id: 'albl', shape: 'text', x: 24, y: ay - 30, text: 'as an array:', cls: 'idx', anchor: 'start' });
   a.forEach((it, i) => {
     nodes.push({ id: 'a' + it.id, shape: 'rect', x: 50 + i * 56, y: ay + 6, w: 48, h: 40, text: it.v, cls: cls[it.id] || '', fs: 15 });

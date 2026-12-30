@@ -86,7 +86,7 @@ const patterns = () => `<section class="sec" aria-labelledby="h-pat">
 
 const exercises = () => `<section class="sec" aria-labelledby="h-ex">
   <div class="split">
-    <div><div class="sechead"><h2 id="h-ex">Write code, run it, see what failed</h2><p>${facts.exercises} warm-up exercises and most of the interview questions come with tests that run right in your browser. JavaScript in the editor, with JavaScript and Python solutions to compare against.</p></div>
+    <div><div class="sechead"><h2 id="h-ex">Write code, run it, see what failed</h2><p>Tests run right in your browser. Answer most interview questions in JavaScript or Python, or start smaller with ${facts.exercises} JavaScript warm-ups.</p></div>
       <div class="actions"><a class="btn" href="/exercises">Start the warm-ups</a><a class="btn ghost" href="/exercises/reversestring">Try the first one</a></div></div>
     <div class="panel mockrun" aria-label="Example of a test run">
       <div class="codeh"><span class="ttl">reversestring / index.js</span></div>

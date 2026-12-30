@@ -1,7 +1,6 @@
 // One interview question, in the order you would work through it: the problem, help in layers,
 // your own attempt, the approaches, a walk-through, and only then the code.
 import { $, $$, esc, clip, plain } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { crumbs } from '../ui/layout.js';
 import { badge, codeBlock, wireCopy, hintsHTML, wireHints, pager } from '../ui/common.js';
 import { solveHTML, mountSolve } from '../ui/solve.js';
@@ -63,7 +62,6 @@ const SECTIONS = (q) => [['problem', 'Problem'], q.spec && q.spec.mode !== 'cust
 
 export function view({ q }) {
   const at = QUESTIONS.findIndex((x) => x.n === q.n), prev = QUESTIONS[at - 1], next = QUESTIONS[at + 1];
-  const best = q.approaches[q.approaches.length - 1];
   const trail = [['Interview guide', '/guide'], [STAGE_NAMES[q.part], `/guide/part/${q.part}`], [q.title, questionPath(q.n)]];
   return {
     title: TITLE.question(q),

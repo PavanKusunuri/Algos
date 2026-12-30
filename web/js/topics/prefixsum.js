@@ -1,5 +1,5 @@
-import { fr, need, rnd, numberList, randomList } from '../kit.js';
-import { cells, tags, note, sc } from '../arrview.js';
+import { fr, need, numberList, randomList } from '../kit.js';
+import { cells, note, sc } from '../arrview.js';
 
 export default {
   id: 'prefixsum', group: 'Patterns', title: 'Prefix Sum', icon: '∑', color: '#f472b6',

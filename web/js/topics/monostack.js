@@ -1,5 +1,5 @@
-import { fr, need, rnd, numberList, randomList } from '../kit.js';
-import { cells, tags, note, sc } from '../arrview.js';
+import { fr, rnd, numberList, randomList } from '../kit.js';
+import { cells, note, sc } from '../arrview.js';
 
 export default {
   id: 'monostack', group: 'Patterns', title: 'Monotonic Stack', icon: '📶', color: '#fb923c',
