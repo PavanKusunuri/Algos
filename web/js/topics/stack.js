@@ -1,5 +1,5 @@
-import { sc, fr, need } from '../kit.js';
-const CX = 190, BASE = 330, STEP = 50, MAX = 7;
+import { sc, fr, need, rnd, numberList, randomList } from '../kit.js';
+const CX = 190, BASE = 330, STEP = 44, MAX = 7;
 const Y = (i) => BASE - 26 - i * STEP;
 
 function view(items, { cls = {}, hover = null, out = null, str = null, strCls = {}, verdict = null, ptr = true, aux = null, auxCls = {}, outStr = null, size = true } = {}) {
@@ -9,16 +9,17 @@ function view(items, { cls = {}, hover = null, out = null, str = null, strCls = 
     { id: 'wb', shape: 'rect', x: CX, y: BASE + 4, w: 200, h: 8, cls: 'wall' },
   ];
   items.forEach((it, i) => nodes.push({ id: 's' + it.id, shape: 'rect', x: CX, y: Y(i), w: 160, h: 42, text: it.v, cls: cls[it.id] || '' }));
-  if (hover) nodes.push({ id: 's' + hover.id, shape: 'rect', x: CX, y: Y(MAX) - 4, w: 160, h: 42, text: hover.v, cls: hover.cls || 'new' });
+  if (hover) nodes.push({ id: 's' + hover.id, shape: 'rect', x: CX, y: Math.max(22, Y(items.length) - 50), w: 160, h: 42, text: hover.v, cls: hover.cls || 'new' });
   if (ptr) nodes.push({ id: 'top', shape: 'tag', x: CX + 160, y: items.length ? Y(items.length - 1) : BASE - 26, text: items.length ? 'top' : 'empty', dir: 'left', cls: 'c1' });
   if (out) nodes.push({ id: 'out', shape: 'text', x: 560, y: 190, text: out, cls: 'big found', anchor: 'middle' });
+  const x0 = Math.min(520, 830 - Math.max(0, (str || '').length - 1) * 38);
   if (str) {
-    nodes.push({ id: 'strlbl', shape: 'text', x: 420, y: 60, text: 'input:', cls: 'idx', anchor: 'start' });
-    [...str].forEach((c, i) => nodes.push({ id: 'ch' + i, shape: 'rect', x: 520 + i * 38, y: 60, w: 32, h: 40, text: c, cls: strCls[i] || '', fs: 18 }));
+    nodes.push({ id: 'strlbl', shape: 'text', x: x0 - 18, y: 24, text: 'input:', cls: 'idx', anchor: 'start' });
+    [...str].forEach((c, i) => nodes.push({ id: 'ch' + i, shape: 'rect', x: x0 + i * 38, y: 60, w: 32, h: 40, text: c, cls: strCls[i] || '', fs: 18 }));
   }
   if (outStr) {
-    nodes.push({ id: 'olbl', shape: 'text', x: 420, y: 140, text: 'output:', cls: 'idx', anchor: 'start' });
-    outStr.forEach((o, i) => nodes.push({ id: o.id, shape: 'rect', x: 520 + i * 38, y: 140, w: 32, h: 40, text: o.v, cls: 'sorted', fs: 18 }));
+    nodes.push({ id: 'olbl', shape: 'text', x: x0 - 18, y: 108, text: 'output:', cls: 'idx', anchor: 'start' });
+    outStr.forEach((o, i) => nodes.push({ id: o.id, shape: 'rect', x: x0 + i * 38, y: 140, w: 32, h: 40, text: o.v, cls: 'sorted', fs: 18 }));
   }
   if (aux) {
     const AX = 560;
@@ -228,30 +229,43 @@ for t in ['{[()]}', '([)]', '((', '']:
   ],
   create() {
     let uid = 0, items;
-    const setup = () => { uid = 0; items = [4, 8, 2].map((v) => ({ id: uid++, v })); };
+    const fill = (values) => { uid = 0; items = values.map((v) => ({ id: uid++, v })); };
+    const setup = () => fill([4, 8, 2]);
     setup();
     return {
       scene: () => view(items),
       reset: setup,
+      data: {
+        ops: ['push', 'pop', 'peek'], label: 'stack (bottom to top)', hint: 'Up to 6 whole numbers. Leave it empty to start with an empty stack.',
+        get: () => items.map((x) => x.v).join(', '),
+        set(str) { fill(numberList(str, { min: 0, max: MAX - 1 })); },
+        random() { fill(randomList(rnd(2, 5))); },
+      },
       run(op, a) {
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(items, o), msg, tag));
+        const V = {};
+        const F = [], snap = (msg, tag, o) => F.push(fr(view(items, o), msg, tag, V));
         switch (op) {
           case 'push': {
             const it = { id: uid++, v: a.value };
+            Object.assign(V, { value: a.value, size: items.length });
             if (items.length >= MAX) { snap(`The stack already holds ${MAX} items (this demo's limit). Pushing now would <b>overflow</b>: pop something first.`, 'full', { cls: { [items[items.length - 1].id]: 'swap' } }); break; }
             snap(`Is there room? ${items.length} of ${MAX} slots are used, so yes.`, 'full');
             snap(`Push <b>${a.value}</b>: a new plate is lowered onto the stack.`, 'push', { hover: it });
             items.push(it);
+            V.size = items.length;
             snap(`<b>${a.value}</b> sits on top and <code>top</code> points to it. Nothing underneath moved, so push is <b>O(1)</b>.`, 'top', { cls: { [it.id]: 'found' } });
             break;
           }
           case 'pop': {
             if (!items.length) { snap(`The stack is empty: nothing to pop (JS returns <code>undefined</code>, Python's <code>list.pop()</code> would raise). Always check first.`, 'empty'); break; }
             const it = items[items.length - 1];
+            V.size = items.length;
             snap(`Check the stack isn't empty: it has ${items.length} item${items.length > 1 ? 's' : ''}.`, 'empty');
+            V.top = it.v;
             snap(`Read the <b>top</b> item: <b>${it.v}</b>. Only the top can be removed.`, 'read', { cls: { [it.id]: 'active' } });
             snap(`Remove it from the top.`, 'pop', { cls: { [it.id]: 'swap' } });
             items.pop();
+            V.size = items.length;
             snap(`Return <b>${it.v}</b>. ${items.length ? `<b>${items[items.length - 1].v}</b> is the new top.` : 'The stack is now empty.'} <b>O(1)</b>.`, 'done', { out: 'popped → ' + it.v, cls: items.length ? { [items[items.length - 1].id]: 'found' } : {} });
             break;
           }
@@ -259,23 +273,26 @@ for t in ['{[()]}', '([)]', '((', '']:
             if (!items.length) { snap(`Empty stack: nothing to peek at.`, 'empty'); break; }
             const it = items[items.length - 1];
             snap(`The stack isn't empty, so there is a top item.`, 'empty');
+            V.top = it.v;
             snap(`Peek: look at the top (<b>${it.v}</b>) without removing it. The stack is unchanged.`, 'peek', { cls: { [it.id]: 'active' }, out: 'top = ' + it.v });
             break;
           }
           case 'reverse': {
-            const word = String(a.word || '').slice(0, 8);
-            need(word.length > 0, 'Type a word to reverse, e.g. STACK');
+            const word = String(a.word || '');
+            need(word.length > 0 && word.length <= MAX, `Type a word of 1 to ${MAX} letters to reverse, e.g. STACK`);
             const saved = items; items = []; const st = items; const sc2 = {}; const out = [];
-            const o = () => ({ str: word, strCls: { ...sc2 }, outStr: out.slice() });
+            const o = () => { Object.assign(V, { stack: st.map((x) => x.v), out: out.map((x) => x.v).join('') }); return { str: word, strCls: { ...sc2 }, outStr: out.slice() }; };
             snap(`Reverse <b>${word}</b> with a stack: push every letter, then pop them all.`, 'push', o());
             [...word].forEach((ch, i) => {
               sc2[i] = 'dim';
+              V.ch = ch;
               snap(`Push <b>${ch}</b>.`, 'push', { ...o(), hover: { id: 'c' + i, v: ch } });
               st.push({ id: 'c' + i, v: ch });
             });
             snap(`All ${word.length} letters are in. The <b>last</b> one, <b>${word[word.length - 1]}</b>, is on top.`, 'loop', { ...o(), cls: { ['c' + (word.length - 1)]: 'active' } });
             while (st.length) {
               const it = st.pop(); out.push({ id: 's' + it.id, v: it.v });
+              V.ch = it.v;
               snap(`Pop <b>${it.v}</b> and append it to the output (${out.map((x) => x.v).join('')}).`, 'pop', o());
             }
             snap(`Output: <b>${out.map((x) => x.v).join('')}</b>. LIFO turned the order around. Time O(n), space O(n).`, 'done', { ...o(), verdict: { t: out.map((x) => x.v).join(''), c: 'found' } });
@@ -284,7 +301,7 @@ for t in ['{[()]}', '([)]', '((', '']:
           }
           case 'minstack': {
             const saved = items; items = []; const st = items, mins = [];
-            const o = (x = {}) => ({ aux: mins.slice(), ptr: true, ...x });
+            const o = (x = {}) => { Object.assign(V, { values: st.map((y) => y.v), mins: mins.map((y) => y.v) }); return { aux: mins.slice(), ptr: true, ...x }; };
             snap(`A <b>min stack</b> answers <code>getMin()</code> in O(1). Next to the values, keep a second stack: the minimum <i>so far</i> at each level.`, 'push', o());
             const push = (v) => {
               const it = { id: uid++, v }; st.push(it);
@@ -309,16 +326,23 @@ for t in ['{[()]}', '([)]', '((', '']:
           case 'balanced': {
             const str = String(a.text || '').slice(0, 12);
             need(str.length > 0, 'Type some brackets, e.g. {[()]}');
+            let open = 0;
+            for (const ch of str) {
+              if ('([{'.includes(ch)) need(++open <= MAX, `This drawing holds ${MAX} open brackets at once. Close one sooner.`);
+              else if (')]}'.includes(ch) && open) open--;
+            }
             const saved = items; items = []; const st = items; const pairs = { ')': '(', ']': '[', '}': '{' };
             const sc2 = {};
             snap(`Walk through <code>${str}</code> one character at a time.`, 'loop', { str });
             let ok = true;
             for (let i = 0; i < str.length && ok; i++) {
               const ch = str[i];
+              Object.assign(V, { i, ch, stack: st.map((x) => x.v) });
               if ('([{'.includes(ch)) {
                 sc2[i] = 'active';
                 snap(`<b>${ch}</b> is an opening bracket → push it.`, 'open', { str, strCls: { ...sc2 }, hover: { id: 'h' + i, v: ch } });
                 st.push({ id: 'b' + i, v: ch }); sc2[i] = 'found';
+                V.stack = st.map((x) => x.v);
                 snap(`Pushed <b>${ch}</b>.`, 'push', { str, strCls: { ...sc2 } });
               } else if (ch in pairs) {
                 sc2[i] = 'active';
@@ -326,6 +350,7 @@ for t in ['{[()]}', '([)]', '((', '']:
                 snap(`<b>${ch}</b> is a closing bracket — it must match the top of the stack (<b>${top ? top.v : 'empty!'}</b>).`, 'close', { str, strCls: { ...sc2 }, cls: top ? { [top.id]: 'compare' } : {} });
                 if (top && top.v === pairs[ch]) {
                   st.pop(); sc2[i] = 'found';
+                  V.stack = st.map((x) => x.v);
                   snap(`Match! Pop <b>${top.v}</b>.`, 'match', { str, strCls: { ...sc2 } });
                 } else {
                   ok = false; sc2[i] = 'swap';

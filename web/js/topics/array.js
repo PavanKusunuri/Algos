@@ -1,4 +1,4 @@
-import { sc, fr, need } from '../kit.js';
+import { sc, fr, need, rnd, numberList, randomList } from '../kit.js';
 const X = (s) => 70 + s * 76, Y = 120, Y2 = 250, MAX = 10, BASE = 1000;
 
 // items: {id, v, slot, row}. cap: capacity of the current block (row 0). cap2: capacity of a new block (row 1) during a resize.
@@ -176,15 +176,27 @@ print("insert0", round((time.perf_counter() - t) * 1000, 1), "ms")`,
   create() {
     let uid = 0, cap = 5;
     const items = [];
-    const setup = () => { items.length = 0; cap = 5; [7, 3, 9, 1, 5].forEach((v, i) => items.push({ id: uid++, v, slot: i, row: 0 })); };
+    // A block of 5 slots, or 10 when the learner's data is longer than that.
+    const fill = (values) => { items.length = 0; cap = values.length <= 5 ? 5 : MAX; values.forEach((v, i) => items.push({ id: uid++, v, slot: i, row: 0 })); };
+    const setup = () => fill([7, 3, 9, 1, 5]);
     setup();
     const chk = (i, n, msg) => need(Number.isInteger(i) && i >= 0 && i < n, msg || `Index must be between 0 and ${n - 1}`);
     return {
       scene: () => view(items, { cap }),
       reset: setup,
+      data: {
+        label: 'arr', hint: '1 to 8 whole numbers from -99 to 999.',
+        get: () => items.map((x) => x.v).join(', '),
+        set(str) { fill(numberList(str, { max: 8, lo: -99 })); },
+        random(op) {
+          fill(randomList(rnd(4, 7)));
+          return op === 'search' ? { value: items[rnd(0, items.length - 1)].v } : undefined;
+        },
+      },
       run(op, a) {
         const F = [], n = items.length;
-        const snap = (msg, tag, o = {}) => F.push(fr(view(items, { cap, ...o }), msg, tag));
+        const V = {}; // the variables of the code on the right
+        const snap = (msg, tag, o = {}) => F.push(fr(view(items, { cap, ...o }), msg, tag, V));
         // Dynamic-array growth: allocate a block twice the size, copy every item, free the old block.
         const grow = (all = null) => {
           const T = (t) => all || t;
@@ -193,6 +205,7 @@ print("insert0", round((time.perf_counter() - t) * 1000, 1), "ms")`,
           snap(`Allocate a new block with <b>twice</b> the capacity (${cap2}).`, T('alloc'), { cap2 });
           for (const it of items) {
             it.row = 1;
+            Object.assign(V, { i: it.slot });
             snap(`Copy <code>arr[${it.slot}]</code> = ${it.v} into the new block.`, T('copy'), { cap2, cls: { [it.id]: 'active' }, ptrs: [{ name: 'i', slot: it.slot, row: 1 }] });
           }
           snap(`Copied ${items.length} items: this push costs <b>O(n)</b>. Free the old block and use the new one.`, T('swapblock'), { cap2, oldGone: true });
@@ -202,25 +215,32 @@ print("insert0", round((time.perf_counter() - t) * 1000, 1), "ms")`,
         switch (op) {
           case 'access': {
             chk(a.index, n);
+            Object.assign(V, { index: a.index });
             snap(`We want <code>arr[${a.index}]</code>. The array starts at address <b>${BASE}</b> and every number takes 4 bytes.`, 'addr', { addr: true, ptrs: [{ name: 'i', slot: a.index }] });
             snap(`Address = ${BASE} + ${a.index} × 4 = <b>${BASE + 4 * a.index}</b>. One multiplication and one addition, whatever the length.`, 'addr', { addr: true, ptrs: [{ name: 'i', slot: a.index }], cls: { [items[a.index].id]: 'active' } });
+            V['arr[index]'] = items[a.index].v;
             snap(`Jump straight there and read <b>${items[a.index].v}</b>. No loop, so access is <b>O(1)</b>. This is the array's superpower, and why it needs <i>contiguous</i> memory.`, 'read', { addr: true, cls: { [items[a.index].id]: 'found' }, ptrs: [{ name: 'i', slot: a.index }], out: `arr[${a.index}] = ${items[a.index].v}` });
             break;
           }
           case 'push': {
             need(n < MAX, `This demo holds up to ${MAX} items. Remove one first.`);
-            if (n === cap) grow();
+            Object.assign(V, { value: a.value, length: n, capacity: cap });
+            if (n === cap) { grow(); delete V.i; V.capacity = cap; }
             else snap(`Is there a free slot? Length ${n} < capacity ${cap}, so yes.`, 'full');
             const it = { id: uid++, v: a.value, slot: items.length, row: 0 }; items.push(it);
+            V.length = items.length;
             snap(`Write <b>${a.value}</b> into index ${it.slot}. No shifting needed, so this step is <b>O(1)</b>.`, 'place', { cls: { [it.id]: 'found' } });
             break;
           }
           case 'insert': {
             need(n < MAX, `This demo holds up to ${MAX} items. Remove one first.`);
             chk(a.index, n + 1, `Index must be between 0 and ${n}`);
+            Object.assign(V, { index: a.index, value: a.value, length: n });
             if (n === cap) grow('grow');
+            delete V.i; V.length = n + 1;
             snap(`Insert <b>${a.value}</b> at index ${a.index}. First we need an empty slot there, so everything from index ${a.index} on has to move right, starting from the end.`, 'grow', { ptrs: [{ name: 'i', slot: a.index }] });
             for (let k = n - 1; k >= a.index; k--) {
+              V.i = k + 1;
               snap(`Shift <code>arr[${k}]</code> (${items[k].v}) one slot to the right.`, 'shift', { cls: { [items[k].id]: 'compare' }, ptrs: [{ name: 'i', slot: k }] });
               items[k].slot = k + 1;
               snap(`Moved ${items[k].v} to index ${k + 1}${k > a.index ? '. Next one to the left' : ''}.`, 'loop', { cls: { [items[k].id]: 'swap' }, ptrs: [{ name: 'i', slot: k }] });
@@ -232,21 +252,26 @@ print("insert0", round((time.perf_counter() - t) * 1000, 1), "ms")`,
           case 'remove': {
             chk(a.index, n);
             const it = items[a.index];
+            Object.assign(V, { index: a.index, length: n });
             snap(`Remove index ${a.index} (value ${it.v}). Arrays can't have holes, so later items must shift left to close the gap.`, 'loop', { cls: { [it.id]: 'swap' }, ptrs: [{ name: 'i', slot: a.index }] });
             items.splice(a.index, 1);
             snap(`${it.v} is gone. Index ${a.index} is now an empty gap.`, 'shift', { ptrs: [{ name: 'i', slot: a.index }] });
             for (let k = a.index; k < items.length; k++) {
+              V.i = k;
               snap(`Shift <code>arr[${k + 1}]</code> (${items[k].v}) one slot left.`, 'shift', { cls: { [items[k].id]: 'compare' }, ptrs: [{ name: 'i', slot: k + 1 }] });
               items[k].slot = k;
               snap(`${items[k].v} now sits at index ${k}.`, 'loop', { cls: { [items[k].id]: 'swap' } });
             }
+            V.length = items.length;
             snap(`Length shrinks to ${items.length} (capacity stays ${cap}). Cost: ${items.length - a.index} shift${items.length - a.index === 1 ? '' : 's'}, so remove is <b>O(n)</b>. Removing the <i>last</i> item (pop) needs no shifts: O(1).`, 'shrink');
             break;
           }
           case 'search': {
+            Object.assign(V, { target: a.value });
             snap(`Look for <b>${a.value}</b>. An unsorted array has no shortcut: check every slot in order.`, 'loop');
             let hit = -1;
             for (let i = 0; i < n; i++) {
+              Object.assign(V, { i, 'arr[i]': items[i].v });
               snap(`Check ${i + 1} of ${n}: is <code>arr[${i}]</code> = ${items[i].v} equal to ${a.value}? ${items[i].v === a.value ? 'Yes!' : 'No.'}`, 'check', { cls: { [items[i].id]: items[i].v === a.value ? 'found' : 'compare' }, ptrs: [{ name: 'i', slot: i }] });
               if (items[i].v === a.value) { hit = i; break; }
             }
@@ -257,14 +282,17 @@ print("insert0", round((time.perf_counter() - t) * 1000, 1), "ms")`,
           case 'reverse': {
             need(n > 0, 'The array is empty. Push a few values first.');
             let l = 0, r = n - 1;
+            Object.assign(V, { l, r });
             const P = () => [{ name: 'l', slot: l, cls: 'c1' }, { name: 'r', slot: r, cls: 'c3' }];
             snap(`Reverse in place with <b>two pointers</b>: <code>l</code> at the start, <code>r</code> at the end. No second array, so O(1) extra space.`, 'init', { ptrs: P() });
             while (l < r) {
               const A = items[l], B = items[r];
+              Object.assign(V, { l, r });
               snap(`<code>l &lt; r</code> (${l} &lt; ${r}): swap ${A.v} and ${B.v}.`, 'swap', { ptrs: P(), cls: { [A.id]: 'compare', [B.id]: 'compare' } });
               A.slot = r; B.slot = l; items[l] = B; items[r] = A;
               snap(`Swapped. Move both pointers inward.`, 'move', { ptrs: P(), cls: { [A.id]: 'sorted', [B.id]: 'sorted' } });
               l++; r--;
+              Object.assign(V, { l, r });
             }
             snap(`The pointers met${l === r ? ` at index ${l} (the middle item stays put)` : ''}. Reversed with ${Math.floor(n / 2)} swap${Math.floor(n / 2) === 1 ? '' : 's'}: time <b>O(n)</b>, space <b>O(1)</b>.`, 'done', { out: 'reversed ✓', cls: Object.fromEntries(items.map((x) => [x.id, 'found'])) });
             break;

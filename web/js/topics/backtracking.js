@@ -196,17 +196,19 @@ print(comb_sum([2, 3, 6, 7], 7))               # [[2, 2, 3], [7]]`,
         const F = [];
         if (op === 'queens') {
           const n = Math.round(x.n); need(n >= 4 && n <= 6, 'n must be 4, 5 or 6 (the animation gets long!).');
-          const cols = [], bd = (m, t, cls) => F.push(fr(board(n, cols, { cls }), m, t));
+          const V = { n };
+          const cols = [], bd = (m, t, cls) => F.push(fr(board(n, cols, { cls }), m, t, { ...V, cols }));
           bd(`Place ${n} queens so none attacks another. Go row by row; in each row try the columns left → right.`, 'init', {});
           const why = (r, c) => { for (let rr = 0; rr < cols.length; rr++) { if (cols[rr] === c) return [rr, `same column as the queen in row ${rr}`]; if (Math.abs(cols[rr] - c) === r - rr) return [rr, `same diagonal as the queen in row ${rr}`]; } return null; };
           const place = (r) => {
             if (r === n) { bd(`All ${n} rows have a queen — <b>solved!</b> cols = [${cols.join(', ')}].`, 'solved', Object.fromEntries(cols.map((c, rr) => [`${rr}_${c}`, 'found']))); return true; }
             for (let c = 0; c < n; c++) {
+              Object.assign(V, { row: r, col: c });
               const w = why(r, c);
               if (w) { bd(`Row ${r}, column ${c}: ✗ ${w[1]}.`, 'conflict', { [`${r}_${c}`]: 'swap', [`${w[0]}_${cols[w[0]]}`]: 'compare' }); continue; }
               cols.push(c); bd(`Row ${r}, column ${c} is safe → place a queen.`, 'place', { [`${r}_${c}`]: 'new' });
               if (place(r + 1)) return true;
-              cols.pop(); bd(`Dead end below — <b>backtrack</b>: remove the queen from row ${r}, column ${c} and try the next column.`, 'undo', { [`${r}_${c}`]: 'swap' });
+              cols.pop(); Object.assign(V, { row: r, col: c }); bd(`Dead end below — <b>backtrack</b>: remove the queen from row ${r}, column ${c} and try the next column.`, 'undo', { [`${r}_${c}`]: 'swap' });
             }
             bd(`Row ${r} has no safe column → return to the previous row.`, 'dead', {});
             return false;
@@ -215,7 +217,7 @@ print(comb_sum([2, 3, 6, 7], 7))               # [[2, 2, 3], [7]]`,
         } else {
           const items = [...new Set(String(x.items || '').replace(/\s/g, ''))].slice(0, 4); need(items.length >= 1, 'Enter 1–4 distinct characters, e.g. 123.');
           const path = [], res = [], taken = [];
-          const sn = (m, t, i, o) => F.push(fr(sub(items, path, res, i, { taken: taken.slice(), ...o }), m, t));
+          const sn = (m, t, i, o) => F.push(fr(sub(items, path, res, i, { taken: taken.slice(), ...o }), m, t, { i, path, subsets: res.length }));
           sn(`Every item has two choices: <b>take</b> it or <b>skip</b> it. That makes 2<sup>${items.length}</sup> = ${2 ** items.length} subsets.`, 'init', 0);
           const dfs = (i) => {
             if (i === items.length) { res.push([...path]); sn(`Decided on every item → record <b>{${path.join(', ')}}</b>.`, 'leaf', i, { newest: true }); return; }

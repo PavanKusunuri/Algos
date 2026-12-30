@@ -1,4 +1,4 @@
-import { sc, fr, need } from '../kit.js';
+import { sc, fr, need, rnd, numberList, distinctList } from '../kit.js';
 
 function layout(root) {
   const pos = new Map(); let i = 0, maxD = 0, count = 0;
@@ -35,7 +35,7 @@ export default {
     { id: 'postorder', label: 'post-order', args: [] },
     { id: 'levelorder', label: 'level-order', args: [] },
   ],
-  actions: [{ id: 'random', label: '🎲 Random tree' }],
+  actions: [],
   snippets: {
     insert: { js: `
 insert(node, value) {
@@ -261,24 +261,40 @@ print("sorted input height:", bad.height(), "(vs 3 when balanced)")`,
     const ins = (n, v) => { if (!n) return { id: uid++, v, l: null, r: null }; if (v < n.v) n.l = ins(n.l, v); else if (v > n.v) n.r = ins(n.r, v); return n; };
     const count = (n) => (n ? 1 + count(n.l) + count(n.r) : 0);
     const depth = (n) => (n ? 1 + Math.max(depth(n.l), depth(n.r)) : 0);
-    const setup = () => { uid = 0; root = null; [8, 4, 12, 2, 6, 10, 14].forEach((v) => (root = ins(root, v))); };
+    const fill = (values) => { uid = 0; root = null; values.forEach((v) => (root = ins(root, v))); };
+    const setup = () => fill([8, 4, 12, 2, 6, 10, 14]);
+    // Level by level: inserting the values in this order rebuilds the same tree.
+    const levels = () => { const out = [], q = root ? [root] : []; while (q.length) { const n = q.shift(); out.push(n.v); if (n.l) q.push(n.l); if (n.r) q.push(n.r); } return out; };
     setup();
-    const actions = {
-      random() { uid = 0; root = null; const s = new Set(); while (s.size < 9) s.add(1 + Math.floor(Math.random() * 30)); [...s].forEach((v) => (root = ins(root, v))); return [fr(view(root), 'A new random tree. Insert order decides its shape!', 'empty')]; },
-    };
     return {
       scene: () => view(root),
       reset: setup,
-      action: (id) => actions[id](),
+      data: {
+        label: 'values (inserted in order)', hint: '1 to 12 different whole numbers. The order you type them decides the shape of the tree.',
+        get: () => levels().join(', '),
+        set(str) {
+          const list = numberList(str, { max: 12, lo: -99 });
+          need(new Set(list).size === list.length, 'A binary search tree stores each value once, so make them different.');
+          fill(list);
+        },
+        random(op) {
+          fill(distinctList(9, 1, 30));
+          const all = levels();
+          return op === 'search' || op === 'delete' ? { value: all[rnd(0, all.length - 1)] } : undefined;
+        },
+      },
       run(op, a) {
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(root, o), msg, tag));
+        const V = {};
+        const F = [], snap = (msg, tag, o) => F.push(fr(view(root, o), msg, tag, V));
         if (op === 'insert' || op === 'search' || op === 'delete') {
           const v = a.value;
           if (op === 'insert') { need(count(root) < 15, 'Demo tree holds up to 15 nodes.'); need(depth(root) < 5 || true, ''); }
           const path = {}; const ecls = {};
           let n = root, par = null;
+          Object.assign(V, { value: v, 'node.val': n?.v });
           snap(op === 'insert' ? `Insert <b>${v}</b>: start at the root and decide left or right.` : op === 'search' ? `Search for <b>${v}</b>: start at the root.` : `Delete <b>${v}</b>: first find it, starting at the root.`, op === 'insert' ? 'cmp' : op === 'search' ? 'loop' : null, n ? { cls: { [n.id]: 'active' } } : {});
           while (n) {
+            V['node.val'] = n.v;
             path[n.id] = 'active';
             if (v === n.v) break;
             const left = v < n.v;
@@ -316,6 +332,7 @@ print("sorted input height:", bad.height(), "(vs 3 when balanced)")`,
               let s = n.r; const sp = [s.id]; while (s.l) { s = s.l; sp.push(s.id); }
               snap(`<b>Two children</b>. Find the in-order successor: smallest value in the right subtree → <b>${s.v}</b>.`, 'two', { cls: { [n.id]: 'swap', [s.id]: 'compare' } });
               const sv = s.v; n.v = sv;
+              Object.assign(V, { successor: sv, 'node.val': sv });
               snap(`Copy <b>${sv}</b> into the node…`, 'copy', { cls: { [n.id]: 'found', [s.id]: 'compare' } });
               n.r = del(n.r, sv) ;
               snap(`…then remove the original ${sv} node from the right subtree.`, 'copy', { cls: { [n.id]: 'found' } });
@@ -326,8 +343,8 @@ print("sorted input height:", bad.height(), "(vs 3 when balanced)")`,
         // traversals
         need(root, 'Tree is empty.');
         const out = []; const done = {};
-        const visit = (m, msg) => { out.push(m.v); done[m.id] = 'found'; snap(msg || `Visit <b>${m.v}</b> → output.`, 'visit', { cls: { ...done, [m.id]: 'active' }, out: out.slice() }); };
-        const show = (m, msg, tag) => snap(msg, tag, { cls: { ...done, [m.id]: 'compare' }, out: out.slice() });
+        const visit = (m, msg) => { out.push(m.v); done[m.id] = 'found'; Object.assign(V, { 'node.val': m.v, out }); snap(msg || `Visit <b>${m.v}</b> → output.`, 'visit', { cls: { ...done, [m.id]: 'active' }, out: out.slice() }); };
+        const show = (m, msg, tag) => { Object.assign(V, { 'node.val': m.v, out }); snap(msg, tag, { cls: { ...done, [m.id]: 'compare' }, out: out.slice() }); };
         if (op === 'levelorder') {
           const q = [root];
           snap(`Level-order: put the root in a queue.`, 'start', { cls: { [root.id]: 'compare' } });

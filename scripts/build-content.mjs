@@ -1,10 +1,7 @@
-// Builds web/js/content-data.js from the repository's interview guide and
-// warm-up exercises, so the AlgoLab site can show them.
+// Reads the repository's interview guide and warm-up exercises and turns them into the data the
+// AlgoLab site shows. scripts/build-data.mjs writes it out, split into small files per page.
 //
-//   node scripts/build-content.mjs          write web/js/content-data.js
-//   node scripts/build-content.mjs --check  fail if the file is out of date (used by validate.mjs)
-//
-// Sources (edit these, not the generated file):
+// Sources (edit these):
 //   interview-guide/GUIDE*.md                 the 18 guide parts (253 questions)
 //   interview-guide/PREPARE.md                the topics to know first, each with its practice list
 //   interview-guide/meta-1.mjs ... meta-4.mjs what each question teaches, hints, approach tables
@@ -13,6 +10,7 @@
 //   exercises/linkedlist/directions.html      the linked list API table
 //   exercises/solutions/<name>/*.js           reference solutions, and alternative.js: a second way
 //   exercises/hints.mjs                       three hints per exercise
+//   exercises/meta.mjs                        level, examples, explanation and complexity per exercise
 //
 // No dependencies. The Markdown converter supports exactly what the guides use
 // (headings, paragraphs, lists, tables, blockquotes, rules, fenced code, and
@@ -24,7 +22,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { guideTest, CASE_NUMBERS } from './guide-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'web/js/content-data.js');
 const REPO = 'https://github.com/PavanKusunuri/Algos';
 const { highlight } = await import(pathToFileURL(path.join(ROOT, 'web/js/highlight.js')).href);
 const EX_HINTS = (await import(pathToFileURL(path.join(ROOT, 'exercises/hints.mjs')).href)).default;
@@ -113,7 +110,7 @@ function table(rows) {
   if (rows.length < 2 || !/^\|\s*:?-{2,}/.test(rows[1])) throw new Error(`build-content: malformed table starting: ${rows[0]}`);
   const head = splitRow(rows[0]), body = rows.slice(2).map(splitRow);
   for (const r of body) if (r.length !== head.length) throw new Error(`build-content: table row has ${r.length} cells, header has ${head.length}: ${r.join(' | ')}`);
-  return `<div class="tablewrap"><table class="mdtable"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tablewrap" tabindex="0" role="group" aria-label="Table"><table class="mdtable"><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 const BLOCK_START = /^(```|#{1,4} |---\s*$|\||> |- |\d+\. )/;
@@ -344,26 +341,7 @@ function buildExercises() {
 }
 
 /* ---------------------------------------------------------------- output */
+/** Everything the site shows from interview-guide/ and exercises/, as plain objects. */
 export function buildContent() {
-  const guide = buildGuide();
-  const exercises = buildExercises();
-  return [
-    '// GENERATED FILE: do not edit. Run `node scripts/build-content.mjs` to rebuild it from',
-    '// interview-guide/*.md and exercises/. CI fails if this file is out of date.',
-    `export const GUIDE = ${JSON.stringify(guide)};`,
-    `export const EXERCISE_STAGES = ${JSON.stringify(exercises)};`,
-    '',
-  ].join('\n');
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const next = buildContent();
-  if (process.argv.includes('--check')) {
-    const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-    if (now !== next) { console.error('✗ web/js/content-data.js is out of date. Run: node scripts/build-content.mjs'); process.exit(1); }
-    console.log('✓ web/js/content-data.js is up to date');
-  } else {
-    fs.writeFileSync(OUT, next);
-    console.log(`Wrote ${path.relative(ROOT, OUT)} (${(next.length / 1024).toFixed(0)} KB)`);
-  }
+  return { GUIDE: buildGuide(), EXERCISE_STAGES: buildExercises() };
 }

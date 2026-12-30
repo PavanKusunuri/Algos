@@ -242,16 +242,20 @@ print(knapsack([(1, 1), (3, 4), (4, 5), (5, 7)], 7))   # 9`,
           const dp = { 0: 0 }, ch = {}, vals = { '0_0': 0 }, cls = {};
           const top = [`coins: ${COINS.join(', ')}  ·  dp[i] = fewest coins that make amount i`];
           const mk = (extra = {}, cl = {}) => grid({ rows: 1, cols: n + 1, vals: { ...vals }, cls: { ...cls, ...cl }, colLab: Array.from({ length: n + 1 }, (_, i) => i), rowLab: ['coins'], cw: Math.min(52, 760 / (n + 1)), ch: 44, top, y0: 100, ...extra });
-          const snap = (msg, tag, cl, extra) => F.push(fr(mk(extra, cl), msg, tag));
+          const V = { amount: n };
+          const table = () => Array.from({ length: Object.keys(dp).length }, (_, i) => dp[i]);
+          const snap = (msg, tag, cl, extra) => F.push(fr(mk(extra, cl), msg, tag, { ...V, dp: table() }));
           snap(`<code>dp[0] = 0</code> — zero coins make amount 0. Everything else is unknown (<b>∞</b>) until we compute it.`, 'init', { '0_0': 'found' });
           for (let i = 1; i <= n; i++) {
             let best = Infinity, bc = null;
+            Object.assign(V, { i, coin: undefined, best: '∞' });
             snap(`Fill <b>dp[${i}]</b>: try every coin that fits.`, 'loop', { ['0_' + i]: 'active' });
             for (const c of COINS) {
+              V.coin = c;
               if (c > i) { snap(`Coin ${c} is bigger than ${i} — can't use it.`, 'try', { ['0_' + i]: 'active' }); continue; }
               const cand = dp[i - c] + 1;
               snap(`Use a <b>${c}</b>-coin: <code>dp[${i - c}] + 1 = ${dp[i - c]} + 1 = ${cand}</code>. Best so far: ${best === Infinity ? '∞' : best}.`, 'try', { ['0_' + i]: 'active', ['0_' + (i - c)]: 'compare' });
-              if (cand < best) { best = cand; bc = c; }
+              if (cand < best) { best = cand; bc = c; V.best = best; }
             }
             dp[i] = best; ch[i] = bc; vals['0_' + i] = best; cls['0_' + i] = 'found';
             snap(`<b>dp[${i}] = ${best}</b> (best coin: ${bc}).`, 'set', { ['0_' + i]: 'found' });
@@ -267,10 +271,12 @@ print(knapsack([(1, 1), (3, 4), (4, 5), (5, 7)], 7))   # 9`,
           for (let i = 0; i < R; i++) vals[i + '_0'] = 0; for (let j = 0; j < C; j++) vals['0_' + j] = 0;
           const dp = Array.from({ length: R }, () => Array(C).fill(0));
           const mk = (cl = {}, rowHL = {}, colHL = {}, note = '') => grid({ rows: R, cols: C, vals: { ...vals }, cls: { ...cls, ...cl }, rowLab: ['', ...A], colLab: ['', ...B], rowHL, colHL, cw: 46, ch: 38, y0: 80, top: [`A = ${A}  ·  B = ${B}  ·  dp[i][j] = LCS of A's first i letters and B's first j`], note });
-          const snap = (msg, tag, cl, rh, chl, note) => F.push(fr(mk(cl, rh, chl, note), msg, tag));
+          const V = {};
+          const snap = (msg, tag, cl, rh, chl, note) => F.push(fr(mk(cl, rh, chl, note), msg, tag, V));
           snap(`An empty prefix has no common letters, so the first row and column are <b>0</b>.`, 'init');
           for (let i = 1; i < R; i++) for (let j = 1; j < C; j++) {
             const eq = A[i - 1] === B[j - 1], k = i + '_' + j;
+            Object.assign(V, { i, j, 'a[i-1]': A[i - 1], 'b[j-1]': B[j - 1] });
             if (eq) {
               dp[i][j] = dp[i - 1][j - 1] + 1;
               snap(`<b>${A[i - 1]} = ${B[j - 1]}</b> → a match! Extend the diagonal: <code>dp[${i}][${j}] = dp[${i - 1}][${j - 1}] + 1 = ${dp[i][j]}</code>.`, 'match', { [k]: 'active', [(i - 1) + '_' + (j - 1)]: 'compare' }, { [i]: 1 }, { [j]: 1 });
@@ -282,8 +288,10 @@ print(knapsack([(1, 1), (3, 4), (4, 5), (5, 7)], 7))   # 9`,
             }
           }
           let i = R - 1, j = C - 1, out = ''; const hl = { [i + '_' + j]: 'pivot' };
+          delete V['a[i-1]']; delete V['b[j-1]']; Object.assign(V, { i, j, lcs: out });
           snap(`Table complete: the LCS length is <b>${dp[i][j]}</b>. Now walk back from the bottom-right corner to find the actual letters.`, 'trace', hl);
           while (i > 0 && j > 0) {
+            Object.assign(V, { i, j, lcs: out });
             if (A[i - 1] === B[j - 1]) { out = A[i - 1] + out; i--; j--; hl[i + '_' + j] = 'pivot'; snap(`Letters match (<b>${A[i]}</b>) → part of the answer; move diagonally. So far: <b>${out}</b>`, 'trace', { ...hl }); }
             else if (dp[i - 1][j] >= dp[i][j - 1]) { i--; hl[i + '_' + j] = 'swap'; snap(`No match; the larger neighbour is above → move up.`, 'trace', { ...hl }); }
             else { j--; hl[i + '_' + j] = 'swap'; snap(`No match; the larger neighbour is to the left → move left.`, 'trace', { ...hl }); }
@@ -295,10 +303,12 @@ print(knapsack([(1, 1), (3, 4), (4, 5), (5, 7)], 7))   # 9`,
           for (let c = 0; c <= cap; c++) vals['0_' + c] = 0; for (let i = 0; i <= n; i++) vals[i + '_0'] = 0;
           const dp = Array.from({ length: n + 1 }, () => Array(cap + 1).fill(0));
           const mk = (cl = {}, rowHL = {}, note = '') => grid({ rows: n + 1, cols: cap + 1, vals: { ...vals }, cls: { ...cls, ...cl }, rowLab: ['no items', ...ITEMS.map(([w, v], i) => `item ${i + 1}  (${w}kg, $${v})`)], colLab: Array.from({ length: cap + 1 }, (_, c) => c), rowHL, cw: 50, ch: 40, x0: 170, y0: 82, top: [`capacity ${cap}kg  ·  dp[i][c] = best value using the first i items in a bag of size c`], note });
-          const snap = (msg, tag, cl, rh, note) => F.push(fr(mk(cl, rh, note), msg, tag));
+          const V = { capacity: cap };
+          const snap = (msg, tag, cl, rh, note) => F.push(fr(mk(cl, rh, note), msg, tag, V));
           snap(`With no items — or no capacity — the best value is <b>0</b>.`, 'init');
           for (let i = 1; i <= n; i++) for (let c = 1; c <= cap; c++) {
             const [w, v] = ITEMS[i - 1], k = i + '_' + c;
+            Object.assign(V, { i, c, weight: w, value: v });
             if (w > c) {
               dp[i][c] = dp[i - 1][c];
               snap(`Item ${i} weighs ${w}kg — too heavy for a ${c}kg bag. Copy the value from above: <b>${dp[i][c]}</b>.`, 'skip', { [k]: 'active', [(i - 1) + '_' + c]: 'compare' }, { [i]: 1 });

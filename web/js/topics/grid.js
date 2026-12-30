@@ -1,5 +1,4 @@
-import { fr } from '../kit.js';
-import { sc } from '../kit.js';
+import { sc, fr, need } from '../kit.js';
 
 const ISL = ['11000110', '10010010', '00110000', '00000101', '10001101', '11000000'];
 const MAZE = ['S..#....', '.#.#.##.', '.#....#.', '.####.#.', '....#...', '###..#.T'];
@@ -165,6 +164,9 @@ print(oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))  # 4`,
     { q: 'Python gotcha when checking neighbours?', o: ['None', 'Negative indexes silently wrap around', 'Lists are immutable', 'No 2-D lists'], a: 1, why: 'g[-1] is the last row — bounds-check first.' },
   ],
   create() {
+    // Both operations read rows of characters; a learner's grid replaces both examples.
+    let land = ISL, maze = MAZE;
+    const asMaze = (rows) => rows.map((row, r) => [...row].map((c, k) => (r === 0 && k === 0 ? 'S' : r === rows.length - 1 && k === row.length - 1 ? 'T' : c === '1' ? '#' : '.')).join(''));
     const draw = (g, o = {}) => {
       const R = g.length, C = g[0].length, x0 = 430 - (C * CS) / 2 + CS / 2, nodes = [];
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
@@ -175,33 +177,53 @@ print(oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))  # 4`,
       return sc(nodes, [], 860, 36 + R * CS + 40);
     };
     return {
-      scene: () => draw(ISL),
-      reset() {},
+      scene: () => draw(land),
+      reset() { land = ISL; maze = MAZE; },
+      data: {
+        label: 'rows of 0 and 1', hint: 'Up to 8 rows of up to 12 cells, separated by commas. 1 is land for counting islands and a wall in the maze, which runs from top left to bottom right.',
+        get: () => land.join(', '),
+        set(str) {
+          const rows = String(str).split(/[,;\s]+/).filter(Boolean);
+          need(rows.length >= 1 && rows.length <= 8 && rows.every((r) => /^[01]{1,12}$/.test(r) && r.length === rows[0].length), 'Enter 1 to 8 rows of 0s and 1s, all the same length (12 at most), such as 110, 010, 001.');
+          land = rows; maze = asMaze(rows);
+        },
+        random(op) {
+          const p = op === 'maze' ? 0.25 : 0.4;
+          const rows = Array.from({ length: 6 }, () => Array.from({ length: 8 }, () => (Math.random() < p ? '1' : '0')).join(''));
+          land = rows; maze = asMaze(rows);
+        },
+      },
       run(op) {
         const F = [];
         if (op === 'islands') {
-          const g = ISL.map((r) => [...r].map(Number)), R = g.length, C = g[0].length, cls = {}, pal = ['found', 'c2', 'c3', 'c4', 'new', 'compare', 'swap'];
+          const g = land.map((r) => [...r].map(Number)), R = g.length, C = g[0].length, cls = {}, pal = ['found', 'c2', 'c3', 'c4', 'new', 'compare', 'swap'];
           let count = 0;
-          const view = (m, t, extra = {}) => F.push(fr(draw(ISL, { cls: { ...cls, ...extra }, msg: `islands: ${count}` }), m, t));
+          const V = {};
+          const view = (m, t, extra = {}) => F.push(fr(draw(land, { cls: { ...cls, ...extra }, msg: `islands: ${count}` }), m, t, { ...V, count }));
           view('Scan the grid. Light cells are land (1). We want to count the separate islands.', 'init');
           const sink = (r, c, col) => {
             if (g[r]?.[c] !== 1) return;
             g[r][c] = 2; cls[`${r}_${c}`] = col;
+            Object.assign(V, { r, c });
             view(`Mark (${r},${c}) as visited and spread to its 4 neighbours.`, 'mark', { [`${r}_${c}`]: 'compare' });
             for (const [dr, dc] of DIRS) sink(r + dr, c + dc, col);
           };
           for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (g[r][c] === 1) {
+            Object.assign(V, { r, c });
             count++; view(`Found unvisited land at (${r},${c}) → <b>new island #${count}</b>. Flood-fill the whole island.`, 'new', { [`${r}_${c}`]: 'compare' });
             sink(r, c, pal[(count - 1) % pal.length]);
           }
           view(`Scan complete: <b>${count} islands</b>. Each land cell was visited once → O(rows × cols).`, 'done');
         } else {
-          const g = MAZE, R = g.length, C = g[0].length, dist = { '0_0': 0 }, txt = { '0_0': 'S', [`${R - 1}_${C - 1}`]: 'T' }, cls = { '0_0': 'c1' }, par = {};
-          const view = (m, t, extra = {}, msg) => F.push(fr(draw(g, { cls: { ...cls, ...extra }, txt, msg }), m, t));
+          const g = maze, R = g.length, C = g[0].length, dist = { '0_0': 0 }, txt = { '0_0': 'S', [`${R - 1}_${C - 1}`]: 'T' }, cls = { '0_0': 'c1' }, par = {};
+          const V = {};
+          const view = (m, t, extra = {}, msg) => F.push(fr(draw(g, { cls: { ...cls, ...extra }, txt, msg }), m, t, V));
           view('S → T through a maze (# = wall). BFS explores outward in rings of equal distance.', 'init');
           const q = [[0, 0]];
           while (q.length) {
             const [r, c] = q.shift(), d = dist[`${r}_${c}`];
+            const waiting = () => q.map(([x, y]) => `(${x},${y})`);
+            Object.assign(V, { r, c, d, queue: waiting() });
             view(`Dequeue (${r},${c}), distance ${d}.`, 'pop', { [`${r}_${c}`]: 'compare' });
             if (r === R - 1 && c === C - 1) {
               const path = []; let k = `${r}_${c}`; while (k) { path.push(k); k = par[k]; }
@@ -215,6 +237,7 @@ print(oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))  # 4`,
               if (nr < 0 || nc < 0 || nr >= R || nc >= C || g[nr][nc] === '#' || dist[k] !== undefined) continue;
               dist[k] = d + 1; par[k] = `${r}_${c}`; txt[k] ??= d + 1; cls[k] = 'c1'; added[k] = 'new'; q.push([nr, nc]);
             }
+            V.queue = waiting();
             if (Object.keys(added).length) view(`Enqueue the unvisited neighbours at distance ${d + 1}.`, 'push', { ...added, [`${r}_${c}`]: 'dim' });
           }
           view('Queue empty — T unreachable.', 'none');

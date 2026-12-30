@@ -140,19 +140,23 @@ print(can_finish(2, [(1, 0)]), can_finish(2, [(1, 0), (0, 1)]))  # True False`,
       const st = {}, post = [], path = [];
       Object.keys(POS).forEach((k) => (st[k] = 0));
       const NAMES = ['unvisited', 'on path', 'done'];
-      const snap = (m, t, o = {}) => F.push(fr(draw(E, {}, path.slice(), post.slice(), { qTitle: 'path', oTitle: 'finished', lbl: Object.fromEntries(Object.keys(POS).map((k) => [k, NAMES[st[k]]])), cls: Object.fromEntries(Object.keys(POS).map((k) => [k, st[k] === 1 ? 'active' : st[k] === 2 ? 'sorted' : ''])), ...o }), m, t));
+      const V = {};
+      const snap = (m, t, o = {}) => F.push(fr(draw(E, {}, path.slice(), post.slice(), { qTitle: 'path', oTitle: 'finished', lbl: Object.fromEntries(Object.keys(POS).map((k) => [k, NAMES[st[k]]])), cls: Object.fromEntries(Object.keys(POS).map((k) => [k, st[k] === 1 ? 'active' : st[k] === 2 ? 'sorted' : ''])), ...o }), m, t, { ...V, path, post }));
       snap(`DFS approach: a task can only be <b>finished</b> after everything that depends on it is finished. Record nodes in the order they finish, then reverse.${x.addCycle >= 1 ? ' (We added 1 → 5, a cycle.)' : ''}`, 'init');
       let cycle = null;
       const dfs = (u) => {
         st[u] = 1; path.push(u);
+        V.u = u; delete V.v;
         snap(`Visit <b>${u}</b>. Mark it "on path" (it is on the current DFS chain).`, 'visit');
         for (const [a, b] of E) if (a === u && !cycle) {
+          Object.assign(V, { u, v: b });
           if (st[b] === 1) { cycle = [u, b]; snap(`Edge ${u} → ${b}, but <b>${b}</b> is already on the current path. We walked in a circle: <b>cycle</b>, no valid order.`, 'cycle', { ecls: { [`${u}${b}`]: 'swap' }, cls: { [b]: 'swap', [u]: 'swap' } }); return; }
           if (st[b] === 2) { snap(`Edge ${u} → ${b}: ${b} is already done. Skip it.`, 'explore', { ecls: { [`${u}${b}`]: 'found' } }); continue; }
           snap(`Edge ${u} → ${b}: ${b} is unvisited. Go deeper.`, 'explore', { ecls: { [`${u}${b}`]: 'active' } });
           dfs(b); if (cycle) return;
         }
         st[u] = 2; path.pop(); post.push(u);
+        V.u = u; delete V.v;
         snap(`Everything after <b>${u}</b> is done, so ${u} is <b>finished</b>. Append it to the finish list.`, 'finish');
       };
       for (const k of Object.keys(POS).map(Number).sort((p, q) => p - q)) {
@@ -169,17 +173,20 @@ print(can_finish(2, [(1, 0)]), can_finish(2, [(1, 0), (0, 1)]))  # True False`,
         if (op === 'dfs') return dfsRun(x);
         const F = [], E = x.addCycle >= 1 ? [...EDGES, [1, 5]] : EDGES;
         const indeg = {}; Object.keys(POS).forEach((k) => (indeg[k] = 0)); E.forEach(([, b]) => indeg[b]++);
-        const sn = (m, t, q, ord, o) => F.push(fr(draw(E, { ...indeg }, q.slice(), ord.slice(), o), m, t));
+        const V = {};
+        const sn = (m, t, q, ord, o) => F.push(fr(draw(E, { ...indeg }, q.slice(), ord.slice(), o), m, t, { ...V, queue: q, order: ord, indeg: Object.keys(POS).map((k) => indeg[k]) }));
         const q = [], ord = [];
         sn(`Each node shows its <b>in-degree</b> — how many prerequisites are still unmet.${x.addCycle >= 1 ? ' We added the edge 1 → 5, creating a cycle!' : ''}`, 'init', q, ord);
         Object.keys(POS).sort().forEach((k) => { if (indeg[k] === 0) q.push(+k); });
         sn(`Nodes with in-degree 0 can go first: <b>${q.join(', ') || 'none!'}</b>. Put them in the queue.`, 'seed', q, ord, { cls: Object.fromEntries(q.map((k) => [k, 'new'])) });
         while (q.length) {
           const u = q.shift();
+          V.u = u; delete V.v;
           sn(`Pop <b>${u}</b> from the queue.`, 'pop', q, ord, { cls: { [u]: 'compare' } });
           ord.push(u);
           sn(`Output <b>${u}</b>. Now cross it off: lower the in-degree of everything it points to.`, 'emit', q, ord, { cls: { [u]: 'found' } });
           for (const [a, b] of E) if (a === u) {
+            V.v = b;
             indeg[b]--;
             if (indeg[b] === 0) { q.push(b); sn(`${b}'s in-degree drops to 0 → it joins the queue.`, 'free', q, ord, { cls: { [u]: 'found', [b]: 'new' }, ecls: { [`${a}${b}`]: 'found' } }); }
             else sn(`${b}'s in-degree drops to ${indeg[b]} — still waiting on something else.`, 'edges', q, ord, { cls: { [u]: 'found', [b]: 'compare' }, ecls: { [`${a}${b}`]: 'found' } });

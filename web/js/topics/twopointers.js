@@ -1,4 +1,4 @@
-import { fr, need, rnd } from '../kit.js';
+import { fr, need, rnd, numberList } from '../kit.js';
 import { cells, tags, note, sc, label } from '../arrview.js';
 const mkArr = () => { const s = new Set(); while (s.size < 7) s.add(rnd(1, 20)); return [...s].sort((a, b) => a - b); };
 
@@ -6,7 +6,7 @@ export default {
   id: 'twopointers', group: 'Patterns', title: 'Two Pointers', icon: '⇄', color: '#38bdf8',
   tagline: 'Two fingers from both ends — every step rules out whole groups of pairs.',
   ops: [{ id: 'pair', label: 'sorted pair sum', args: [{ n: 'target', d: 12 }] }, { id: 'palin', label: 'palindrome check', args: [{ n: 'text', t: 'str', d: 'racecar' }] }],
-  actions: [{ id: 'new', label: '🎲 New array' }],
+  actions: [],
   snippets: {
     pair: { js: `
 function twoSum(a, target) {            // a is sorted
@@ -140,16 +140,25 @@ print(max_area([1, 8, 6, 2, 5, 4, 8, 3, 7]))  # 49`,
     let a = [1, 3, 4, 6, 8, 11, 15];
     const view = (o = {}) => { const cls = o.cls || {}; return sc([...cells(a.map((v) => ({ v })), { cls, dimOut: o.win }), ...tags(o.ptrs || [], { y: 192 }), ...(o.note ? [note(o.note, o.nc)] : [])], [], 860, 250); };
     return {
-      defaults: { target: () => { const i = rnd(0, 5), j = rnd(i + 1, 6); return a[i] + a[j]; } },
+      defaults: { target: () => { const i = rnd(0, a.length - 2), j = rnd(i + 1, a.length - 1); return a[i] + a[j]; } },
+      data: {
+        ops: ['pair'],
+        label: 'a (for the pair search)', hint: '2 to 11 whole numbers. The pair search needs sorted data, so they are sorted for you.',
+        get: () => a.join(', '),
+        set(str) { a = numberList(str, { min: 2, max: 11 }).sort((p, q) => p - q); },
+        random() { a = mkArr(); const i = rnd(0, a.length - 2), j = rnd(i + 1, a.length - 1); return { target: a[i] + a[j] }; },
+      },
       scene: () => view(),
       reset() { a = [1, 3, 4, 6, 8, 11, 15]; },
-      action() { a = mkArr(); return [fr(view(), 'A new sorted array. Choose a target sum — or a number that is impossible!', null)]; },
       run(op, x) {
-        const F = [], snap = (m, t, o) => F.push(fr(view(o), m, t));
+        const V = {};
+        const F = [], snap = (m, t, o) => F.push(fr(view(o), m, t, V));
         if (op === 'pair') {
           let l = 0, r = a.length - 1; const T = x.target;
+          Object.assign(V, { target: T, l, r });
           snap(`Looking for two numbers that add to <b>${T}</b>. Start with <code>l</code> at the smallest and <code>r</code> at the largest.`, 'init', { ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }] });
           while (l < r) {
+            Object.assign(V, { l, r, sum: a[l] + a[r] });
             const s = a[l] + a[r], P = [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], win = [l, r];
             snap(`<code>${a[l]} + ${a[r]} = ${s}</code> — compare with the target ${T}.`, 'sum', { ptrs: P, cls: { [l]: 'compare', [r]: 'compare' }, win: [0, a.length - 1].map((_, k) => (k ? r : l)) });
             if (s === T) { snap(`<b>${s} = ${T}</b> → found the pair <b>${a[l]}</b> and <b>${a[r]}</b> (indices ${l}, ${r}).`, 'found', { ptrs: P, cls: { [l]: 'found', [r]: 'found' }, note: `${a[l]} + ${a[r]} = ${T}` }); return F; }
@@ -160,13 +169,16 @@ print(max_area([1, 8, 6, 2, 5, 4, 8, 3, 7]))  # 49`,
         } else {
           const s = String(x.text || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 11); need(s.length > 1, 'Enter a word of 2–11 letters.');
           const sv = (o = {}) => sc([...cells([...s].map((v) => ({ v })), { cls: o.cls || {}, size: 48, cw: 60, x0: 430 - ((s.length - 1) * 60) / 2 }), ...tags(o.ptrs || [], { y: 190, cw: 60, x0: 430 - ((s.length - 1) * 60) / 2 }), ...(o.note ? [note(o.note, o.nc)] : [])], [], 860, 250);
-          const snap2 = (m, t, o) => F.push(fr(sv(o), m, t)); let l = 0, r = s.length - 1; const done = {};
+          const snap2 = (m, t, o) => F.push(fr(sv(o), m, t, V)); let l = 0, r = s.length - 1; const done = {};
+          Object.assign(V, { s, l, r });
           snap2(`Is “${s}” a palindrome? Compare the outside letters and move inward.`, 'init', { ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }] });
           while (l < r) {
             const P = [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }];
+            Object.assign(V, { l, r, 's[l]': s[l], 's[r]': s[r] });
             snap2(`Compare <b>${s[l]}</b> and <b>${s[r]}</b>.`, 'cmp', { ptrs: P, cls: { ...done, [l]: 'compare', [r]: 'compare' } });
             if (s[l] !== s[r]) { snap2(`<b>${s[l]} ≠ ${s[r]}</b> → not a palindrome. We can stop immediately.`, 'fail', { ptrs: P, cls: { ...done, [l]: 'swap', [r]: 'swap' }, note: 'not a palindrome', nc: 'big swap' }); return F; }
             done[l] = done[r] = 'found'; l++; r--;
+            Object.assign(V, { l, r, 's[l]': undefined, 's[r]': undefined });
             snap2(`Match! Move both pointers inward.`, 'move', { ptrs: l < r ? [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }] : [], cls: { ...done } });
           }
           snap2(`The pointers met in the middle with every pair matching → <b>palindrome ✓</b>.`, 'ok', { cls: { ...done, ...(l === r ? { [l]: 'found' } : {}) }, note: '✓ palindrome' });

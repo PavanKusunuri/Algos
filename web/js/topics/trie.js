@@ -1,5 +1,4 @@
-import { fr, need } from '../kit.js';
-import { sc } from '../kit.js';
+import { sc, fr, need, rnd, shuffle } from '../kit.js';
 
 export default {
   id: 'trie', group: 'Patterns', title: 'Trie (Prefix Tree)', icon: '🌲', color: '#2dd4bf',
@@ -125,7 +124,10 @@ print(t.suggest('do'))                                          # ['do', 'dog']`
   ],
   create() {
     let root;
-    const init = () => { root = { kids: {}, end: false }; for (const w of ['cat', 'car', 'dog']) ins(w); };
+    const fill = (words) => { root = { kids: {}, end: false }; words.forEach((w) => ins(w)); };
+    const init = () => fill(['cat', 'car', 'dog']);
+    const words = () => { const out = []; (function walk(n, at) { if (n.end) out.push(at); for (const c of Object.keys(n.kids).sort()) walk(n.kids[c], at + c); })(root, ''); return out; };
+    const BANK = ['cat', 'car', 'cart', 'dog', 'do', 'dot', 'tea', 'ten', 'to', 'bat', 'bad', 'sun', 'sum', 'map', 'mat'];
     const ins = (w) => { let n = root; for (const c of w) n = n.kids[c] ||= { kids: {}, end: false }; n.end = true; };
     init();
     const draw = (o = {}) => {
@@ -144,13 +146,29 @@ print(t.suggest('do'))                                          # ['do', 'dog']`
     return {
       scene: () => draw(),
       reset() { init(); },
+      data: {
+        label: 'words', hint: '1 to 6 words of up to 8 letters, separated by commas.',
+        get: () => words().join(', '),
+        set(str) {
+          const list = String(str).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+          need(list.length >= 1 && list.length <= 6 && list.every((w) => w.length <= 8), 'Enter 1 to 6 words of up to 8 letters.');
+          fill(list);
+        },
+        random(op) {
+          fill(shuffle(BANK).slice(0, 5));
+          const w = words()[rnd(0, words().length - 1)];
+          return op === 'prefix' ? { prefix: w.slice(0, 2) } : op === 'search' ? { word: w } : undefined;
+        },
+      },
       run(op, x) {
         const F = [], s = String(x.word ?? x.prefix ?? '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8); need(s.length >= 1, 'Enter a word (letters a–z, up to 8).');
-        const sn = (m, t, cls) => F.push(fr(draw({ cls }), m, t));
         let n = root, id = '';
+        const V = { [op === 'prefix' ? 'prefix' : 'word']: s };
+        const sn = (m, t, cls) => F.push(fr(draw({ cls }), m, t, { ...V, 'node (path)': id || 'root', 'node.end': n.end }));
         if (op === 'insert') {
           sn(`Insert “${s}”: walk from the root, creating missing letters.`, 'init', { '': 'compare' });
           for (const ch of s) {
+            V.ch = ch;
             if (n.kids[ch]) { n = n.kids[ch]; id += ch; sn(`<b>${ch}</b> already exists — reuse it (shared prefix!).`, 'step', { [id]: 'compare' }); }
             else { n.kids[ch] = { kids: {}, end: false }; n = n.kids[ch]; id += ch; sn(`No child <b>${ch}</b> → create a new node.`, 'create', { [id]: 'new' }); }
           }
@@ -158,6 +176,7 @@ print(t.suggest('do'))                                          # ['do', 'dog']`
         } else {
           sn(`${op === 'search' ? 'Search' : 'Prefix check'} “${s}”: follow one edge per letter.`, 'init', { '': 'compare' });
           for (const ch of s) {
+            V.ch = ch;
             if (!n.kids[ch]) { sn(`No child <b>${ch}</b> → <b>false</b>.`, 'miss', { [id]: 'swap' }); return F; }
             n = n.kids[ch]; id += ch; sn(`Follow <b>${ch}</b>.`, 'step', { [id]: 'compare' });
           }

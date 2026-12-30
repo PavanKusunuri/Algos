@@ -155,12 +155,14 @@ print("A -> H:", " -> ".join(reversed(path)), "cost", dist["H"])`,
         need(P[s], 'Start must be a node from A to H.'); need(!t || P[t], 'Target must be a node from A to H (or empty).');
         const F = [], cls = {}, ecls = {}, dist = {}, prev = {}, done = new Set();
         let pq = [];
-        const snap = (msg, tag, o = {}) => F.push(fr(view({ cls: { ...cls }, ecls: { ...ecls }, dist: { ...dist }, pq: pq.map((x) => x.slice()), ...o }), msg, tag));
+        const V = {};
+        const snap = (msg, tag, o = {}) => F.push(fr(view({ cls: { ...cls }, ecls: { ...ecls }, dist: { ...dist }, pq: pq.map((x) => x.slice()), ...o }), msg, tag, { ...V, dist: { ...dist }, queue: pq.map(([d, n]) => `${n}:${d}`) }));
         dist[s] = 0; pq.push([0, s]); cls[s] = 'compare';
         snap(`All distances start at <b>∞</b>, except the start node <b>${s}</b> = 0. Put (0, ${s}) in the priority queue.`, 'init');
         while (pq.length) {
           pq.sort((x, y) => x[0] - y[0] || x[1].localeCompare(y[1]));
           const [d, n] = pq.shift();
+          Object.assign(V, { node: n, d, neighbour: undefined, weight: undefined });
           if (done.has(n)) { snap(`Pop <b>${n}</b> (distance ${d}) — but ${n} is already settled with a better distance. <b>Skip</b> the stale entry.`, 'skip'); continue; }
           cls[n] = 'active';
           snap(`Pop the closest unsettled node: <b>${n}</b> at distance <b>${d}</b>.`, 'pop');
@@ -169,6 +171,7 @@ print("A -> H:", " -> ".join(reversed(path)), "cost", dist["H"])`,
           for (const [m, w] of adj[n]) {
             if (done.has(m)) continue;
             const nd = d + w; const k = ek(n, m); ecls[k] = 'active';
+            Object.assign(V, { neighbour: m, weight: w });
             const better = dist[m] === undefined || nd < dist[m];
             snap(`Via ${n}: <code>${d} + ${w} = ${nd}</code> to reach <b>${m}</b> (currently ${dist[m] ?? '∞'}).`, 'relax', { dist: { ...dist, [m]: dist[m] } });
             if (better) {

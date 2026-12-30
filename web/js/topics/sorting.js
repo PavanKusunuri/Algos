@@ -1,17 +1,22 @@
-import { sc, fr, shuffle } from '../kit.js';
-const N = 14, BX = (s) => 70 + s * 55, BASE = 250, H = (v) => 12 + v * 13;
+import { sc, fr, shuffle, numberList, distinctList, rnd } from '../kit.js';
+const N = 14; // the size of a generated array; a learner's own data can be shorter
 
 // bars: {id, v}; order: array of ids by slot (null allowed); lifted: Set of ids drawn in aux lane
-function view(S, { cls = {}, ptrs = [], lifted = new Set(), liftSlot = {}, msg = '' } = {}) {
+function view(S, { cls = {}, ptrs = [], lifted = new Set(), liftSlot = {}, tall = false } = {}) {
+  // Merge sort lifts items into a second lane above the first, so its drawing is taller.
+  // Count values, not slots: during a merge the lifted items are listed after the slots.
+  const n = Object.keys(S.val).length, top = Math.max(1, ...Object.values(S.val));
+  const BASE = tall ? 370 : 250, H = (v) => 12 + (v * (tall ? 150 : 182)) / top;
+  const BX = (s) => 430 - ((n - 1) * 55) / 2 + s * 55;
   const nodes = [];
   S.order.forEach((id, slot) => { if (id == null) return;
     const v = S.val[id], up = lifted.has(id);
     nodes.push({ id: 'b' + id, shape: 'bar', x: BX(liftSlot[id] ?? slot), y: (up ? BASE - 190 : BASE) - H(v) / 2, w: 40, h: H(v), text: v, cls: (cls[id] || '') + (S.done.has(id) ? ' sorted' : ''), fs: 13 });
   });
-  for (let s = 0; s < N; s++) nodes.push({ id: 'ix' + s, shape: 'text', x: BX(s), y: BASE + 20, text: s, cls: 'idx', fs: 11 });
+  for (let s = 0; s < n; s++) nodes.push({ id: 'ix' + s, shape: 'text', x: BX(s), y: BASE + 20, text: s, cls: 'idx', fs: 11 });
   ptrs.forEach((p) => nodes.push({ id: 'p' + p.name, shape: 'tag', x: BX(p.slot), y: BASE + 52, text: p.name, dir: 'up', cls: p.cls || 'c1' }));
   nodes.push({ id: 'stats', shape: 'text', x: 840, y: 20, text: `comparisons: ${S.cmp}   swaps/writes: ${S.sw}`, cls: 'idx', anchor: 'end', fs: 13 });
-  return sc(nodes, [], 860, 320);
+  return sc(nodes, [], 860, BASE + 70);
 }
 
 export default {
@@ -239,8 +244,9 @@ for fn in (bubble, insertion, merge, quick):
     { q: 'What does merge sort need that the others here don\'t?', o: ['A random pivot', 'Extra memory for merging', 'A sorted input', 'Recursion depth of n'], a: 1, why: 'Merging two halves writes into a temporary array — O(n) extra space.' },
   ],
   create() {
-    let S, keepSorted = false;
-    const init = (vals) => { S = { val: {}, order: [], done: new Set(), cmp: 0, sw: 0 }; vals.forEach((v, i) => { S.val[i] = v; S.order.push(i); }); };
+    let S, keepSorted = false, mine = null; // mine: the learner's own numbers, if they gave any
+    let start = []; // the array as it was before the latest run
+    const init = (vals) => { start = vals.slice(); S = { val: {}, order: [], done: new Set(), cmp: 0, sw: 0 }; vals.forEach((v, i) => { S.val[i] = v; S.order.push(i); }); };
     const rand = () => shuffle(Array.from({ length: N }, (_, i) => i + 1));
     init(rand());
     const reset = () => { S.done = new Set(); S.cmp = S.sw = 0; };
@@ -248,31 +254,45 @@ for fn in (bubble, insertion, merge, quick):
     const V = (slot) => S.val[S.order[slot]], ID = (slot) => S.order[slot];
     return {
       scene: () => view(S),
-      reset() { init(rand()); },
+      reset() { mine = null; init(rand()); },
+      data: {
+        label: 'a', hint: '2 to 14 whole numbers from 0 to 999. Every algorithm then sorts these.',
+        get: () => (mine || start).join(', '),
+        set(str) { mine = numberList(str, { min: 2, max: N, lo: 0 }); keepSorted = true; init(mine); },
+        random() { mine = distinctList(rnd(8, N)); keepSorted = false; init(mine); },
+      },
       action(id) {
-        const base = Array.from({ length: N }, (_, i) => i + 1);
+        // With the learner's own data, these buttons reorder their numbers instead.
+        const base = mine ? mine.slice().sort((a, b) => a - b) : Array.from({ length: N }, (_, i) => i + 1);
         keepSorted = id === 'sorted';
-        if (id === 'shuffle') init(rand());
-        if (id === 'sorted') init(base);
-        if (id === 'reversed') init(base.reverse());
-        if (id === 'nearly') { const b = base.slice(); for (let k = 0; k < 3; k++) { const i = Math.floor(Math.random() * (N - 1)); [b[i], b[i + 1]] = [b[i + 1], b[i]]; } init(b); }
+        let next = base.slice();
+        if (id === 'shuffle') next = shuffle(base);
+        if (id === 'reversed') next.reverse();
+        if (id === 'nearly') for (let k = 0; k < 3; k++) { const i = Math.floor(Math.random() * (next.length - 1)); [next[i], next[i + 1]] = [next[i + 1], next[i]]; }
+        if (mine) mine = next;
+        init(next);
         return [fr(view(S), id === 'sorted' ? 'Already sorted — the best case. See how few steps smart algorithms need.' : id === 'nearly' ? 'Almost sorted — only a few neighbours are swapped. Try insertion sort here!' : id === 'reversed' ? 'Reversed: the worst case for many algorithms.' : 'Fresh random order. Pick an algorithm!', null)];
       },
       run(op) {
         const wasSorted = S.order.every((id, i) => i === 0 || S.val[S.order[i - 1]] <= S.val[id]);
-        const reshuffled = wasSorted && !keepSorted; if (reshuffled) init(rand());
+        const reshuffled = wasSorted && !keepSorted; if (reshuffled) init(mine || rand());
+        const N = S.order.length, tall = op === 'merge';
+        start = S.order.map((id) => S.val[id]);
         reset();
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(S, o), msg, tag));
+        const F = [], P = {}; // P: the indices and values the code is holding
+        const values = () => S.order.map((id) => (id == null ? '·' : S.val[id]));
+        const snap = (msg, tag, o) => F.push(fr(view(S, { tall, ...o }), msg, tag, { a: values(), ...P }));
         const sorted0 = S.order.every((id, i) => i === 0 || S.val[S.order[i - 1]] <= S.val[id]);
         if (op === 'bubble') {
           for (let end = N - 1; end > 0; end--) {
             let swapped = false;
+            Object.assign(P, { end, i: undefined, swapped });
             snap(`Pass: bubble the largest of the first ${end + 1} items to position ${end}.`, 'outer', { ptrs: [{ name: 'end', slot: end, cls: 'c3' }] });
             for (let i = 0; i < end; i++) {
-              S.cmp++;
+              S.cmp++; P.i = i;
               snap(`Compare ${V(i)} and ${V(i + 1)}.`, 'compare', { cls: { [ID(i)]: 'compare', [ID(i + 1)]: 'compare' }, ptrs: [{ name: 'i', slot: i }, { name: 'end', slot: end, cls: 'c3' }] });
               if (V(i) > V(i + 1)) {
-                const a = ID(i), b = ID(i + 1); swap(i, i + 1); swapped = true;
+                const a = ID(i), b = ID(i + 1); swap(i, i + 1); swapped = true; P.swapped = true;
                 snap(`${S.val[a]} > ${S.val[b]} → swap.`, 'swap', { cls: { [a]: 'swap', [b]: 'swap' }, ptrs: [{ name: 'i', slot: i + 1 }, { name: 'end', slot: end, cls: 'c3' }] });
               }
             }
@@ -283,12 +303,14 @@ for fn in (bubble, insertion, merge, quick):
         } else if (op === 'selection') {
           for (let i = 0; i < N - 1; i++) {
             let mn = i;
+            Object.assign(P, { i, min: mn, j: undefined });
             snap(`Find the smallest item from index ${i} onward. Assume it's ${V(i)}.`, 'pick', { cls: { [ID(i)]: 'pivot' }, ptrs: [{ name: 'i', slot: i }] });
             for (let j = i + 1; j < N; j++) {
-              S.cmp++;
+              S.cmp++; Object.assign(P, { j, min: mn });
               snap(`Is ${V(j)} smaller than the current minimum ${V(mn)}?`, 'compare', { cls: { [ID(j)]: 'compare', [ID(mn)]: 'pivot' }, ptrs: [{ name: 'i', slot: i }, { name: 'j', slot: j, cls: 'c2' }, { name: 'min', slot: mn, cls: 'c3' }] });
               if (V(j) < V(mn)) mn = j;
             }
+            P.min = mn;
             if (mn !== i) { const a = ID(i), b = ID(mn); swap(i, mn); snap(`Swap the minimum (${S.val[b]}) into position ${i}.`, 'swap', { cls: { [a]: 'swap', [b]: 'swap' } }); }
             S.done.add(ID(i));
             snap(`${V(i)} is placed. Sorted prefix grows.`, 'outer');
@@ -299,9 +321,10 @@ for fn in (bubble, insertion, merge, quick):
           snap(`A single item (${V(0)}) is trivially sorted.`, 'outer');
           for (let i = 1; i < N; i++) {
             const key = ID(i); let j = i - 1;
+            Object.assign(P, { i, j, key: S.val[key] });
             snap(`Take <b>${S.val[key]}</b> and slide it left into the sorted part.`, 'pick', { cls: { [key]: 'pivot' }, ptrs: [{ name: 'i', slot: i }] });
             while (j >= 0) {
-              S.cmp++;
+              S.cmp++; P.j = j;
               snap(`Is ${V(j)} greater than ${S.val[key]}?`, 'compare', { cls: { [ID(j)]: 'compare', [key]: 'pivot' }, ptrs: [{ name: 'j', slot: j, cls: 'c2' }] });
               if (V(j) > S.val[key]) { swap(j, j + 1); snap(`Yes → shift ${V(j + 1)} right (${S.val[key]} moves left).`, 'shift', { cls: { [key]: 'pivot', [ID(j + 1)]: 'swap' } }); j--; }
               else break;
@@ -313,6 +336,7 @@ for fn in (bubble, insertion, merge, quick):
           const rec = (lo, hi) => {
             if (lo >= hi) { S.done.add(ID(lo)); return; }
             const mid = (lo + hi) >> 1;
+            Object.assign(P, { lo, mid, hi, left: undefined, right: undefined, out: undefined });
             snap(`Split [${lo}..${hi}] into [${lo}..${mid}] and [${mid + 1}..${hi}].`, 'split', { cls: Object.fromEntries(Array.from({ length: hi - lo + 1 }, (_, k) => [ID(lo + k), 'visited'])) });
             rec(lo, mid); rec(mid + 1, hi);
             S.done = new Set([...S.done].filter((x) => !Array.from({ length: hi - lo + 1 }, (_, k) => ID(lo + k)).includes(x)));
@@ -320,6 +344,8 @@ for fn in (bubble, insertion, merge, quick):
             const orig = Object.fromEntries(ids.map((id, k) => [id, lo + k]));
             const lifted = new Set(ids);
             const L = ids.slice(0, mid - lo + 1), R = ids.slice(mid - lo + 1), merged = [];
+            const held = () => ({ lo, mid, hi, left: L.map((x) => S.val[x]), right: R.map((x) => S.val[x]), out: merged.map((x) => S.val[x]) });
+            Object.assign(P, held());
             snap(`Merge the sorted halves [${L.map((x) => S.val[x])}] and [${R.map((x) => S.val[x])}]: lift them into the upper lane.`, 'compare', { lifted, liftSlot: orig, cls: Object.fromEntries(ids.map((x) => [x, 'visited'])) });
             let i = 0, j = 0, k = lo;
             const draw = (msg, tag, hl) => {
@@ -328,7 +354,7 @@ for fn in (bubble, insertion, merge, quick):
               for (let sl = lo; sl <= hi; sl++) ord[sl] = null;
               merged.forEach((id, n) => { ord[lo + n] = id; });
               const cls = { ...Object.fromEntries(still.map((x) => [x, 'visited'])), ...hl };
-              F.push(fr(view({ ...S, order: ord.concat(still) }, { cls, lifted: new Set(still), liftSlot: orig }), msg, tag));
+              F.push(fr(view({ ...S, order: ord.concat(still) }, { cls, lifted: new Set(still), liftSlot: orig, tall }), msg, tag, { a: values(), ...held(), i, j, k }));
             };
             while (i < L.length || j < R.length) {
               let take;
@@ -338,6 +364,7 @@ for fn in (bubble, insertion, merge, quick):
               draw(`Take ${S.val[take]} → drop it into slot ${k}.`, 'take', { [take]: 'found' }); k++;
             }
             ids.forEach((x, n) => { S.order[lo + n] = merged[n]; });
+            Object.assign(P, held());
             if (hi - lo + 1 === N) merged.forEach((x) => S.done.add(x));
             snap(`Merged: [${merged.map((x) => S.val[x])}] is sorted.`, 'rest', { cls: Object.fromEntries(merged.map((x) => [x, 'found'])) });
           };
@@ -347,9 +374,10 @@ for fn in (bubble, insertion, merge, quick):
             if (lo > hi) return;
             if (lo === hi) { S.done.add(ID(lo)); snap(`Single item ${V(lo)} — already in place.`, 'base', { cls: { [ID(lo)]: 'found' } }); return; }
             const pv = ID(hi); let i = lo;
+            Object.assign(P, { lo, hi, pivot: S.val[pv], i, j: undefined });
             snap(`Sort [${lo}..${hi}]. Choose the last item, <b>${S.val[pv]}</b>, as the pivot.`, 'pivot', { cls: { [pv]: 'pivot' }, ptrs: [{ name: 'lo', slot: lo, cls: 'c3' }, { name: 'hi', slot: hi, cls: 'c3' }] });
             for (let j = lo; j < hi; j++) {
-              S.cmp++;
+              S.cmp++; Object.assign(P, { i, j });
               snap(`Is ${V(j)} < pivot ${S.val[pv]}?`, 'compare', { cls: { [ID(j)]: 'compare', [pv]: 'pivot' }, ptrs: [{ name: 'i', slot: i }, { name: 'j', slot: j, cls: 'c2' }] });
               if (V(j) < S.val[pv]) { if (i !== j) { const a = ID(i), b = ID(j); swap(i, j); snap(`Yes → move it to the "smaller" zone (swap with index ${i}).`, 'swap', { cls: { [a]: 'swap', [b]: 'swap', [pv]: 'pivot' }, ptrs: [{ name: 'i', slot: i }, { name: 'j', slot: j, cls: 'c2' }] }); } i++; }
             }
@@ -361,8 +389,10 @@ for fn in (bubble, insertion, merge, quick):
           rec(0, N - 1);
         }
         S.done = new Set(S.order);
+        for (const k of Object.keys(P)) delete P[k];
         snap(`Sorted! ${S.cmp} comparisons, ${S.sw} swaps/writes.${sorted0 ? ' (It started out sorted — see how little work some algorithms do!)' : ''}`, null, {});
-        if (reshuffled) F[0].msg = '🎲 <i>(The array was already sorted, so it was shuffled first.)</i> ' + F[0].msg;
+        if (reshuffled && !mine) F[0].msg = '🎲 <i>(The array was already sorted, so it was shuffled first.)</i> ' + F[0].msg;
+        else if (reshuffled) F[0].msg = '↺ <i>(Starting again from your numbers in the order you gave them.)</i> ' + F[0].msg;
         keepSorted = false;
         return F;
       },

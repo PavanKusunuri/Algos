@@ -1,11 +1,11 @@
-import { fr, need, shuffle } from '../kit.js';
+import { fr, need, shuffle, numberList, rnd } from '../kit.js';
 import { cells, tags, note, sc } from '../arrview.js';
 
 export default {
   id: 'cyclicsort', group: 'Patterns', title: 'Cyclic Sort', icon: '🔄', color: '#c084fc',
   tagline: 'Numbers 1..n? Each value has exactly one home — send it there in O(n).',
   ops: [{ id: 'sort', label: 'cyclic sort 1..n', args: [] }, { id: 'missing', label: 'find the missing number', args: [] }],
-  actions: [{ id: 'new', label: '🎲 Shuffle' }],
+  actions: [],
   snippets: {
     sort: { js: `
 function cyclicSort(a) {                   // values are 1..n
@@ -117,25 +117,43 @@ print(find_duplicates([4, 3, 2, 7, 8, 2, 3, 1]))  # [2, 3]`,
     { q: 'Why not increment i after every swap?', o: ['No reason', 'The swapped-in value may also be out of place', 'It would be faster', 'Swaps are free'], a: 1, why: 'We must re-check the new a[i] before moving on.' },
   ],
   create() {
-    let a = [3, 1, 5, 4, 2, 6];
+    let a = [3, 1, 5, 4, 2, 6], mine = null; // mine: the learner's own numbers, if they gave any
+    let start = a.slice(); // the array as it was before the latest run
     const view = (o = {}) => sc([...cells(a.map((v) => ({ v })), { cls: o.cls || {}, cw: 72, x0: 80 }), ...tags(o.ptrs || [], { y: 192, cw: 72, x0: 80 }), ...(o.note ? [note(o.note, o.nc)] : [])], [], 860, 260);
     return {
       scene: () => view(),
-      reset() { a = [3, 1, 5, 4, 2, 6]; },
-      action() { a = shuffle([1, 2, 3, 4, 5, 6]); return [fr(view(), 'Shuffled.', null)]; },
+      reset() { a = [3, 1, 5, 4, 2, 6]; mine = null; start = a.slice(); },
+      data: {
+        label: 'a', hint: 'Different numbers, up to 10 of them. To sort: 1 to n in any order. To find the missing one: n numbers from 0 to n.',
+        get: () => (mine || start).join(', '),
+        set(str) {
+          const list = numberList(str, { min: 2, max: 10, lo: 0, hi: 10 });
+          need(new Set(list).size === list.length, 'Each number can appear only once here.');
+          need(Math.max(...list) <= list.length, `With ${list.length} numbers, none can be larger than ${list.length}.`);
+          mine = list; a = list.slice(); start = list.slice();
+        },
+        random() { mine = shuffle(Array.from({ length: rnd(5, 10) }, (_, i) => i + 1)); a = mine.slice(); start = a.slice(); return undefined; },
+      },
       run(op, x) {
-        const F = [], sn = (m, t, o) => F.push(fr(view(o), m, t));
+        const V = {};
+        const F = [], sn = (m, t, o) => F.push(fr(view(o), m, t, V));
         let b;
-        if (op === 'sort') { b = a.slice(); }
-        else { const n = 6, vals = shuffle([0, 1, 2, 3, 4, 5, 6]); const miss = vals.pop(); b = vals; need(b.length === n, 'internal'); }
-        a = b; let i = 0, guard = 0;
+        if (mine) {
+          need(op !== 'sort' || !mine.includes(0), 'Sorting expects the numbers 1 to n. With a 0 in the list, use “find the missing number”.');
+          b = mine.slice();
+        } else if (op === 'sort') {
+          // "Find the missing number" leaves 0..n values behind, which this sort cannot place.
+          b = a.every((v) => v >= 1 && v <= a.length) ? a.slice() : shuffle([1, 2, 3, 4, 5, 6]);
+        } else b = shuffle([0, 1, 2, 3, 4, 5, 6]).slice(0, 6);
+        a = b; start = b.slice(); let i = 0, guard = 0;
         const base = op === 'sort' ? 1 : 0;
         const homeOk = () => Object.fromEntries(a.map((v, k) => [k, v === k + base ? 'found' : '']).filter(([, c]) => c));
         sn(op === 'sort' ? `Values are 1–${a.length}. Value v belongs at index v−1.` : `${a.length} numbers drawn from 0–${a.length}; one is missing. Value v belongs at index v.`, 'init', { ptrs: [{ name: 'i', slot: 0 }] });
         while (i < a.length && guard++ < 60) {
           const j = op === 'sort' ? a[i] - 1 : a[i], P = [{ name: 'i', slot: i }];
+          Object.assign(V, { i, 'a[i]': a[i], home: j });
           sn(`<code>a[${i}] = ${a[i]}</code> belongs at index <b>${j}</b>${j >= a.length ? ' — out of range, leave it' : ''}.`, 'home', { ptrs: P, cls: { ...homeOk(), [i]: 'compare', ...(j < a.length ? { [j]: 'compare' } : {}) } });
-          if (j < a.length && a[i] !== a[j]) { [a[i], a[j]] = [a[j], a[i]]; sn(`Swap into place. The value now at index ${i} is ${a[i]} — check it again (don't advance).`, 'swap', { ptrs: P, cls: { ...homeOk(), [i]: 'swap' } }); }
+          if (j < a.length && a[i] !== a[j]) { [a[i], a[j]] = [a[j], a[i]]; V['a[i]'] = a[i]; sn(`Swap into place. The value now at index ${i} is ${a[i]} — check it again (don't advance).`, 'swap', { ptrs: P, cls: { ...homeOk(), [i]: 'swap' } }); }
           else { sn(`${j < a.length ? 'Already home (or duplicate)' : 'Out of range'} → move on, i++.`, 'next', { ptrs: P, cls: homeOk() }); i++; }
         }
         if (op === 'sort') sn('Sorted in place: every number sits at its home index. Each swap fixed one number for good → O(n).', 'done', { cls: homeOk(), note: '✓ sorted' });

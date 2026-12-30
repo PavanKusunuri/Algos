@@ -1,4 +1,4 @@
-import { fr, need } from '../kit.js';
+import { fr, need, rnd, intervalList } from '../kit.js';
 import { note, sc } from '../arrview.js';
 
 const SETS = { a: [[1, 3], [8, 10], [2, 6], [15, 18], [17, 20]], b: [[1, 4], [4, 5], [7, 9]] };
@@ -154,7 +154,7 @@ print(can_attend([[0, 30], [5, 10]]), can_attend([[7, 10], [2, 4]]))  # False Tr
     { q: 'Merge [1,3] and [2,6] → ?', o: ['[1,3]', '[2,3]', '[1,6]', '[3,6]'], a: 2, why: 'Start = min start (1), end = max end (6).' },
   ],
   create() {
-    let cur = SETS.a.map((x) => [...x]);
+    let cur = SETS.a.map((x) => [...x]), mine = null; // mine: the learner's own intervals, if they gave any
     const X0 = 70, W = 760;
     // bars: [{id, iv, row, cls}] laid out on a shared number line from 0 to mx.
     const view = (bars, labels, mx, o = {}) => {
@@ -169,20 +169,31 @@ print(can_attend([[0, 30], [5, 10]]), can_attend([[7, 10], [2, 4]]))  # False Tr
       return sc(nodes, [], 860, Y(rows) + 40);
     };
     return {
-      scene: () => view(cur.map((iv, i) => ({ id: 'i' + i, iv, row: i })), [{ id: 'in', row: 0, text: 'input' }], 22),
-      reset() { cur = SETS.a.map((x) => [...x]); },
+      scene: () => view(cur.map((iv, i) => ({ id: 'i' + i, iv, row: i })), [{ id: 'in', row: 0, text: 'input' }], Math.max(22, ...cur.map((iv) => iv[1] + 1))),
+      reset() { cur = SETS.a.map((x) => [...x]); mine = null; },
+      data: {
+        ops: ['merge', 'rooms'], label: 'intervals (start-end)', hint: 'Up to 8 intervals such as 1-3, 8-10, 2-6. Merging reads them as set 0; meeting rooms reads them as meetings.',
+        get: () => (mine || cur).map((x) => x.join('-')).join(', '),
+        set(str) { mine = intervalList(str, { max: 8 }); cur = mine.map((x) => [...x]); return { set: 0 }; },
+        random() {
+          mine = Array.from({ length: rnd(4, 7) }, () => { const s = rnd(0, 18); return [s, s + rnd(1, 5)]; });
+          cur = mine.map((x) => [...x]);
+          return { set: 0 };
+        },
+      },
       run(op, x) {
         const F = [];
         if (op === 'merge') {
-          const k = Math.round(x.set); need(k === 1 || k === 2, 'Choose set 1 or 2.');
-          const raw = (k === 1 ? SETS.a : SETS.b).map((iv, i) => ({ id: 'i' + i, iv: [...iv] }));
+          const k = Math.round(x.set); need(k === 1 || k === 2 || (k === 0 && mine), mine ? 'Choose set 0 (yours), 1 or 2.' : 'Choose set 1 or 2.');
+          const raw = (k === 0 ? mine : k === 1 ? SETS.a : SETS.b).map((iv, i) => ({ id: 'i' + i, iv: [...iv] }));
           cur = raw.map((r) => [...r.iv]);
           const mx = Math.max(10, ...raw.map((r) => r.iv[1])) + 2;
           let inp = raw;
           const out = [];
+          const V = {};
           const sn = (m, t, o = {}) => {
             const bars = [...inp.map((b, i) => ({ ...b, row: i, cls: (o.icls || {})[i] || '' })), ...out.map((iv, j) => ({ id: 'o' + j, iv: [...iv], row: inp.length + 1 + j, cls: (o.ocls || {})[j] || 'c1' }))];
-            F.push(fr(view(bars, [{ id: 'in', row: 0, text: 'input' }, { id: 'out', row: inp.length + 1, text: 'merged' }], mx, o), m, t));
+            F.push(fr(view(bars, [{ id: 'in', row: 0, text: 'input' }, { id: 'out', row: inp.length + 1, text: 'merged' }], mx, o), m, t, { ...V, out }));
           };
           sn(`${inp.length} intervals in random order. Overlaps could be anywhere, so comparing every pair would be O(n²).`, 'sort');
           inp = inp.slice().sort((a, b) => a.iv[0] - b.iv[0]);
@@ -191,6 +202,7 @@ print(can_attend([[0, 30], [5, 10]]), can_attend([[7, 10], [2, 4]]))  # False Tr
           sn(`Start the result with the first interval, ${inp[0].iv[0]}–${inp[0].iv[1]}.`, 'init', { icls: { 0: 'found' } });
           for (let i = 1; i < inp.length; i++) {
             const [s, e] = inp[i].iv, last = out[out.length - 1];
+            Object.assign(V, { s, e });
             sn(`Next: ${s}–${e}. Does it start before the last merged one ends (${s} ≤ ${last[1]})?`, 'cmp', { icls: { [i]: 'compare' }, ocls: { [out.length - 1]: 'compare' }, cursor: s });
             if (s <= last[1]) { const was = last[1]; last[1] = Math.max(was, e); sn(`Yes, they overlap. Extend the end to max(${was}, ${e}) = ${last[1]}, giving <b>${last[0]}–${last[1]}</b>.`, 'merge', { icls: { [i]: 'found' }, ocls: { [out.length - 1]: 'found' } }); }
             else { out.push([s, e]); sn(`No, there is a gap (${s} > ${last[1]}). Start a new merged interval <b>${s}–${e}</b>.`, 'new', { icls: { [i]: 'new' }, ocls: { [out.length - 1]: 'new' } }); }
@@ -203,9 +215,11 @@ print(can_attend([[0, 30], [5, 10]]), can_attend([[7, 10], [2, 4]]))  # False Tr
           need(ni0[0] >= 0 && ni0[1] <= 26 && ni0[0] < ni0[1], 'Pick 0 ≤ start < end ≤ 26.');
           const iv = [[1, 2], [3, 5], [6, 7], [8, 10], [12, 16], [19, 22]];
           const mx = 26, outB = []; let ni = ni0.slice(), i = 0;
+          const V = {};
           const sn = (m, t, o = {}) => {
+            Object.assign(V, { i, ni, out: outB });
             const bars = [...iv.map((v, k) => ({ id: 'i' + k, iv: v, row: 0, cls: (o.icls || {})[k] || (k < i ? 'dim' : '') })), { id: 'new', iv: ni.slice(), row: 1, cls: 'pivot' }, ...outB.map((v, k) => ({ id: 'o' + k, iv: v.slice(), row: 3, cls: v === ni ? 'found' : 'c1' }))];
-            F.push(fr(view(bars, [{ id: 'a', row: 0, text: 'sorted' }, { id: 'b', row: 1, text: 'new' }, { id: 'c', row: 3, text: 'result' }], mx, o), m, t));
+            F.push(fr(view(bars, [{ id: 'a', row: 0, text: 'sorted' }, { id: 'b', row: 1, text: 'new' }, { id: 'c', row: 3, text: 'result' }], mx, o), m, t, V));
           };
           sn(`The list is already sorted and has no overlaps. Insert <b>${ni0[0]}–${ni0[1]}</b> and keep it that way. Three phases: before, overlapping, after.`, 'before');
           while (i < iv.length && iv[i][1] < ni[0]) { outB.push(iv[i]); sn(`${iv[i][0]}–${iv[i][1]} ends before ${ni[0]}, so it comes <b>before</b> the new interval. Copy it.`, 'before', { icls: { [i]: 'found' } }); i++; }
@@ -221,18 +235,20 @@ print(can_attend([[0, 30], [5, 10]]), can_attend([[7, 10], [2, 4]]))  # False Tr
           return F;
         }
         // rooms: assign each meeting to a lane (room); a room is free once its last meeting has ended.
-        const M = [[0, 6], [1, 4], [3, 8], [5, 9], [8, 12], [10, 13], [11, 15]]; // already sorted by start
-        const mx = 16, roomEnd = [], placed = []; // placed: {iv, room}
+        const M = mine ? mine.map((x) => [...x]).sort((p, q) => p[0] - q[0]) : [[0, 6], [1, 4], [3, 8], [5, 9], [8, 12], [10, 13], [11, 15]]; // sorted by start
+        const mx = Math.max(16, ...M.map((x) => x[1] + 1)), roomEnd = [], placed = []; // placed: {iv, room}
         const meet = M.map((iv, i) => ({ id: 'm' + i, iv }));
+        const V = {};
         const sn = (m, t, o = {}) => {
           const waiting = meet.filter((mm) => !placed.some((p) => p.id === mm.id)).slice(0, 1); // only the next meeting, so bars don't overlap
           const bars = [...waiting.map((mm, k) => ({ id: mm.id, iv: mm.iv, row: 0, cls: (o.cls || {})[mm.id] || 'dim' })), ...placed.map((p) => ({ id: p.id, iv: p.iv, row: 2 + p.room, cls: (o.cls || {})[p.id] || 'c1' }))];
           const labels = [{ id: 'w', row: 0, text: 'next' }, ...roomEnd.map((e, r) => ({ id: 'r' + r, row: 2 + r, text: `room ${r + 1}` }))];
-          F.push(fr(view(bars, labels, mx, o), m, t));
+          F.push(fr(view(bars, labels, mx, o), m, t, { ...V, ends: roomEnd, rooms: roomEnd.length }));
         };
         sn(`${M.length} meetings. How many rooms do we need so none of them clash? <b>Sort by start time</b> and give each meeting the first room that is free.`, 'sort');
         for (const mm of meet) {
           const [s, e] = mm.iv;
+          Object.assign(V, { s, e });
           const free = roomEnd.map((end, r) => [end, r]).filter(([end]) => end <= s).sort((a, b) => a[0] - b[0])[0];
           sn(`Meeting ${s}–${e}. ${roomEnd.length ? `Rooms end at ${roomEnd.join(', ')}. The earliest ends at ${Math.min(...roomEnd)}: is that ≤ ${s}?` : 'No rooms yet.'}`, 'cmp', { cls: { [mm.id]: 'compare' }, cursor: s });
           if (free) { roomEnd[free[1]] = e; placed.push({ ...mm, room: free[1] }); sn(`Yes: room ${free[1] + 1} is free again. <b>Reuse it</b>; it is now busy until ${e}.`, 'reuse', { cls: { [mm.id]: 'found' } }); }

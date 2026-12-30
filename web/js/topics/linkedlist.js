@@ -1,4 +1,4 @@
-import { sc, fr, need } from '../kit.js';
+import { sc, fr, need, rnd, numberList, randomList } from '../kit.js';
 const X = (s) => 80 + s * 108, Y = 170, MAX = 7;
 
 // items: [{id,v,slot,dy,next}] next = id | 'nil' | null.  ptrs: [{name, id, up, cls}]
@@ -252,18 +252,23 @@ print(list(lst))     # [9, 7, 3, 1]`,
   ],
   create() {
     let uid = 0, headId = null, items = [];
-    const setup = () => { uid = 0; items = [3, 7, 9].map((v, i) => ({ id: uid++, v, slot: i, next: null })); items.forEach((it, i) => (it.next = i < 2 ? items[i + 1].id : 'nil')); headId = items[0].id; };
+    const fill = (values) => { uid = 0; items = values.map((v, i) => ({ id: uid++, v, slot: i, next: null })); items.forEach((it, i) => (it.next = i < items.length - 1 ? items[i + 1].id : 'nil')); headId = items[0]?.id ?? null; };
+    const setup = () => fill([3, 7, 9]);
     setup();
     const order = () => { const o = [], by = new Map(items.map((i) => [i.id, i])); for (let c = by.get(headId); c; c = by.get(c.next)) o.push(c); return o; };
     const relayout = () => order().forEach((it, i) => { it.slot = i; it.dy = 0; });
     const clean = (o) => o.forEach((i) => { i.ecls = ''; });
-    const snap = (F, msg, tag, o) => F.push(fr(view(items, headId, o), msg, tag));
+    // The variables are the values held by the nodes the code's pointers are on.
+    const V = {};
+    const snap = (F, msg, tag, o) => F.push(fr(view(items, headId, o), msg, tag, { ...V, head: order()[0]?.v ?? null }));
     const walk = (F, upto, startMsg) => {
       const o = order(); let curr = o[0];
+      V['curr.value'] = curr.v; V.position = 0;
       snap(F, startMsg || '<code>curr</code> starts at the head.', 'start', { ptrs: [{ name: 'curr', id: curr.id, up: false }], cls: { [curr.id]: 'active' } });
       for (let i = 0; i < upto; i++) {
         snap(F, `Not there yet — follow <code>next</code>.`, 'walk', { ptrs: [{ name: 'curr', id: o[i].id, up: false }], cls: { [o[i].id]: 'active' } });
         curr = o[i + 1];
+        V['curr.value'] = curr.v; V.position = i + 1;
         snap(F, `<code>curr</code> moves to node ${curr.v} (position ${i + 1}).`, 'step', { ptrs: [{ name: 'curr', id: curr.id, up: false }], cls: { [curr.id]: 'active' } });
       }
       return curr;
@@ -271,8 +276,19 @@ print(list(lst))     # [9, 7, 3, 1]`,
     return {
       scene: () => view(items, headId),
       reset: setup,
+      data: {
+        label: 'list (head first)', hint: 'Up to 6 whole numbers. Leave it empty to start with an empty list.',
+        get: () => order().map((x) => x.v).join(', '),
+        set(str) { fill(numberList(str, { min: 0, max: MAX - 1 })); },
+        random(op) {
+          fill(randomList(rnd(3, 6)));
+          return op === 'find' ? { value: items[rnd(0, items.length - 1)].v } : undefined;
+        },
+      },
       run(op, a) {
         const F = [], o = order(), n = o.length;
+        for (const k of Object.keys(V)) delete V[k];
+        Object.assign(V, { value: a.value, index: a.index });
         const mk = (v) => ({ id: uid++, v, slot: n, dy: -95, next: null, cls: 'new' });
         switch (op) {
           case 'append': {
@@ -339,6 +355,7 @@ print(list(lst))     # [9, 7, 3, 1]`,
             snap(F, `Look for <b>${a.value}</b>, one node at a time.`, 'start');
             let hit = null;
             for (let i = 0; i < n; i++) {
+              V['curr.value'] = o[i].v;
               snap(F, `Is node ${o[i].v} equal to ${a.value}?`, 'check', { cls: { [o[i].id]: 'compare' }, ptrs: [{ name: 'curr', id: o[i].id, up: false }] });
               if (o[i].v === a.value) { hit = o[i]; break; }
             }
@@ -349,17 +366,21 @@ print(list(lst))     # [9, 7, 3, 1]`,
           case 'reverse': {
             need(n > 1, 'Add a few nodes first.');
             let prev = null, curr = o[0];
+            const vars = (next) => Object.assign(V, { prev: prev?.v ?? null, curr: curr?.v ?? null, next });
+            vars();
             const P = (extra = []) => [...(prev ? [{ name: 'prev', id: prev.id, up: false, cls: 'c3' }] : []), ...(curr ? [{ name: 'curr', id: curr.id, up: false }] : []), ...extra];
             snap(F, `Reverse by walking once and flipping each <code>next</code> arrow. Start with <code>prev = null</code>, <code>curr = head</code>.`, 'start', { ptrs: P(), cls: { [curr.id]: 'active' } });
             const origSlot = new Map(o.map((x) => [x.id, x.slot]));
             let done = 0;
             while (curr) {
               const nxt = curr.next === 'nil' ? null : items.find((i) => i.id === curr.next);
+              vars(nxt?.v ?? null);
               snap(F, `Node <b>${curr.v}</b>: save <code>next = curr.next</code> (${nxt ? `node ${nxt.v}` : 'null'}) first.${done ? '' : ' Once we flip the arrow, this is our only way to reach the rest of the list.'}`, 'save', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'active' } });
               curr.next = prev ? prev.id : 'nil'; curr.ecls = 'swap';
               snap(F, `Flip: <code>curr.next = prev</code>, so node <b>${curr.v}</b> now points ${prev ? `back to node ${prev.v}` : 'to null (it will be the new tail)'}.`, 'flip', { ptrs: P(nxt ? [{ name: 'next', id: nxt.id, cls: 'c4' }] : []), cls: { [curr.id]: 'swap' } });
               curr.ecls = '';
               prev = curr; curr = nxt;
+              vars(V.next);
               snap(F, `Advance: <code>prev</code> moves to node ${prev.v}, <code>curr</code> moves to ${curr ? `node ${curr.v}` : 'null'}. ${++done} of ${n} arrows flipped.`, 'advance', { ptrs: P(), cls: prev ? { [prev.id]: 'found' } : {} });
             }
             headId = prev.id;

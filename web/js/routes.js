@@ -49,5 +49,8 @@ export const TITLE = {
   question: (q) => `${q.title}: hints, solutions and complexity | AlgoLab`,
   exercises: 'Coding exercises you run in the browser | AlgoLab',
   exercise: (e) => `${e.title}: JavaScript exercise with tests | AlgoLab`,
+  learn: 'Data structures and algorithms roadmap | AlgoLab',
+  topic: (t) => `${t.name}: explanation, code and practice | AlgoLab`,
+  visualizations: 'Algorithm and data structure visualizations | AlgoLab',
   missing: 'Page not found | AlgoLab',
 };

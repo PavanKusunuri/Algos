@@ -159,7 +159,8 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
           vals = [1, 2, 3, 4, 5, 6, 7]; cyc = Math.round(x.loopTo); need(cyc >= -1 && cyc < 7, 'loopTo: −1 for no loop, or 0–6.');
           const N = 7, nxt = (i) => (i === N - 1 ? (cyc >= 0 ? cyc : null) : i + 1);
           let s = 0, f = 0, steps = 0;
-          const sn = (m, t, o) => F.push(fr(draw(vals, cyc, s, f, o), m, t));
+          const at = (i) => (i == null ? null : vals[i]);
+          const sn = (m, t, o) => F.push(fr(draw(vals, cyc, s, f, o), m, t, { 'slow.val': at(s), 'fast.val': at(f), 'p.val': o?.p != null ? at(o.p) : undefined, steps }));
           sn(cyc >= 0 ? `The last node links back to node <b>${vals[cyc]}</b> — a loop. Both pointers start at the head.` : `A plain list (no loop). Both pointers start at the head.`, 'init');
           sn(`Loop rule: keep going while <code>fast</code> and <code>fast.next</code> exist. If fast ever reaches null, there is no loop.`, 'loop');
           const where = (i) => (i == null ? 'null' : `node ${vals[i]}`);
@@ -187,7 +188,7 @@ print(middle(make([1, 2, 3, 4, 5, 6, 7])))   # 4`,
           sn(`Fast ran off the end (null) → <b>no cycle</b>.`, 'none', { note: 'no cycle', nc: 'big swap' });
         } else {
           const n = Math.round(x.length); need(n >= 1 && n <= 11, 'Length 1–11.'); vals = Array.from({ length: n }, (_, i) => i + 1); cyc = -1;
-          let s = 0, f = 0; const sn = (m, t, o) => F.push(fr(draw(vals, -1, s, f, o), m, t));
+          let s = 0, f = 0; const sn = (m, t, o) => F.push(fr(draw(vals, -1, s, f, o), m, t, { 'slow.val': vals[s], 'fast.val': f < n ? vals[f] : null }));
           sn('Both start at the head. Slow moves 1, fast moves 2.', 'init');
           while (f < n - 1 && f + 1 < n) { s++; f += 2; sn(`slow → ${vals[s]}, fast → ${f < n ? vals[f] : 'end'}.`, 'fast', f >= n ? {} : {}); if (f >= n) { f = n - 1; } }
           sn(`Fast reached the end, so slow is at the middle: <b>${vals[s]}</b>.`, 'done', { cls: { [s]: 'found' }, note: `middle = ${vals[s]}` });
