@@ -1,4 +1,4 @@
-import { fr, need, rnd } from '../kit.js';
+import { fr, need, rnd, intervalList } from '../kit.js';
 import { cells, tags, note, sc } from '../arrview.js';
 
 const IV = [[1, 4], [3, 5], [0, 6], [5, 7], [3, 9], [5, 9], [6, 10], [8, 11], [8, 12], [2, 14], [12, 16]];
@@ -108,39 +108,54 @@ print(max_sub([-2, 1, -3, 4, -1, 2, 1, -5, 4]))               # 6`,
   create() {
     const SC = 40, X0 = 40;
     const bar = (id, iv, y, cls) => ({ id, shape: 'rect', x: X0 + ((iv[0] + iv[1]) / 2) * SC, y, w: Math.max((iv[1] - iv[0]) * SC, 8), h: 22, text: `${iv[0]}–${iv[1]}`, cls, fs: 11 });
-    let jumps = [2, 3, 1, 1, 4];
+    let jumps = [2, 3, 1, 1, 4], iv = IV;
     const acts = (list, cls, n) => sc([...Array.from({ length: 9 }, (_, i) => ({ id: 'tk' + i, shape: 'text', x: X0 + i * 2 * SC, y: 14, text: i * 2, cls: 'idx', fs: 10 })), ...list.map((iv, i) => bar('a' + iv[0] + '_' + iv[1], iv, 42 + i * 28, cls[i] || '')), ...(n != null ? [{ id: 'cnt', shape: 'text', x: 760, y: 42, text: `chosen: ${n}`, cls: 'big found', fs: 16 }] : [])], [], 860, 60 + list.length * 28);
     const jmp = (o = {}) => sc([...cells(jumps.map((v) => ({ v })), { cls: o.cls || {}, cw: 70, x0: 430 - ((jumps.length - 1) * 70) / 2 }), ...tags(o.ptrs || [], { y: 192, cw: 70, x0: 430 - ((jumps.length - 1) * 70) / 2 }), ...(o.note ? [note(o.note, o.nc)] : [])], [], 860, 250);
     return {
-      scene: () => acts(IV, {}),
-      reset() { jumps = [2, 3, 1, 1, 4]; },
+      scene: () => acts(iv, {}),
+      reset() { jumps = [2, 3, 1, 1, 4]; iv = IV; },
+      data: {
+        ops: ['activities'], label: 'activities (start-end)', hint: 'Up to 11 intervals such as 1-4, 3-5, 6-9, with ends no later than 16.',
+        get: () => iv.map((x) => x.join('-')).join(', '),
+        set(str) {
+          const list = intervalList(str, { max: 11, hi: 16 });
+          need(new Set(list.map(String)).size === list.length, 'Make every activity different.');
+          iv = list;
+        },
+        random() {
+          const seen = new Map();
+          while (seen.size < 8) { const s = rnd(0, 12), e = Math.min(16, s + rnd(1, 5)); seen.set(`${s}-${e}`, [s, e]); }
+          iv = [...seen.values()];
+        },
+      },
       run(op, x) {
         const F = [];
         if (op === 'activities') {
-          let list = IV.map((v) => [...v]), chosen = 0, end = -Infinity;
+          let list = iv.map((v) => [...v]), chosen = 0, end = -Infinity;
           F.push(fr(acts(list, {}, 0), `Pick as many <b>non-overlapping</b> activities as possible. Unsorted, it's hard to see the best.`, 'sort'));
           list = list.sort((a, b) => a[1] - b[1]);
           F.push(fr(acts(list, {}, 0), `<b>Greedy rule: sort by finish time.</b> The one that ends first leaves the most room.`, 'sort'));
           const cls = {};
           list.forEach(([s, e], i) => {
-            F.push(fr(acts(list, { ...cls, [i]: 'compare' }, chosen), `Next: ${s}–${e}. Does it start at or after the last chosen end (${end === -Infinity ? 'none yet' : end})?`, 'loop'));
-            if (s < end) { cls[i] = 'dim'; F.push(fr(acts(list, { ...cls, [i]: 'swap' }, chosen), `${s} < ${end} → overlaps. <b>Skip</b>.`, 'skip')); }
-            else { chosen++; end = e; cls[i] = 'found'; F.push(fr(acts(list, cls, chosen), `No overlap → <b>take it</b>. New end = ${e}.`, 'take')); }
+            const vars = () => ({ s, e, end, count: chosen });
+            F.push(fr(acts(list, { ...cls, [i]: 'compare' }, chosen), `Next: ${s}–${e}. Does it start at or after the last chosen end (${end === -Infinity ? 'none yet' : end})?`, 'loop', vars()));
+            if (s < end) { cls[i] = 'dim'; F.push(fr(acts(list, { ...cls, [i]: 'swap' }, chosen), `${s} < ${end} → overlaps. <b>Skip</b>.`, 'skip', vars())); }
+            else { chosen++; end = e; cls[i] = 'found'; F.push(fr(acts(list, cls, chosen), `No overlap → <b>take it</b>. New end = ${e}.`, 'take', vars())); }
           });
-          F.push(fr(acts(list, cls, chosen), `Maximum number of activities: <b>${chosen}</b>. One sort + one pass.`, 'done'));
+          F.push(fr(acts(list, cls, chosen), `Maximum number of activities: <b>${chosen}</b>. One sort + one pass.`, 'done', { end, count: chosen }));
         } else {
           jumps = String(x.jumps || '').split(/[,\s]+/).filter(Boolean).map(Number); need(jumps.length >= 2 && jumps.length <= 10 && jumps.every((v) => Number.isInteger(v) && v >= 0 && v <= 9), 'Enter 2–10 numbers 0–9, e.g. 2,3,1,1,4.');
           let reach = 0; const n = jumps.length;
           const rc = (r) => Object.fromEntries(jumps.map((_, i) => [i, i <= r ? 'c1' : 'dim']));
-          F.push(fr(jmp({ cls: rc(0), ptrs: [{ name: 'reach', slot: 0, cls: 'c2' }] }), `Each number is the max jump length from that cell. Track <code>reach</code>: the farthest index we can get to so far.`, 'init'));
+          F.push(fr(jmp({ cls: rc(0), ptrs: [{ name: 'reach', slot: 0, cls: 'c2' }] }), `Each number is the max jump length from that cell. Track <code>reach</code>: the farthest index we can get to so far.`, 'init', { reach }));
           for (let i = 0; i < n; i++) {
-            F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'compare' }, ptrs: [{ name: 'i', slot: i }, { name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }] }), `At index ${i}: is ${i} ≤ reach (${reach})?`, 'loop'));
-            if (i > reach) { F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'swap' }, ptrs: [{ name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }], note: 'stuck — can’t reach the end', nc: 'big swap' }), `Index ${i} is beyond reach ${reach} → we can never get here. <b>Return false</b>.`, 'stuck')); return F; }
+            F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'compare' }, ptrs: [{ name: 'i', slot: i }, { name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }] }), `At index ${i}: is ${i} ≤ reach (${reach})?`, 'loop', { i, 'a[i]': jumps[i], reach }));
+            if (i > reach) { F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'swap' }, ptrs: [{ name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }], note: 'stuck — can’t reach the end', nc: 'big swap' }), `Index ${i} is beyond reach ${reach} → we can never get here. <b>Return false</b>.`, 'stuck', { i, reach })); return F; }
             reach = Math.max(reach, i + jumps[i]);
-            F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'found' }, ptrs: [{ name: 'i', slot: i }, { name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }] }), `reach = max(reach, ${i} + ${jumps[i]}) = <b>${reach}</b>.`, 'update'));
+            F.push(fr(jmp({ cls: { ...rc(reach), [i]: 'found' }, ptrs: [{ name: 'i', slot: i }, { name: 'reach', slot: Math.min(reach, n - 1), cls: 'c2' }] }), `reach = max(reach, ${i} + ${jumps[i]}) = <b>${reach}</b>.`, 'update', { i, 'a[i]': jumps[i], reach }));
             if (reach >= n - 1) break;
           }
-          F.push(fr(jmp({ cls: Object.fromEntries(jumps.map((_, i) => [i, 'found'])), note: '✓ last index reachable' }), `reach ≥ last index (${n - 1}) → <b>true</b>.`, 'done'));
+          F.push(fr(jmp({ cls: Object.fromEntries(jumps.map((_, i) => [i, 'found'])), note: '✓ last index reachable' }), `reach ≥ last index (${n - 1}) → <b>true</b>.`, 'done', { reach }));
         }
         return F;
       },

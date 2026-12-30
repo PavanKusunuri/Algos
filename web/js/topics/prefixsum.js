@@ -1,12 +1,12 @@
-import { fr, need, rnd } from '../kit.js';
-import { cells, tags, note, sc } from '../arrview.js';
+import { fr, need, numberList, randomList } from '../kit.js';
+import { cells, note, sc } from '../arrview.js';
 
 export default {
   id: 'prefixsum', group: 'Patterns', title: 'Prefix Sum', icon: '∑', color: '#f472b6',
   tagline: 'Pay O(n) once to build running totals — then any range sum is one subtraction.',
   ops: [{ id: 'build', label: 'build prefix array', args: [] }, { id: 'range', label: 'range sum (l, r)', args: [{ n: 'l', d: 2 }, { n: 'r', d: 5 }] }, { id: 'countk', label: 'subarrays summing to k', args: [{ n: 'k', d: 5 }] }],
   intro: `Build the prefix array once, then answer any range sum with one subtraction. <b>subarrays summing to k</b> combines prefix sums with a hash map: a top interview question (LeetCode 560).`,
-  actions: [{ id: 'new', label: '🎲 New array' }],
+  actions: [],
   snippets: {
     build: { js: `
 function buildPrefix(a) {
@@ -131,16 +131,28 @@ print(product_except_self([1, 2, 3, 4]))       # [24, 12, 8, 6]`,
     return {
       scene: () => view(),
       reset() { a = [3, 1, 4, 1, 5, 9, 2, 6]; },
-      action() { a = Array.from({ length: 8 }, () => rnd(1, 9)); return [fr(view(), 'New array.', null)]; },
+      data: {
+        label: 'a', hint: '2 to 9 whole numbers from -99 to 99.',
+        get: () => a.join(', '),
+        set(str, args) {
+          a = numberList(str, { min: 2, max: 9, lo: -99, hi: 99 });
+          // Keep a range query inside the new array.
+          return args.r >= a.length ? { l: Math.min(args.l, a.length - 1), r: a.length - 1 } : undefined;
+        },
+        random() { a = randomList(8, 1, 9); return undefined; },
+      },
       run(op, x) {
-        const F = [], sn = (m, t, o) => F.push(fr(view(o), m, t)), full = P();
+        const V = {};
+        const F = [], sn = (m, t, o) => F.push(fr(view(o), m, t, V)), full = P();
         if (op === 'countk') {
           const k = Math.round(x.k);
           const seen = new Map([[0, 1]]); let sum = 0, count = 0; const found = [];
+          Object.assign(V, { k, sum, count, seen });
           const ms = () => '{ ' + [...seen].map(([s, c]) => `${s}:${c}`).join(', ') + ' }';
           sn(`Count the subarrays that sum to <b>${k}</b>. Brute force tries all O(n²) pairs (i, j). Better: a subarray a[i..j] sums to k exactly when <code>p[j+1] − p[i] = k</code>, so for each running sum look up how many earlier prefix sums equal <code>sum − k</code>. Start with prefix sum 0 seen once.`, 'init', { p: [0], map: ms() });
           for (let i = 0; i < a.length; i++) {
             sum += a[i];
+            Object.assign(V, { x: a[i], sum });
             sn(`Add a[${i}] = ${a[i]}: running sum = <b>${sum}</b>.`, 'add', { p: full.slice(0, i + 2), cls: { [i]: 'compare' }, pcls: { [i + 1]: 'new' }, map: ms() });
             const hits = seen.get(sum - k) || 0;
             if (hits) {
@@ -148,6 +160,7 @@ print(product_except_self([1, 2, 3, 4]))       # [24, 12, 8, 6]`,
               starts.forEach((st) => found.push(`a[${st}..${i}]`));
               sn(`Need an earlier prefix sum of ${sum} − ${k} = <b>${sum - k}</b>. Seen ${hits} time${hits > 1 ? 's' : ''}: ${starts.map((st) => `a[${st}..${i}] = ${a.slice(st, i + 1).join(' + ')}`).join('; ')}. Count += ${hits}.`, 'look', { p: full.slice(0, i + 2), cls: Object.fromEntries(Array.from({ length: i - starts[0] + 1 }, (_, d) => [starts[0] + d, 'found'])), pcls: Object.fromEntries([[i + 1, 'found'], ...starts.map((st) => [st, 'c2'])]), map: ms() });
               count += hits;
+              V.count = count;
             } else sn(`Need an earlier prefix sum of ${sum} − ${k} = ${sum - k}. Not seen, so no subarray ends here.`, 'look', { p: full.slice(0, i + 2), pcls: { [i + 1]: 'compare' }, map: ms() });
             seen.set(sum, (seen.get(sum) || 0) + 1);
             sn(`Record running sum ${sum} in the map.`, 'store', { p: full.slice(0, i + 2), map: ms() });
@@ -156,14 +169,21 @@ print(product_except_self([1, 2, 3, 4]))       # [24, 12, 8, 6]`,
           return F;
         }
         if (op === 'build') {
+          V.p = [0];
           sn('Start with <code>p = [0]</code>. Each p[i+1] = p[i] + a[i].', 'init', { p: [0], pcls: { 0: 'new' } });
-          for (let i = 0; i < a.length; i++) sn(`p[${i + 1}] = p[${i}] + a[${i}] = ${full[i]} + ${a[i]} = <b>${full[i + 1]}</b>.`, 'add', { p: full.slice(0, i + 2), cls: { [i]: 'compare' }, pcls: { [i]: 'compare', [i + 1]: 'new' } });
+          for (let i = 0; i < a.length; i++) {
+            Object.assign(V, { i, p: full.slice(0, i + 2) });
+            sn(`p[${i + 1}] = p[${i}] + a[${i}] = ${full[i]} + ${a[i]} = <b>${full[i + 1]}</b>.`, 'add', { p: full.slice(0, i + 2), cls: { [i]: 'compare' }, pcls: { [i]: 'compare', [i + 1]: 'new' } });
+          }
           sn('Done: built in one pass. Now any range sum is a single subtraction.', 'done', { p: full, pcls: Object.fromEntries(full.map((_, i) => [i, 'found'])) });
         } else {
           const l = Math.round(x.l), r = Math.round(x.r); need(l >= 0 && r < a.length && l <= r, `Need 0 ≤ l ≤ r ≤ ${a.length - 1}.`);
+          Object.assign(V, { l, r });
           const rng = Object.fromEntries(Array.from({ length: r - l + 1 }, (_, i) => [l + i, 'c1']));
           sn(`Want the sum of a[${l}..${r}] (${a.slice(l, r + 1).join(' + ')}). Prefix array already built.`, 'hi', { p: full, cls: rng, note: '' });
+          V.hi = full[r + 1];
           sn(`p[${r + 1}] = <b>${full[r + 1]}</b> = sum of everything up to index ${r}.`, 'hi', { p: full, cls: rng, pcls: { [r + 1]: 'c2' } });
+          V.lo = full[l];
           sn(`p[${l}] = <b>${full[l]}</b> = the part <i>before</i> index ${l} — we don't want it.`, 'lo', { p: full, cls: rng, pcls: { [r + 1]: 'c2', [l]: 'swap' } });
           sn(`${full[r + 1]} − ${full[l]} = <b>${full[r + 1] - full[l]}</b>. No loop needed — O(1).`, 'sub', { p: full, cls: Object.fromEntries(Object.keys(rng).map((k) => [k, 'found'])), pcls: { [r + 1]: 'found', [l]: 'swap' }, note: `sum = ${full[r + 1] - full[l]}` });
         }

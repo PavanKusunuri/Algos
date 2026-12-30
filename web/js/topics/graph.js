@@ -179,17 +179,21 @@ print("A -> H:", " -> ".join(shortest_path("A", "H")))`,
       run(op, a) {
         const s = String(a.start || '').toUpperCase().trim();
         need(P[s], 'Pick a start node from A to H.');
-        const F = [], cls = {}, ecls = {}, snap = (msg, tag, o = {}) => F.push(fr(view({ cls: { ...cls }, ecls: { ...ecls }, ...o }), msg, tag));
+        const V = {};
+        const F = [], cls = {}, ecls = {}, snap = (msg, tag, o = {}) => F.push(fr(view({ cls: { ...cls }, ecls: { ...ecls }, ...o }), msg, tag, V));
         const order = [];
         if (op === 'bfs') {
           const q = [s], seen = new Set([s]); cls[s] = 'compare';
+          Object.assign(V, { queue: q, seen, order });
           snap(`Start at <b>${s}</b>: mark it seen and put it in the queue.`, 'start', { frontier: q.slice(), fTitle: 'queue →', order });
           while (q.length) {
             const n = q.shift(); cls[n] = 'active';
+            V.node = n; delete V.next;
             snap(`Dequeue <b>${n}</b> — it's next in line.`, 'dequeue', { frontier: q.slice(), fTitle: 'queue →', order });
             order.push(n);
             snap(`Visit <b>${n}</b>. Now look at its neighbours: ${adj[n].join(', ')}.`, 'visit', { frontier: q.slice(), fTitle: 'queue →', order: order.slice() });
             for (const m of adj[n]) {
+              V.next = m;
               if (!seen.has(m)) { seen.add(m); q.push(m); cls[m] = 'compare'; ecls[ek(n, m)] = 'active'; snap(`<b>${m}</b> is new → mark seen and <b>enqueue</b>.`, 'enqueue', { frontier: q.slice(), fTitle: 'queue →', order: order.slice() }); }
               else snap(`<b>${m}</b> was already seen — skip.`, 'check', { frontier: q.slice(), fTitle: 'queue →', order: order.slice() });
             }
@@ -198,14 +202,18 @@ print("A -> H:", " -> ".join(shortest_path("A", "H")))`,
           snap(`Queue empty. BFS order: <b>${order.join(' ')}</b>. Notice it fans out in rings from ${s}.`, 'loop', { fTitle: 'queue →', order });
         } else {
           const seen = new Set(), stack = [];
+          Object.assign(V, { 'call stack': stack, seen, order });
           const rec = (n, from) => {
             seen.add(n); stack.push(n); cls[n] = 'active'; if (from) ecls[ek(from, n)] = 'active'; order.push(n);
+            V.node = n; delete V.next;
             snap(`Enter <b>${n}</b> — visit it and push onto the call stack.`, 'enter', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() });
             for (const m of adj[n]) {
-              if (!seen.has(m)) { snap(`<b>${m}</b> is unvisited → <b>go deeper</b>.`, 'recurse', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() }); rec(m, n); cls[n] = 'active'; snap(`Back at <b>${n}</b>; try the next neighbour.`, 'neighbors', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() }); }
+              Object.assign(V, { node: n, next: m });
+              if (!seen.has(m)) { snap(`<b>${m}</b> is unvisited → <b>go deeper</b>.`, 'recurse', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() }); rec(m, n); cls[n] = 'active'; Object.assign(V, { node: n, next: m }); snap(`Back at <b>${n}</b>; try the next neighbour.`, 'neighbors', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() }); }
               else snap(`<b>${m}</b> already visited — skip.`, 'check', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() });
             }
             stack.pop(); cls[n] = 'found';
+            V.node = n; delete V.next;
             snap(`No more neighbours: <b>backtrack</b> from ${n}.`, 'leave', { frontier: stack.slice(), fTitle: 'call stack ↑', order: order.slice() });
           };
           rec(s, null);

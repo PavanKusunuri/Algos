@@ -4,41 +4,94 @@
 
 This repository has three parts that work together:
 
-- **[AlgoLab](#algolab--see-algorithms-think)** (`web/`): an interactive site with animated lessons that show each data structure and algorithm step by step, with the matching JavaScript and Python code highlighted. It also has a patterns guide, a Blind 75 tracker, and the warm-up exercises and interview guide below: read the guide, and write and test your answers, right in the browser.
+- **[AlgoLab](#algolab-understand-algorithms-dont-just-memorize-them)** (`web/`): an interactive site with a roadmap, step-by-step visualizations with the matching JavaScript and Python code, a pattern guide, and the exercises and interview guide below, which you can read, write and test in the browser.
 - **Warm-up exercises** (`exercises/`): 55 exercises: 27 small warm-ups (strings, recursion, stacks, queues, linked lists, trees, sorting) and 28 real interview questions on strings, arrays and objects. Each folder has the directions in `index.js` and Jest tests in `test.js`. Reference solutions are in `exercises/solutions/`: `index.js` is the one to learn first, and `alternative.js` solves the same exercise another way and says how to choose.
 - **Prepare first** ([`interview-guide/PREPARE.md`](interview-guide/PREPARE.md)): 20 short topics the questions take for granted, 13 of them on arrays and strings. Each has the idea in plain words, code to know by heart, quick checks with answers, and a list of questions to practise in order.
 - **Interview guide** (`interview-guide/`): 253 of the most-asked interview questions in 18 parts, from basics to hard. It covers every question in the Blind 75, the NeetCode 150 and the LeetCode Top Interview 150. Every question is solved in at least two ways in code, with time and space listed separately, *why* the pattern works, and **How to choose** the best answer. All the code is in runnable, tested `solutionsN.js` files. `meta-1.mjs` to `meta-3.mjs` hold, for every question, what it teaches, three 💡 hints and an approach table. `cases.mjs` holds the tests for the 118 questions you can answer in the browser.
 
 Use AlgoLab to *see* how a structure or pattern works, then use the exercises and the interview guide to *practise* it, either on the site or in your editor. The [learning path](#learning-path-exercises-and-interview-guide) below gives the order.
 
-## AlgoLab — see algorithms think
+## AlgoLab: understand algorithms, don't just memorize them
 
-Interactive, animated lessons on data structures and algorithms, with the matching **JavaScript** and **Python** code highlighted line by line. The site lives in [`web/`](web). `node scripts/build-pages.mjs` copies it to `dist/`, which Vercel publishes, with one pre-built HTML file per address.
+The site lives in [`web/`](web). `node scripts/build-pages.mjs` builds it into `dist/`, which Vercel publishes, with one pre-built HTML file per address.
 
-**Real addresses:** every lesson, pattern, topic, question and exercise has its own address (`/questions/two-sum`, `/lessons/heap`), its own title and description, and its text in the HTML, so search engines and shared links reach the right page. `web/js/routes.js` lists the addresses, and `scripts/build-pages.mjs` also writes `sitemap.xml`, `robots.txt` and `404.html`. Old `#/` links still work: they redirect to the new address.
+### What is on the site
 
-Topics: Array, Linked List, Stack, Queue, Hash Table, BST, Min-Heap, Graph (BFS/DFS), Sorting (5 algorithms), Binary Search, Recursion & Memoization, Dijkstra, Dynamic Programming (coin change, LCS, knapsack), Big-O explorer.
+| Page | Address | What it does |
+|---|---|---|
+| Home | `/` | A live Two Sum walkthrough, then the way into each part of the site. |
+| Roadmap | `/learn`, `/learn/<topic>` | 26 topics in order (foundation, data structures, algorithms). Each topic has prerequisites, level, time, a short implementation in JavaScript and Python, costs, links to its lesson or explorer, and what to practise. |
+| Visualizations | `/visualizations`, `/lessons/<id>` | 28 step-by-step lessons. Play, pause, step back and forward, scrub, change speed. The current line is highlighted, the variables are listed, and each step is explained. 18 lessons also accept your own or random data. Each has a quiz and a playground (JavaScript and Python). |
+| Patterns | `/patterns`, `/patterns/<id>` | 28 interview patterns, all with the same sections: what it is, when to use it and when not, how to spot it, a picture, a template, a worked question, mistakes, costs and practice. |
+| Questions | `/guide`, `/guide/part/N`, `/questions/<name>` | 253 questions. Each page starts with the problem, examples, constraints and observations, keeps hints and solutions closed until you open them, and has an editor, a walkthrough that traces the solution line by line, and related questions. |
+| Warm-ups | `/exercises`, `/exercises/<name>` | 55 JavaScript exercises by level, with the real Jest test file run in the browser. |
+| Lists | `/blind-75`, `/neetcode-150`, `/top-interview-150` | Trackers for the three well-known lists. |
+| Also | `/prepare`, `/big-o`, `/progress` | Topics to know first, growth curves, and your progress with backup and restore. |
 
-**Interview prep:** a guide to 28 patterns (the 20 from the "DSA 20 patterns" checklist plus 8 extras: hashing, two heaps, trie, shortest path, grid/matrix, divide & conquer, binary search on the answer, stack matching) at `/patterns`, each with signals, a JS/Python template, a worked example and pitfalls; every pattern links to an animated lesson. 14 new pattern lessons were added (Two Pointers, Sliding Window, Fast & Slow, Prefix Sum, Monotonic Stack, Merge Intervals, Cyclic Sort, Topological Sort, Union-Find, Backtracking, Greedy, Bit Manipulation, Trie, Grid/Matrix); the rest reuse the data-structure and algorithm lessons. `/blind-75` is a Blind 75 tracker with progress saved in the browser, filters by difficulty/topic/pattern, and hints. `/neetcode-150` and `/top-interview-150` do the same for the two best-known lists of 150 questions; the lists are in `web/js/lists.js`.
+Search (`Ctrl K` or `/`) covers topics, lessons, questions, patterns and exercises.
 
-**Interview guide and warm-up exercises on the site:** `/prepare` lists the topics to know first, with self-checks and an "I'm ready" tick, and `/prepare/<topic>` is one topic. `/guide` shows the learning path and all 253 guide questions (filter by difficulty, tick them off), with a page per part (`/guide/part/N`) and per question (`/questions/<name>`). A question page shows the problem, *What you'll learn*, the topics to *Prepare first*, 💡 hints revealed one at a time, and an editor with **Run tests**. Passing every test ticks the question off. The approach table with *How to choose*, and the full solution, stay closed until you open them, so you try first. Every exercise page also has three 💡 hints (from `exercises/hints.mjs`). `/exercises` lists the 55 exercises by stage, and `/exercises/<name>` has the directions, an editor, the read-only test file and helpers, and a **Run tests** button that runs the exercise's real `test.js` in the browser. Code and progress are saved in the browser. The tests run in a Web Worker through `web/js/testrunner.js`, a small Jest-compatible runner (`describe`, `test`, `expect` matchers, `jest.fn`/`spyOn`) that gives the same pass/fail/skip result as Jest for every test in the repo; a run that takes over 5 seconds is stopped. "Include skipped tests" does what changing `describe.skip` to `describe` does in the repo, and "Show solution" shows the reference solution and a second way to do it.
+### Run it locally
 
-**Progress on the site:** `/progress` counts every lesson, warm-up exercise and interview question once, shows progress by topic and difficulty, suggests what to do next, and lists all the questions with filters. The guide and the Blind 75 share their ticks, so a question in both is done in both. Lesson quiz answers are saved, and a lesson is done when its whole quiz is right (or you tick it off). Progress lives only in the browser (`localStorage`), so the page can download a backup file and restore it on another device; restoring only adds, it never clears a tick or replaces your code. All of this is in `web/js/progress.js` (saving, and `TOPIC_TABLE`, the list of questions) and `web/js/dashboard.js` (the page). **When you add a guide or Blind 75 question, add it to `TOPIC_TABLE`**; CI fails until you do.
+```bash
+node scripts/build-pages.mjs && node scripts/serve.mjs   # http://localhost:8000
+```
 
-**To add a guide question:** write it in a `GUIDE-N.md` with at least two coded approaches and a one-paragraph `**How to choose:**`, put the same code in `solutionsN.js`, add its entry in a `meta-*.mjs`, list it under a topic in `PREPARE.md`, add its test cases to `cases.mjs` or `cases-2.mjs`, and add it to `TOPIC_TABLE`. The build and CI name whatever is missing. In the cases, linked lists and trees are written as arrays (`{ in: ['tree'], out: 'list' }`, turned into nodes by `nodes.js`), classes use mode `class` (a list of method calls), and mode `custom` takes the body of a test. `random.js` has the helpers that the newer `solutionsN.js` files use to compare all approaches on random inputs.
+Run the build again after a change. There is nothing to install to build the site; Node 22 is what CI uses.
 
-The site's copy of the guide and exercises, `web/js/content-data.js`, is **generated**: after changing anything in `interview-guide/*.md` or `exercises/`, run `node scripts/build-content.mjs`. CI fails if the file is out of date.
+### How it is put together
 
-Run locally: `node scripts/build-pages.mjs && python3 -m http.server -d dist 8000` (or any static server on `dist/`). Run the build again after a change.
+Plain JavaScript modules: no framework, no bundler, no runtime packages. One third-party file is included, the [Acorn](https://github.com/acornjs/acorn) parser (`web/js/vendor/`, MIT), used to trace solutions.
 
-How it works: each topic in `web/js/topics/` is pure logic that turns an operation into animation *frames* (`scene` + narration + code-line tag); `web/js/scene.js` tweens between frames in SVG; `web/js/app.js` is the player, code panel, playground (JS in a Web Worker, Python via Pyodide) and quizzes.
+| Folder or file | What is in it |
+|---|---|
+| `web/js/router-table.js` | Every kind of address and the module that draws it. The app and the build both read it. |
+| `web/js/pages/` | One module per page: `load(params)`, `view(data)` returns title, description and HTML, `mount(root, data)` makes it interactive and returns a cleanup function. |
+| `web/js/topics/` | One lesson each: pure logic that turns an operation into frames. |
+| `web/js/viz/` | The player (controls, code highlighting, variables), thumbnails and walkthrough frames. |
+| `web/js/scene.js`, `web/js/kit.js` | SVG drawing with animation between frames, and helpers for writing lessons. |
+| `web/js/run/`, `web/py/judge.py` | Running your code: workers, the JavaScript and Python checkers, and the tracer. |
+| `web/js/ui/` | Header and footer, editor, search, hints, the question workspace. |
+| `web/js/data/` | **Generated** by `scripts/build-data.mjs` and ignored by git: the content split so a page downloads only what it shows. |
 
+A frame is `{ scene, msg, tag, vars }`: what to draw, the explanation, the code line to highlight and the variables to list. A lesson that accepts data also exports `inst.data = { ops, label, hint, get(), set(text, args), random(op) }`.
 
-### CI/CD
+### Running your code
 
-- `scripts/validate.mjs` (run locally with `node scripts/validate.mjs`) checks every lesson's animation frames against its code highlighting tags, runs the JS playground samples, syntax-checks all Python snippets and pattern templates, and validates the Blind 75 data and `vercel.json`. It also checks that `web/js/content-data.js` matches the guide and exercises, that every exercise's reference solution and its alternative pass all of its tests (skipped ones included) in the site's browser test runner, and that every starter file loads. Every code block in the guide must be in the tested solutions file, and every approach must pass the same tests the site runs on your answer. It also checks that the progress page lists every question exactly once, and that saving, sharing ticks, and backup and restore work.
-- `.github/workflows/ci.yml` runs it on every push to any branch (including `master`) and on every pull request.
-- **Deployment is automatic.** The Vercel project `algolab` is connected to this repository with `master` as the production branch: merging to `master` deploys to https://algolab-mu.vercel.app, and other branches get preview deployments. `vercel.json` runs `scripts/build-pages.mjs` and publishes `dist/`. There is nothing to install. Vercel does not wait for CI, so merge only when the checks pass.
+Everything runs in your browser, in a Web Worker that is stopped if it takes too long. Nothing is sent to a server. JavaScript runs directly. Python runs on [Pyodide](https://pyodide.org), downloaded from the jsDelivr CDN the first time you use it; if it cannot be downloaded, the page says so and your code is not marked as run.
+
+### Changing content
+
+| To change | Edit |
+|---|---|
+| A guide question | `interview-guide/GUIDE*.md` and `solutionsN.js`, `meta-*.mjs`, `cases*.mjs`, `extras-*.mjs` (constraints, observations, edge cases), `python/partNN.py`, and `TOPIC_TABLE` in `web/js/progress.js` |
+| A warm-up exercise | its folder, `exercises/solutions/`, `exercises/hints.mjs`, `exercises/meta.mjs` |
+| The roadmap | `web/js/roadmap-data.js` |
+| A pattern | `web/js/patterns-data.js`, `web/js/pattern-guides.js` |
+| A lesson | `web/js/topics/<id>.js`; its code is tagged so each step can highlight a line |
+
+The build and CI name whatever is missing. In the test cases, linked lists and trees are written as arrays (`{ in: ['tree'], out: 'list' }`), classes use mode `class` (a list of method calls), and mode `custom` takes the body of a test. `interview-guide/random.js` has helpers to compare approaches on random inputs.
+
+### Checks
+
+```bash
+node scripts/validate.mjs                     # content and logic; CI runs this
+npm install --no-save playwright              # once
+node scripts/build-pages.mjs && node scripts/e2e.mjs   # the built site in a real browser
+cd exercises && npm install && npm run test:solutions  # the warm-up tests
+```
+
+- `validate.mjs` checks every lesson's frames (highlighting, variables, drawing inside the canvas, own-data round trips), the roadmap, patterns and lists, that every Python snippet compiles, every warm-up reference solution, every guide solution against the site's checker, the Python solutions, the progress table, and that the built pages have unique titles and working links.
+- `e2e.mjs` runs every lesson operation, the player controls, the editors, search, progress and navigation. Set `PYODIDE_DIR` to an unpacked `pyodide` package to check Python offline.
+- `.github/workflows/ci.yml` runs `validate.mjs` on every push and pull request.
+- **Deployment is automatic.** The Vercel project `algolab` uses `master` as the production branch: merging to `master` deploys to https://algolab-mu.vercel.app, and other branches get preview deployments. Vercel does not wait for CI, so merge only when the checks pass.
+
+### Known limits
+
+- Warm-up exercises are JavaScript only.
+- 11 guide questions are checked by hand-written JavaScript tests, so their Python code runs but is not checked.
+- Constraints on question pages are typical interview limits, not quotes from a problem site.
+- Graph and other structure lessons take input through their operations; there is no drawing editor for your own graph.
+- Progress is saved in one browser. Use the backup on `/progress` to move it.
 
 ## Learning path: exercises and interview guide
 
@@ -50,7 +103,7 @@ Difficulty labels follow LeetCode's ratings for these problems. Platforms occasi
 
 ### Quick start
 
-No setup needed on the site: open **Prepare First**, **Warm-up Exercises** or **Interview Guide** from the AlgoLab menu. To work locally instead, you need Node.js 18 or newer:
+No setup needed on the site: open **Learn**, **Interview** or **Practice** at the top of AlgoLab. To work locally instead, you need Node.js 18 or newer:
 
 ```bash
 # Interview guide: each file checks its own answers with assertions

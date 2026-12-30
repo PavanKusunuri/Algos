@@ -138,9 +138,12 @@ export function importProgress(text, known) {
     if (!isObj(inCode[id])) continue;
     const c = Object.fromEntries(files.filter((f) => typeof inCode[id][f] === 'string').map((f) => [f, inCode[id][f]]));
     if (!Object.keys(c).length) continue;
-    const mine = read(CODE + id);
-    if (isObj(mine)) { if (files.some((f) => f in c && mine[f] !== c[f])) keptCode++; continue; }
-    if (write(CODE + id, c)) code++; else saved = false;
+    // What is already here wins, file by file: a backup only fills in what this browser lacks
+    // (an answer can exist in JavaScript here and in Python in the backup).
+    const mine = isObj(read(CODE + id)) ? read(CODE + id) : {};
+    if (Object.keys(c).some((f) => f in mine && mine[f] !== c[f])) keptCode++;
+    if (Object.keys(c).every((f) => f in mine)) continue;
+    if (write(CODE + id, { ...c, ...mine })) code++; else saved = false;
   }
   if (!saved) throw new Error('This browser would not save all of the backup: its storage is full or blocked.');
   return { solved: solved.length, exercises: exercises.length, lessons: lessons.length, prep: prep.length, code, keptCode };

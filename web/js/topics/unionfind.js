@@ -169,13 +169,14 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
     // find with frames; compresses path
     const doFind = (x, F, tags, label = '') => {
       const path = [x]; let r = x;
-      F.push(fr(draw({ cls: { [x]: 'compare' } }), `${label}find(${x}): start at ${x}.`, tags.init));
-      while (p[r] !== r) { r = p[r]; path.push(r); F.push(fr(draw({ cls: Object.fromEntries(path.map((k) => [k, 'compare'])) }), `${label}Follow the parent up → ${r}.`, tags.walk)); }
-      F.push(fr(draw({ cls: { [r]: 'found' } }), `${label}${r} is its own parent → it's the <b>root</b> (the group's name). That took ${path.length - 1} hop${path.length === 2 ? '' : 's'}.`, tags.walk));
+      const push = (scene, msg, tag, at = x) => F.push(fr(scene, msg, tag, { x: at, root: r, p, size }));
+      push(draw({ cls: { [x]: 'compare' } }), `${label}find(${x}): start at ${x}.`, tags.init);
+      while (p[r] !== r) { r = p[r]; path.push(r); push(draw({ cls: Object.fromEntries(path.map((k) => [k, 'compare'])) }), `${label}Follow the parent up → ${r}.`, tags.walk); }
+      push(draw({ cls: { [r]: 'found' } }), `${label}${r} is its own parent → it's the <b>root</b> (the group's name). That took ${path.length - 1} hop${path.length === 2 ? '' : 's'}.`, tags.walk);
       const fix = path.slice(0, -1).filter((k) => p[k] !== r);
-      if (fix.length) F.push(fr(draw({ cls: Object.fromEntries([...fix.map((k) => [k, 'compare']), [r, 'found']]) }), `${label}${fix.join(', ')} ${fix.length === 1 ? 'is' : 'are'} not pointing straight at the root. Fix that now so the next find is one hop.`, tags.compress));
-      for (const k of fix) { p[k] = r; F.push(fr(draw({ cls: { [k]: 'swap', [r]: 'found' } }), `${label}<b>Path compression</b>: point ${k} straight at the root ${r}.`, tags.compress)); }
-      if (fix.length) F.push(fr(draw({ cls: { [r]: 'found' } }), `${label}The tree is flatter now: every node on that path is one hop from ${r}.`, tags.compress));
+      if (fix.length) push(draw({ cls: Object.fromEntries([...fix.map((k) => [k, 'compare']), [r, 'found']]) }), `${label}${fix.join(', ')} ${fix.length === 1 ? 'is' : 'are'} not pointing straight at the root. Fix that now so the next find is one hop.`, tags.compress);
+      for (const k of fix) { p[k] = r; push(draw({ cls: { [k]: 'swap', [r]: 'found' } }), `${label}<b>Path compression</b>: point ${k} straight at the root ${r}.`, tags.compress, k); }
+      if (fix.length) push(draw({ cls: { [r]: 'found' } }), `${label}The tree is flatter now: every node on that path is one hop from ${r}.`, tags.compress);
       return r;
     };
     const FT = { init: 'init', walk: 'walk', compress: 'compress' }, UT = { init: 'find', walk: 'find', compress: 'find' };
@@ -189,46 +190,52 @@ print(redundant([(1, 2), (1, 3), (2, 3)]))              # [2, 3]`,
       },
       run(op, x) {
         const F = [];
-        if (op === 'find') { const v = Math.round(x.x); need(v >= 0 && v < N, `Pick 0–${N - 1}.`); const r = doFind(v, F, FT); F.push(fr(draw({ cls: { [r]: 'found', [v]: 'compare' } }), `find(${v}) = <b>${r}</b>.`, 'done')); return F; }
+        if (op === 'find') { const v = Math.round(x.x); need(v >= 0 && v < N, `Pick 0–${N - 1}.`); const r = doFind(v, F, FT); F.push(fr(draw({ cls: { [r]: 'found', [v]: 'compare' } }), `find(${v}) = <b>${r}</b>.`, 'done', { x: v, root: r, p })); return F; }
         if (op === 'edges') {
           init(); p = Array.from({ length: N }, (_, i) => i); size = Array(N).fill(1);
           const E = [[0, 1], [1, 2], [3, 4], [5, 6], [4, 5], [2, 0], [6, 3]];
           const done = [];
+          const V = {};
+          const step = (scene, msg, tag) => F.push(fr(scene, msg, tag, { ...V, p, size }));
           const lst = () => 'edges: ' + E.map(([u, v], k) => (k < done.length ? (done[k] ? '✓' : '✗') : '') + `${u}-${v}`).join('  ');
-          F.push(fr(draw({ out: lst() }), `Start with ${N} separate nodes. Add the edges one by one; an edge whose ends are <i>already connected</i> closes a cycle.`, 'loop'));
+          step(draw({ out: lst() }), `Start with ${N} separate nodes. Add the edges one by one; an edge whose ends are <i>already connected</i> closes a cycle.`, 'loop');
           let cyc = null;
           for (const [u, v] of E) {
-            F.push(fr(draw({ cls: { [u]: 'active', [v]: 'active' }, out: lst() }), `Edge ${u}–${v}: find both roots.`, 'loop'));
+            Object.assign(V, { a: u, b: v, ra: undefined, rb: undefined });
+            step(draw({ cls: { [u]: 'active', [v]: 'active' }, out: lst() }), `Edge ${u}–${v}: find both roots.`, 'loop');
             let ru = u; while (p[ru] !== ru) ru = p[ru];
             let rv = v; while (p[rv] !== rv) rv = p[rv];
+            Object.assign(V, { ra: ru, rb: rv });
             if (ru === rv) {
               done.push(false); cyc = [u, v];
-              F.push(fr(draw({ cls: { [u]: 'swap', [v]: 'swap', [ru]: 'found' }, out: lst() }), `find(${u}) = find(${v}) = <b>${ru}</b>: they are already connected, so edge ${u}–${v} closes a <b>cycle</b>. This is the redundant edge.`, 'same'));
+              step(draw({ cls: { [u]: 'swap', [v]: 'swap', [ru]: 'found' }, out: lst() }), `find(${u}) = find(${v}) = <b>${ru}</b>: they are already connected, so edge ${u}–${v} closes a <b>cycle</b>. This is the redundant edge.`, 'same');
               break;
             }
-            F.push(fr(draw({ cls: { [ru]: 'compare', [rv]: 'compare' }, out: lst() }), `Roots ${ru} and ${rv} differ: no cycle yet.`, 'find'));
+            step(draw({ cls: { [ru]: 'compare', [rv]: 'compare' }, out: lst() }), `Roots ${ru} and ${rv} differ: no cycle yet.`, 'find');
             let big = ru, small = rv; if (size[ru] < size[rv]) { big = rv; small = ru; }
             p[small] = big; size[big] += size[small]; done.push(true);
-            F.push(fr(draw({ cls: { [small]: 'new', [big]: 'found' }, ecls: { [small]: 'found' }, out: lst() }), `Link root ${small} under ${big}. Group size is now ${size[big]}.`, 'link'));
+            step(draw({ cls: { [small]: 'new', [big]: 'found' }, ecls: { [small]: 'found' }, out: lst() }), `Link root ${small} under ${big}. Group size is now ${size[big]}.`, 'link');
           }
           const groups = p.filter((v, i) => v === i).length;
-          F.push(fr(draw({ out: cyc ? `cycle at ${cyc[0]}-${cyc[1]}` : 'no cycle' }), cyc ? `Answer: <b>[${cyc[0]}, ${cyc[1]}]</b>. Each edge cost about O(1), so the whole check is O(E · α(N)). The same loop answers "is this graph a valid tree?" and "how many connected components?" (${groups} groups here).` : 'No edge closed a cycle.', 'done'));
+          step(draw({ out: cyc ? `cycle at ${cyc[0]}-${cyc[1]}` : 'no cycle' }), cyc ? `Answer: <b>[${cyc[0]}, ${cyc[1]}]</b>. Each edge cost about O(1), so the whole check is O(E · α(N)). The same loop answers "is this graph a valid tree?" and "how many connected components?" (${groups} groups here).` : 'No edge closed a cycle.', 'done');
           return F;
         }
         const a = Math.round(x.a), b = Math.round(x.b); need([a, b].every((v) => v >= 0 && v < N), `Pick values 0–${N - 1}.`);
         if (op === 'connected') {
           const ra = doFind(a, F, UT, ''), rb = doFind(b, F, UT, '');
-          F.push(fr(draw({ cls: { [ra]: ra === rb ? 'found' : 'swap', [rb]: ra === rb ? 'found' : 'swap' } }), ra === rb ? `Both roots are <b>${ra}</b> → connected ✓` : `Roots ${ra} and ${rb} differ → <b>not connected</b>.`, 'done'));
+          F.push(fr(draw({ cls: { [ra]: ra === rb ? 'found' : 'swap', [rb]: ra === rb ? 'found' : 'swap' } }), ra === rb ? `Both roots are <b>${ra}</b> → connected ✓` : `Roots ${ra} and ${rb} differ → <b>not connected</b>.`, 'done', { a, b, ra, rb }));
           return F;
         }
         const ra = doFind(a, F, UT, `[${a}] `), rb = doFind(b, F, UT, `[${b}] `);
-        if (ra === rb) { F.push(fr(draw({ cls: { [ra]: 'found' } }), `Same root (${ra}) — already in the same group. Nothing to do (an edge here would form a cycle).`, 'same')); return F; }
-        F.push(fr(draw({ cls: { [ra]: 'compare', [rb]: 'compare' } }), `Roots differ: ${ra} (size ${size[ra]}) and ${rb} (size ${size[rb]}).`, 'find'));
-        let big = ra, small = rb; if (size[ra] < size[rb]) { big = rb; small = ra; F.push(fr(draw({ cls: { [big]: 'found', [small]: 'swap' } }), `Union by size: ${big} is bigger, so it stays the root.`, 'swap')); }
+        const step = (scene, msg, tag) => F.push(fr(scene, msg, tag, { a, b, ra: big ?? ra, rb: small ?? rb, p, size }));
+        let big, small;
+        if (ra === rb) { step(draw({ cls: { [ra]: 'found' } }), `Same root (${ra}) — already in the same group. Nothing to do (an edge here would form a cycle).`, 'same'); return F; }
+        step(draw({ cls: { [ra]: 'compare', [rb]: 'compare' } }), `Roots differ: ${ra} (size ${size[ra]}) and ${rb} (size ${size[rb]}).`, 'find');
+        big = ra; small = rb; if (size[ra] < size[rb]) { big = rb; small = ra; step(draw({ cls: { [big]: 'found', [small]: 'swap' } }), `Union by size: ${big} is bigger, so it stays the root.`, 'swap'); }
         p[small] = big;
-        F.push(fr(draw({ cls: { [small]: 'new', [big]: 'found' }, ecls: { [small]: 'found' } }), `Link: root ${small} now hangs under ${big}.`, 'link'));
+        step(draw({ cls: { [small]: 'new', [big]: 'found' }, ecls: { [small]: 'found' } }), `Link: root ${small} now hangs under ${big}.`, 'link');
         size[big] += size[small];
-        F.push(fr(draw({ cls: { [big]: 'found' } }), `Size of ${big}'s group = ${size[big]}. Merged!`, 'size'));
+        step(draw({ cls: { [big]: 'found' } }), `Size of ${big}'s group = ${size[big]}. Merged!`, 'size');
         return F;
       },
     };

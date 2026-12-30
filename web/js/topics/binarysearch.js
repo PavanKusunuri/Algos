@@ -1,12 +1,13 @@
-import { sc, fr, need, rnd } from '../kit.js';
-const N = 15, X = (i) => 62 + i * 52;
+import { sc, fr, rnd, numberList } from '../kit.js';
+const N = 15; // the size of a generated array
 
-function view(a, { cls = {}, ptrs = [], dimBefore = -1, dimAfter = N, note = '' } = {}) {
+function view(a, { cls = {}, ptrs = [], dimBefore = -1, dimAfter = a.length, note = '' } = {}) {
+  const X = (i) => 430 - ((a.length - 1) * 52) / 2 + i * 52;
   const nodes = [];
   a.forEach((v, i) => nodes.push({ id: 'c' + i, shape: 'rect', x: X(i), y: 120, w: 46, h: 54, text: v, cls: (i <= dimBefore || i >= dimAfter ? 'dim ' : '') + (cls[i] || ''), fs: 15 }));
   a.forEach((v, i) => nodes.push({ id: 'i' + i, shape: 'text', x: X(i), y: 162, text: i, cls: 'idx', fs: 11 }));
   const lane = {};
-  ptrs.forEach((p) => { const k = lane[p.slot] = (lane[p.slot] ?? -1) + 1; nodes.push({ id: 'p' + p.name, shape: 'tag', x: X(p.slot), y: 186 + k * 30, text: p.name, dir: 'up', cls: p.cls || 'c1' }); });
+  ptrs.forEach((p) => { const k = lane[p.slot] = (lane[p.slot] ?? -1) + 1; nodes.push({ id: 'p' + p.name, shape: 'tag', x: X(p.slot), y: 194 + k * 30, text: p.name, dir: 'up', cls: p.cls || 'c1' }); });
   if (note) nodes.push({ id: 'note', shape: 'text', x: 430, y: 30, text: note, cls: 'big', fs: 17 });
   return sc(nodes, [], 860, 270);
 }
@@ -15,7 +16,7 @@ export default {
   id: 'binarysearch', group: 'Algorithms', title: 'Binary Search', icon: '⌕', color: '#2dd4bf',
   tagline: 'Find a needle in a sorted haystack by halving the search space.',
   ops: [{ id: 'search', label: 'search', args: [{ n: 'target', d: 0 }] }, { id: 'linear', label: 'compare: linear', args: [{ n: 'target', d: 0 }] }],
-  actions: [{ id: 'new', label: '🎲 New array' }],
+  actions: [],
   snippets: {
     search: { js: `
 function binarySearch(arr, target) {
@@ -128,32 +129,42 @@ print(lo)   # 71`,
     const make = () => { arr = []; let v = rnd(1, 6); for (let i = 0; i < N; i++) { arr.push(v); v += rnd(2, 7); } };
     make();
     return {
-      defaults: { target: () => arr[rnd(0, N - 1)] },
+      defaults: { target: () => arr[rnd(0, arr.length - 1)] },
+      data: {
+        label: 'arr', hint: '1 to 15 whole numbers. Binary search needs sorted data, so they are sorted for you.',
+        get: () => arr.join(', '),
+        set(str) { arr = numberList(str, { max: N }).sort((x, y) => x - y); },
+        random() { make(); return { target: arr[rnd(0, arr.length - 1)] }; },
+      },
       scene: () => view(arr),
       reset: make,
-      action() { make(); return [fr(view(arr), 'A new sorted array. Pick a target (try one that is missing, too).', null)]; },
       run(op, a) {
-        const F = [], t = a.target, snap = (msg, tag, o) => F.push(fr(view(arr, o), msg, tag));
+        const V = { target: a.target };
+        const F = [], t = a.target, snap = (msg, tag, o) => F.push(fr(view(arr, o), msg, tag, V));
         if (op === 'linear') {
           let hit = -1;
-          for (let i = 0; i < N; i++) {
+          for (let i = 0; i < arr.length; i++) {
+            Object.assign(V, { i, 'arr[i]': arr[i] });
             snap(`Check index ${i}: ${arr[i]} ${arr[i] === t ? '=' : '≠'} ${t}. (${i + 1} comparison${i ? 's' : ''})`, 'loop', { cls: { [i]: arr[i] === t ? 'found' : 'compare' }, ptrs: [{ name: 'i', slot: i }] });
             if (arr[i] === t) { hit = i; break; }
           }
-          snap(hit >= 0 ? `Found after <b>${hit + 1}</b> comparisons. Binary search would need at most ${Math.ceil(Math.log2(N + 1))}.` : `Not found after checking all ${N} items. Binary search needs at most ${Math.ceil(Math.log2(N + 1))}.`, hit >= 0 ? 'found' : 'miss', hit >= 0 ? { cls: { [hit]: 'found' } } : {});
+          const most = Math.ceil(Math.log2(arr.length + 1));
+          snap(hit >= 0 ? `Found after <b>${hit + 1}</b> comparison${hit ? 's' : ''}. Binary search would need at most ${most}.` : `Not found after checking all ${arr.length} items. Binary search needs at most ${most}.`, hit >= 0 ? 'found' : 'miss', hit >= 0 ? { cls: { [hit]: 'found' } } : {});
           return F;
         }
-        let lo = 0, hi = N - 1, steps = 0;
+        let lo = 0, hi = arr.length - 1, steps = 0;
         const P = (mid) => [{ name: 'lo', slot: lo, cls: 'c3' }, ...(mid != null ? [{ name: 'mid', slot: mid, cls: 'c2' }] : []), { name: 'hi', slot: hi, cls: 'c4' }];
+        Object.assign(V, { lo, hi });
         snap(`Looking for <b>${t}</b>. The whole array is still a candidate: <code>lo = 0</code>, <code>hi = ${hi}</code>.`, 'init', { ptrs: P() });
         while (lo <= hi) {
           const mid = (lo + hi) >> 1; steps++;
+          Object.assign(V, { lo, hi, mid, 'arr[mid]': arr[mid] });
           snap(`Pick the middle: <code>mid = (${lo} + ${hi}) / 2 = ${mid}</code> → value <b>${arr[mid]}</b>.`, 'mid', { cls: { [mid]: 'compare' }, dimBefore: lo - 1, dimAfter: hi + 1, ptrs: P(mid) });
           if (arr[mid] === t) { snap(`${arr[mid]} = ${t} → <b>found at index ${mid}</b> in just ${steps} step${steps > 1 ? 's' : ''}!`, 'found', { cls: { [mid]: 'found' }, dimBefore: lo - 1, dimAfter: hi + 1, ptrs: P(mid) }); return F; }
-          if (arr[mid] < t) { snap(`${arr[mid]} < ${t}: the target must be to the <b>right</b>. Discard indices ${lo}–${mid}.`, 'right', { cls: { [mid]: 'swap' }, dimBefore: mid, dimAfter: hi + 1, ptrs: P(mid) }); lo = mid + 1; }
-          else { snap(`${arr[mid]} > ${t}: the target must be to the <b>left</b>. Discard indices ${mid}–${hi}.`, 'left', { cls: { [mid]: 'swap' }, dimBefore: lo - 1, dimAfter: mid, ptrs: P(mid) }); hi = mid - 1; }
+          if (arr[mid] < t) { snap(`${arr[mid]} < ${t}: the target must be to the <b>right</b>. Discard indices ${lo}–${mid}.`, 'right', { cls: { [mid]: 'swap' }, dimBefore: mid, dimAfter: hi + 1, ptrs: P(mid) }); lo = mid + 1; V.lo = lo; }
+          else { snap(`${arr[mid]} > ${t}: the target must be to the <b>left</b>. Discard indices ${mid}–${hi}.`, 'left', { cls: { [mid]: 'swap' }, dimBefore: lo - 1, dimAfter: mid, ptrs: P(mid) }); hi = mid - 1; V.hi = hi; }
         }
-        snap(`<code>lo</code> passed <code>hi</code> — nothing left to check. <b>${t}</b> is not in the array (${steps} steps).`, 'miss', { dimBefore: N, dimAfter: 0, ptrs: [] });
+        snap(`<code>lo</code> passed <code>hi</code> — nothing left to check. <b>${t}</b> is not in the array (${steps} steps).`, 'miss', { dimBefore: arr.length, dimAfter: 0, ptrs: [] });
         return F;
       },
     };

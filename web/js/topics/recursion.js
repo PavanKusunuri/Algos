@@ -138,9 +138,13 @@ print(fib_iter(50))`,
         need(Number.isInteger(a.n) && a.n >= 1 && a.n <= 7, 'Choose n between 1 and 7 (the tree gets huge fast!).');
         const memo = op === 'memo', T = trace(a.n, memo); const { all, h } = place(T.root); T.all = all; T.h = h;
         const F = [], shown = new Set(), st = {}; let calls = 0;
-        const snap = (msg, tag) => F.push(fr(scene(T, shown, { ...st }, calls), msg, tag));
+        const V = {}, cache = new Map(); // cache: the memo, rebuilt as the calls return
+        const snap = (msg, tag) => F.push(fr(scene(T, shown, { ...st }, calls), msg, tag, { ...V, calls, memo: memo ? cache : undefined }));
         for (const ev of T.events) {
           const n = ev.node;
+          V.n = n.k;
+          if (ev.t === 'sum' && memo) cache.set(n.k, n.val);
+          if (ev.t === 'call') delete V.result; else V.result = n.val;
           if (ev.t === 'call') { calls++; shown.add(n.id); st[n.id] = 'active'; if (n.parent) st[n.parent.id] = 'wait'; snap(`Call <b>fib(${n.k})</b>${n.parent ? ` (from fib(${n.parent.k}))` : ''}.`, memo && n.k >= 2 ? 'base' : 'base'); }
           else if (ev.t === 'base') snap(`fib(${n.k}) is a <b>base case</b> → returns ${n.val} immediately.`, 'base');
           else if (ev.t === 'hit') { st[n.id] = 'hit'; snap(`<b>Cache hit!</b> fib(${n.k}) = ${n.val} was already computed — return it without recursing.`, 'hit'); }

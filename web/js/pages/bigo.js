@@ -1,38 +1,55 @@
+// The Big-O explorer: growth curves and what they mean in real time.
+import { $ } from '../ui/dom.js';
+import { crumbs } from '../ui/layout.js';
+import { TITLE } from '../routes.js';
+
 const CURVES = [
-  { k: '1', name: 'O(1)', f: () => 1, c: '#34d399' },
-  { k: 'log', name: 'O(log n)', f: (n) => Math.log2(Math.max(n, 1)), c: '#2dd4bf' },
-  { k: 'n', name: 'O(n)', f: (n) => n, c: '#38bdf8' },
-  { k: 'nlog', name: 'O(n log n)', f: (n) => n * Math.log2(Math.max(n, 1)), c: '#fbbf24' },
-  { k: 'n2', name: 'O(n²)', f: (n) => n * n, c: '#fb7185' },
-  { k: '2n', name: 'O(2ⁿ)', f: (n) => Math.pow(2, n), c: '#c084fc' },
+  { k: '1', name: 'O(1)', f: () => 1, c: 'var(--g1)' },
+  { k: 'log', name: 'O(log n)', f: (n) => Math.log2(Math.max(n, 1)), c: 'var(--g2)' },
+  { k: 'n', name: 'O(n)', f: (n) => n, c: 'var(--g3)' },
+  { k: 'nlog', name: 'O(n log n)', f: (n) => n * Math.log2(Math.max(n, 1)), c: 'var(--g4)' },
+  { k: 'n2', name: 'O(n²)', f: (n) => n * n, c: 'var(--g5)' },
+  { k: '2n', name: 'O(2ⁿ)', f: (n) => Math.pow(2, n), c: 'var(--g6)' },
 ];
 const human = (x) => (x >= 1e21 ? '∞' : x >= 1e15 ? x.toExponential(1) : x >= 1e9 ? (x / 1e9).toFixed(1) + 'B' : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e4 ? (x / 1e3).toFixed(0) + 'K' : Math.round(x).toLocaleString());
 const time = (ops) => { const s = ops / 1e9; return s < 1e-6 ? '< 1 µs' : s < 1e-3 ? (s * 1e6).toFixed(0) + ' µs' : s < 1 ? (s * 1e3).toFixed(1) + ' ms' : s < 60 ? s.toFixed(1) + ' s' : s < 3600 ? (s / 60).toFixed(0) + ' min' : s < 86400 * 365 ? (s / 3600).toFixed(0) + ' h' : s < 86400 * 365 * 1e6 ? (s / 86400 / 365).toFixed(0) + ' years' : 'longer than the universe'; };
 
-export function mountBigO(root) {
-  root.innerHTML = `
-  <div class="thead"><div class="crumb">Foundations</div><h1><span class="dot" style="--c:#fbbf24">⏱</span>Big-O Explorer</h1><p>How an algorithm's cost grows as the input grows — the single most useful idea in this whole site.</p></div>
+export const load = async () => ({});
+
+export function view() {
+  return {
+    title: TITLE.bigo,
+    description: 'Plot O(1), O(log n), O(n), O(n log n), O(n²) and O(2ⁿ) side by side, hover to compare, and see how long each takes as the input grows.',
+    active: 'learn',
+    crumbs: [['Big-O explorer', '/big-o']],
+    html: `
+  ${crumbs([['Learn', '/learn'], ['Big-O explorer']])}
+  <header class="thead"><h1>Big-O explorer</h1><p>How the cost of an algorithm grows as its input grows. Toggle curves, change the range, and see how long each would take in real time.</p></header>
   <div class="cols2">
     <div class="stack">
-      <div class="block"><h3>Growth curves</h3><div class="bigo-key" id="key"></div><div class="bigo-chart"><svg id="chart" viewBox="0 0 700 360"></svg></div>
+      <div class="block"><h2 class="h3">Growth curves</h2><div class="bigo-key" id="key"></div><div class="bigo-chart"><svg id="chart" viewBox="0 0 700 360" role="img" aria-label="Growth curves of O(1), O(log n), O(n), O(n log n), O(n squared) and O(2 to the n). The table below gives the values."></svg></div>
         <p class="note">Chart shows n = 1…<span id="nmax">12</span>. Hover the chart to read values. Curves are clipped at the top — the steep ones leave the picture quickly, which is the point.</p>
-        <div class="row" style="margin-top:8px"><div class="field"><label>chart n up to</label><input id="nrange" type="range" min="4" max="30" value="12" style="accent-color:var(--accent);width:150px"></div></div></div>
-      <div class="block"><h3>What it means in real time</h3><p>Pick an input size and see how many basic steps each growth rate needs — and how long that takes on a machine doing a billion steps per second.</p>
-        <div class="row"><div class="field"><label>n =</label><input id="nlog" type="range" min="0" max="60" value="30" style="accent-color:var(--accent);width:230px"><b id="nval" style="font-family:var(--mono)"></b></div></div>
-        <div class="tbl-wrap"><table class="big" id="tbl"></table></div></div>
+        <div class="row" style="margin-top:8px"><label class="field"><span>Chart n up to</span><input id="nrange" type="range" min="4" max="30" value="12"></label></div></div>
+      <div class="block"><h2 class="h3">What it means in real time</h2><p>Pick an input size and see how many basic steps each growth rate needs — and how long that takes on a machine doing a billion steps per second.</p>
+        <div class="row"><label class="field"><span>Input size n</span><input id="nlog" type="range" min="0" max="60" value="30"><b id="nval" class="mono"></b></label></div>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Steps and time for this input size"><table class="big" id="tbl"></table></div></div>
     </div>
     <div class="stack">
-      <div class="block"><h3>Cheat-sheet</h3><table class="cx">
+      <div class="block"><h2 class="h3">Cheat-sheet</h2><table class="cx">
         <tr><td><code>O(1)</code> array index, hash lookup</td><td>constant</td></tr>
         <tr><td><code>O(log n)</code> binary search, BST, heap</td><td>halving</td></tr>
         <tr><td><code>O(n)</code> scan a list</td><td>linear</td></tr>
         <tr><td><code>O(n log n)</code> merge sort, quick sort</td><td>good sort</td></tr>
         <tr><td><code>O(n²)</code> bubble sort, nested loops</td><td>quadratic</td></tr>
         <tr><td><code>O(2ⁿ)</code> naive Fibonacci, subsets</td><td>explosive</td></tr></table></div>
-      <div class="block"><h3>How to read code</h3><ul><li>One loop over the input → <b>O(n)</b></li><li>Loop inside a loop → <b>O(n²)</b></li><li>Throw away half each step → <b>O(log n)</b></li><li>Two recursive calls on n−1 → <b>O(2ⁿ)</b></li><li>Drop constants and small terms: <code>3n + 10</code> is just <b>O(n)</b>.</li></ul></div>
+      <div class="block"><h2 class="h3">How to read code</h2><ul><li>One loop over the input → <b>O(n)</b></li><li>Loop inside a loop → <b>O(n²)</b></li><li>Throw away half each step → <b>O(log n)</b></li><li>Two recursive calls on n−1 → <b>O(2ⁿ)</b></li><li>Drop constants and small terms: <code>3n + 10</code> is just <b>O(n)</b>.</li></ul></div>
     </div>
-  </div>`;
-  const svg = root.querySelector('#chart'), key = root.querySelector('#key');
+  </div>`,
+  };
+}
+
+export function mount(root) {
+  const svg = $('#chart', root), key = $('#key', root);
   const on = new Set(CURVES.map((c) => c.k));
   key.innerHTML = CURVES.map((c) => `<label><input type="checkbox" data-k="${c.k}" checked><i style="background:${c.c}"></i>${c.name}</label>`).join('');
   let nmax = 12, hover = null;

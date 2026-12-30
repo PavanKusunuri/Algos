@@ -1,18 +1,16 @@
-import { sc, fr, need } from '../kit.js';
+import { sc, fr, need, numberList, distinctList } from '../kit.js';
 const MAX = 15;
 const tx = (i) => { const l = Math.floor(Math.log2(i + 1)), p = i + 1 - 2 ** l; return ((p + .5) / 2 ** l) * 800 + 30; };
 const ty = (i) => 44 + Math.floor(Math.log2(i + 1)) * 62;
 
 function view(a, { cls = {}, out = null, note = null } = {}) {
   const nodes = [], edges = [];
-  const levels = Math.max(1, Math.floor(Math.log2(Math.max(1, a.length))) + 1);
   const ay = 44 + 4 * 62 + 24;
   a.forEach((it, i) => {
     nodes.push({ id: 'h' + it.id, shape: 'circle', x: tx(i), y: ty(i), w: 42, h: 42, text: it.v, cls: cls[it.id] || '' });
     if (i > 0) edges.push({ id: 'e' + it.id, a: 'h' + a[(i - 1) >> 1].id, b: 'h' + it.id, arrow: false });
   });
   // array strip
-  const cw = Math.min(54, 800 / Math.max(a.length, 1));
   nodes.push({ id: 'albl', shape: 'text', x: 24, y: ay - 30, text: 'as an array:', cls: 'idx', anchor: 'start' });
   a.forEach((it, i) => {
     nodes.push({ id: 'a' + it.id, shape: 'rect', x: 50 + i * 56, y: ay + 6, w: 48, h: 40, text: it.v, cls: cls[it.id] || '', fs: 15 });
@@ -29,7 +27,7 @@ export default {
     { id: 'insert', label: 'insert', args: [{ n: 'value', d: 2 }] },
     { id: 'extract', label: 'extract min', args: [] },
   ],
-  actions: [{ id: 'random', label: '🎲 Random heap' }],
+  actions: [],
   snippets: {
     insert: { js: `
 insert(value) {
@@ -164,42 +162,56 @@ print(-heapq.heappop(mh))            # 10`,
     return {
       scene: () => view(a),
       reset: setup,
-      action: () => { const s = new Set(); while (s.size < 9) s.add(1 + Math.floor(Math.random() * 40)); build([...s]); return [fr(view(a), 'A fresh random heap: parents are always smaller than their children.', 'add')]; },
+      data: {
+        label: 'values (inserted in order)', hint: '1 to 12 whole numbers. They are inserted one by one, so the array may be reordered.',
+        get: () => a.map((x) => x.v).join(', '),
+        set(str) { build(numberList(str, { max: 12 })); },
+        random() { build(distinctList(9, 1, 40)); },
+      },
       run(op, x) {
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(a, o), msg, tag));
+        const V = {}; // indices only: the array and the values at those indices are read at each step
+        const F = [], snap = (msg, tag, o) => F.push(fr(view(a, o), msg, tag, { ...V, heap: a.map((x) => x.v) }));
         if (op === 'insert') {
           need(a.length < MAX, `Demo heap holds up to ${MAX} items.`);
           const it = { id: uid++, v: x.value }; a.push(it); let i = a.length - 1;
+          Object.assign(V, { value: x.value, i });
           snap(`Add <b>${x.value}</b> at the end of the array (the next free spot in the tree).`, 'add', { cls: { [it.id]: 'found' } });
           while (i > 0) {
             const p = (i - 1) >> 1;
+            Object.assign(V, { i, parent: p });
             snap(`Compare with parent (index ${p}): ${a[p].v} vs ${a[i].v}.`, 'parent', { cls: { [a[p].id]: 'compare', [a[i].id]: 'active' } });
             if (a[p].v <= a[i].v) { snap(`${a[p].v} ≤ ${a[i].v} → heap rule holds. Stop.`, 'ok', { cls: { [a[i].id]: 'found' } }); break; }
             snap(`${a[i].v} is smaller than its parent → <b>swap</b> them (bubble up).`, 'swap', { cls: { [a[p].id]: 'swap', [a[i].id]: 'swap' } });
             [a[p], a[i]] = [a[i], a[p]]; i = p;
+            V.i = i; delete V.parent;
             snap(`Swapped. ${a[i].v} moved up to index ${i}.`, 'swap', { cls: { [a[i].id]: 'active' } });
           }
           if (i === 0) snap(`<b>${a[0].v}</b> reached the root — it's the new minimum.`, 'loop', { cls: { [a[0].id]: 'found' } });
         } else {
           need(a.length > 0, 'Heap is empty.');
           const min = a[0];
+          V.min = min.v;
           snap(`The minimum is always at the root: <b>${min.v}</b>.`, 'min', { cls: { [min.id]: 'found' } });
           if (a.length === 1) { a.pop(); snap(`That was the only item.`, 'last', { out: 'min = ' + min.v }); return F; }
           const last = a[a.length - 1];
+          V.last = last.v;
           snap(`To keep the tree full, take the <b>last</b> item (${last.v}) and move it to the root.`, 'last', { cls: { [min.id]: 'swap', [last.id]: 'compare' } });
           a[0] = last; a.pop();
           snap(`Root removed → <b>${min.v}</b> is returned. Now ${last.v} sits at the root and may be too big.`, 'root', { cls: { [last.id]: 'active' }, out: 'min = ' + min.v });
           let i = 0;
           for (;;) {
             let s = i; const l = 2 * i + 1, r = l + 1;
+            V.i = i; delete V.s;
             if (l >= a.length) { snap(`No children — ${a[i].v} is a leaf. Done.`, 'ok', { cls: { [a[i].id]: 'found' }, out: 'min = ' + min.v }); break; }
             const cls = { [a[i].id]: 'active', [a[l].id]: 'compare' }; if (r < a.length) cls[a[r].id] = 'compare';
             snap(`Compare ${a[i].v} with its children: ${a[l].v}${r < a.length ? ' and ' + a[r].v : ''}.`, 'kids', { cls, out: 'min = ' + min.v });
             if (a[l].v < a[s].v) s = l;
             if (r < a.length && a[r].v < a[s].v) s = r;
+            V.s = s;
             if (s === i) { snap(`${a[i].v} is ≤ both children → heap rule holds. Done.`, 'ok', { cls: { [a[i].id]: 'found' }, out: 'min = ' + min.v }); break; }
             snap(`Swap with the <b>smaller</b> child (${a[s].v}) — sift down.`, 'swap', { cls: { [a[i].id]: 'swap', [a[s].id]: 'swap' }, out: 'min = ' + min.v });
             [a[s], a[i]] = [a[i], a[s]]; i = s;
+            V.i = i;
             snap(`${a[i].v} moved down to index ${i}.`, 'swap', { cls: { [a[i].id]: 'active' }, out: 'min = ' + min.v });
           }
         }

@@ -229,21 +229,22 @@ print(d.get("cat"), "dog" in d)`,
       scene: () => view(buckets),
       reset: setup,
       run(op, a) {
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(buckets, { label: o?.label || '', ...o }), msg, tag));
+        const V = {};
+        const F = [], snap = (msg, tag, o) => F.push(fr(view(buckets, { label: o?.label || '', ...o }), msg, tag, V));
         const m = buckets.length;
         if (op === 'count') {
           const word = String(a.word || '').trim().slice(0, 12);
           need(word.length > 0, 'Type a word, e.g. banana');
           const counts = new Map();
-          F.push(fr(countView(word, -1, counts), `Count every letter of <b>${word}</b> in one pass, using a Map from letter to count.`, 'loop'));
+          F.push(fr(countView(word, -1, counts), `Count every letter of <b>${word}</b> in one pass, using a Map from letter to count.`, 'loop', { counts }));
           [...word].forEach((c, i) => {
             const had = counts.get(c) || 0;
-            F.push(fr(countView(word, i, counts, { hot: counts.has(c) ? c : null }), `Letter ${i + 1}: <b>${c}</b>. ${had ? `Seen ${had} time${had > 1 ? 's' : ''} before.` : 'Not in the map yet.'}`, 'loop'));
+            F.push(fr(countView(word, i, counts, { hot: counts.has(c) ? c : null }), `Letter ${i + 1}: <b>${c}</b>. ${had ? `Seen ${had} time${had > 1 ? 's' : ''} before.` : 'Not in the map yet.'}`, 'loop', { ch: c, counts }));
             counts.set(c, had + 1);
-            F.push(fr(countView(word, i, counts, { hot: c }), `counts["${c}"] = ${had} + 1 = <b>${had + 1}</b>. One O(1) map update.`, 'inc'));
+            F.push(fr(countView(word, i, counts, { hot: c }), `counts["${c}"] = ${had} + 1 = <b>${had + 1}</b>. One O(1) map update.`, 'inc', { ch: c, counts }));
           });
           const top = [...counts].sort((x, y) => y[1] - x[1])[0];
-          F.push(fr(countView(word, word.length, counts, { hot: top[0], out: `most common: "${top[0]}" × ${top[1]}` }), `Done in <b>O(n)</b> time with O(k) space for k distinct letters. The same map answers "most common character", "is it an anagram?", "first unique character" and "can I build this word?".`, 'done'));
+          F.push(fr(countView(word, word.length, counts, { hot: top[0], out: `most common: "${top[0]}" × ${top[1]}` }), `Done in <b>O(n)</b> time with O(k) space for k distinct letters. The same map answers "most common character", "is it an anagram?", "first unique character" and "can I build this word?".`, 'done', { counts }));
           return F;
         }
         if (op === 'resize') {
@@ -252,11 +253,13 @@ print(d.get("cat"), "dog" in d)`,
           need(m <= SIZE, 'Already resized. Press Reset first.');
           const old = buckets; const nb = Array.from({ length: m * 2 }, () => []);
           buckets = nb;
+          V['buckets.length'] = nb.length;
           snap(`Allocate a new table with <b>${m * 2}</b> empty buckets.`, 'alloc', { old });
           for (const chain of old) {
             while (chain.length) {
               const e = chain[0];
               const i = hashOf(e.k, m * 2);
+              Object.assign(V, { key: e.k, i });
               snap(`Rehash <b>${e.k}</b>: was bucket ${hashOf(e.k, m)}; now ${explain(e.k, m * 2)}.`, 'rehash', { old, cls: { [e.id]: 'active' }, bcls: { [i]: 'active' } });
               chain.shift(); nb[i].push(e);
               snap(`Place <b>${e.k}</b> in bucket ${i}.`, 'place', { old, cls: { [e.id]: 'found' }, bcls: { [i]: 'active' } });
@@ -269,12 +272,14 @@ print(d.get("cat"), "dog" in d)`,
         const key = String(a.key || '').trim().slice(0, 8);
         need(key.length > 0, 'Type a key (letters/numbers)');
         const b = hashOf(key, m), lab = `hash("${key}") % ${m} = ${b}`;
+        Object.assign(V, { key, value: op === 'set' ? String(a.value) : undefined, 'hash(key)': b });
         snap(`Step 1: hash the key. ${explain(key, m)}.`, 'hash', { label: lab, bcls: { [b]: 'active' } });
         snap(`Step 2: jump straight to bucket <b>${b}</b>. No searching through other buckets. It holds ${buckets[b].length} item${buckets[b].length === 1 ? '' : 's'}.`, 'bucket', { label: lab, bcls: { [b]: 'active' } });
         const chain = buckets[b];
         if (op === 'set') {
           need((chain.length < 4 && buckets.flat().length < 14) || chain.some((e) => e.k === key), 'The table is getting full for this demo. Delete a key or press Reset.');
           for (const e of chain) {
+            V['entry.key'] = e.k;
             snap(`Step 3: compare with <b>${e.k}</b>${e.k === key ? ': same key!' : `: a different key in the same bucket (a <b>collision</b>), keep looking.`}`, 'same', { label: lab, bcls: { [b]: 'active' }, cls: { [e.id]: e.k === key ? 'found' : 'compare' } });
             if (e.k === key) { e.v = String(a.value); snap(`The key already exists, so <b>update</b> its value to ${a.value}. Keys stay unique.`, 'update', { label: lab, cls: { [e.id]: 'found' } }); return F; }
           }
@@ -284,6 +289,7 @@ print(d.get("cat"), "dog" in d)`,
           let hit = null;
           if (!chain.length) snap(`Bucket ${b} is empty.`, 'scan', { label: lab, bcls: { [b]: 'active' } });
           for (const e of chain) {
+            V['entry.key'] = e.k;
             hit = e.k === key ? e : null;
             snap(`Step 3: compare with <b>${e.k}</b>${hit ? ': found it!' : ': not it, move along the chain.'}`, 'same', { label: lab, bcls: { [b]: 'active' }, cls: { [e.id]: hit ? 'found' : 'compare' } });
             if (hit) break;

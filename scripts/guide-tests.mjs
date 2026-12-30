@@ -30,6 +30,14 @@ const HELPERS = {
 
 export const CASE_NUMBERS = Object.keys(CASES).map(Number);
 
+/** The raw cases of one question, for the site's JavaScript and Python judges. */
+export function guideSpec(n) {
+  const entry = CASES[n];
+  if (!entry) return null;
+  const [fn, params, cases, mode = 'exact', opts = {}] = entry;
+  return { n, fn, params, cases, mode, in: opts.in ?? [], out: opts.out ?? null, ...(CHECKS[n] ? { check: CHECKS[n] } : {}), ...(opts.starter ? { starter: opts.starter } : {}) };
+}
+
 export function guideTest(n) {
   const entry = CASES[n];
   if (!entry) return null;
@@ -130,4 +138,51 @@ export function checkBlocks(n, blocks, runTests) {
     if (!results.some(([, p]) => !p)) problems.push(results.length ? `${results.map((x) => x[0]).join(', ')}: ${results[results.length - 1][1]}` : `no function in block: ${code.split('\n')[0]}`);
   }
   return problems;
+}
+
+/**
+ * The functions in the guide's own code that a judge can use to work out expected answers: the
+ * best approach (the last block) if it passes on its own terms, else an earlier one that does.
+ */
+export function referenceNames(spec, blocks, judge) {
+  if (!spec || spec.mode === 'custom') return null;
+  const declared = (code) => [...code.matchAll(/^(?:function|const|class) (\w+)/gm)].map((m) => m[1]);
+  const source = blocks.join('\n').replace(/^const \{?.*require\(.*$/gm, '');
+  const works = (names) => {
+    const fns = spec.mode === 'pair' ? spec.fn.split('+') : [spec.fn];
+    const renamed = `${source}\n${fns.map((f, i) => (f === names[i] ? '' : `var ${f}__ref = ${names[i]};`)).join('\n')}`;
+    const r = judge({ spec, code: `${renamed}\n${fns.map((f, i) => (f === names[i] ? '' : `${f} = ${f}__ref;`)).join('\n')}` });
+    return !r.fatal && r.results.length > 0 && r.results.every((x) => x.passed);
+  };
+  for (const block of [...blocks].reverse()) {
+    const names = declared(block);
+    if (spec.mode === 'pair') {
+      const pick = spec.fn.split('+').map((f) => names.find((x) => x.startsWith(f)));
+      if (pick.every(Boolean)) return pick;
+      continue;
+    }
+    // Prefer the exact name, then variants such as twoSumBrute.
+    for (const name of [...names].sort((a, b) => (b === spec.fn) - (a === spec.fn))) if (works([name])) return [name];
+  }
+  return null;
+}
+
+/**
+ * The code a walk-through shows: the block that defines the reference function, with earlier
+ * blocks added only if it needs their helpers.
+ */
+export function walkSource(spec, blocks, names, judge) {
+  if (!names) return null;
+  const fns = spec.mode === 'pair' ? spec.fn.split('+') : [spec.fn];
+  const at = blocks.map((b, i) => [b, i]).reverse().find(([b]) => new RegExp(`^(?:function|const|class) ${names[0]}\\b`, 'm').test(b))?.[1] ?? blocks.length - 1;
+  const passes = (source) => {
+    const code = `${source.replace(/^const \{?.*require\(.*$/gm, '')}\n${fns.map((f, i) => (f === names[i] ? '' : `var ${f}__ref = ${names[i]}; ${f} = ${f}__ref;`)).join('\n')}`;
+    const r = judge({ spec, code });
+    return !r.fatal && r.results.every((x) => x.passed);
+  };
+  for (let from = at; from >= 0; from--) {
+    const source = blocks.slice(from, at + 1).join('\n\n');
+    if (passes(source)) return source;
+  }
+  return blocks.join('\n\n');
 }

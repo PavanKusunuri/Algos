@@ -1,11 +1,11 @@
-import { fr, need, rnd } from '../kit.js';
+import { fr, need, rnd, numberList, randomList } from '../kit.js';
 import { cells, tags, note, sc } from '../arrview.js';
 
 export default {
   id: 'slidingwindow', group: 'Patterns', title: 'Sliding Window', icon: '🪟', color: '#22d3ee',
   tagline: 'Slide a window over the data, adding one item and dropping one — never recomputing.',
   ops: [{ id: 'maxsum', label: 'best window of size k', args: [{ n: 'k', d: 3 }] }, { id: 'unique', label: 'longest no-repeat substring', args: [{ n: 'text', t: 'str', d: 'abcabcbb' }] }],
-  actions: [{ id: 'new', label: '🎲 New array' }],
+  actions: [],
   snippets: {
     maxsum: { js: `
 function maxWindow(a, k) {
@@ -121,20 +121,31 @@ print(min_len([2, 3, 1, 2, 4, 3], 7))         # 2`,
     return {
       scene: () => row(),
       reset() { a = [2, 1, 5, 1, 3, 2, 7, 4]; },
-      action() { a = Array.from({ length: 8 }, () => rnd(1, 9)); return [fr(row(), 'New numbers.', null)]; },
+      data: {
+        ops: ['maxsum'],
+        label: 'a (for the window sum)', hint: '2 to 11 whole numbers from -99 to 999.',
+        get: () => a.join(', '),
+        set(str, args) { a = numberList(str, { min: 2, max: 11, lo: -99 }); return args.k > a.length ? { k: a.length } : undefined; },
+        random() { a = randomList(rnd(7, 11), 1, 9); return undefined; },
+      },
       run(op, x) {
-        const F = [], snap = (m, t, o) => F.push(fr(row(o), m, t));
+        const V = {};
+        const F = [], snap = (m, t, o) => F.push(fr(row(o), m, t, V));
         if (op === 'maxsum') {
           const k = Math.round(x.k); need(k >= 1 && k <= a.length, `k must be between 1 and ${a.length}.`);
           let sum = 0; for (let i = 0; i < k; i++) sum += a[i];
+          Object.assign(V, { k, sum });
           const inw = (l, r) => Object.fromEntries(a.map((_, i) => [i, i >= l && i <= r ? 'c1' : 'dim']).filter(([, c]) => c));
           snap(`Add up the first <b>${k}</b> numbers once: sum = <b>${sum}</b>.`, 'init', { cls: inw(0, k - 1), ptrs: [{ name: 'l', slot: 0 }, { name: 'r', slot: k - 1, cls: 'c2' }], note: `sum = ${sum}` });
           let best = sum, bl = 0;
+          V.best = best;
           for (let i = k; i < a.length; i++) {
             const l = i - k + 1, out = a[i - k];
+            V.i = i;
             snap(`Slide right: <b>${a[i]}</b> enters, <b>${out}</b> leaves. No re-adding: ${sum} + ${a[i]} − ${out} = <b>${sum + a[i] - out}</b>.`, 'slide', { cls: { ...inw(l, i), [i]: 'new', [i - k]: 'swap' }, ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: i, cls: 'c2' }] });
             sum += a[i] - out;
             if (sum > best) { best = sum; bl = l; }
+            Object.assign(V, { sum, best });
             snap(`Window sum ${sum}. Best so far: <b>${best}</b>.`, 'best', { cls: inw(l, i), ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: i, cls: 'c2' }], note: `sum ${sum} · best ${best}` });
           }
           snap(`Best window of size ${k} has sum <b>${best}</b> (indices ${bl}–${bl + k - 1}). One pass, O(n).`, 'done', { cls: Object.fromEntries(Array.from({ length: k }, (_, i) => [bl + i, 'found'])), note: `best = ${best}` });
@@ -142,14 +153,17 @@ print(min_len([2, 3, 1, 2, 4, 3], 7))         # 2`,
           const s = String(x.text || '').slice(0, 11); need(s.length > 0, 'Enter a short string.');
           const X0 = 430 - ((s.length - 1) * 60) / 2;
           const sv = (o = {}) => sc([...cells([...s].map((v) => ({ v })), { cls: o.cls || {}, size: 48, cw: 60, x0: X0 }), ...tags(o.ptrs || [], { y: 190, cw: 60, x0: X0 }), { id: 'set', shape: 'text', x: 430, y: 40, text: `window set: { ${[...(o.set || [])].join(', ')} }`, cls: 'idx', fs: 15 }, ...(o.note ? [note(o.note, o.nc, 250)] : [])], [], 860, 280);
-          const sn = (m, t, o) => F.push(fr(sv(o), m, t)); const seen = new Set(); let l = 0, best = 0, bs = 0;
+          const sn = (m, t, o) => F.push(fr(sv(o), m, t, V)); const seen = new Set(); let l = 0, best = 0, bs = 0;
+          Object.assign(V, { l, best, seen });
           const win = (l, r) => Object.fromEntries(Array.from({ length: r - l + 1 }, (_, i) => [l + i, 'c1']));
           sn(`Grow a window on the right; if a letter repeats, shrink from the left.`, 'init', { set: seen });
           for (let r = 0; r < s.length; r++) {
-            while (seen.has(s[r])) { sn(`<b>${s[r]}</b> is already in the window → drop <b>${s[l]}</b> from the left.`, 'shrink', { cls: { ...win(l, r - 1), [l]: 'swap', [r]: 'compare' }, ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], set: seen }); seen.delete(s[l++]); }
+            V.r = r;
+            while (seen.has(s[r])) { sn(`<b>${s[r]}</b> is already in the window → drop <b>${s[l]}</b> from the left.`, 'shrink', { cls: { ...win(l, r - 1), [l]: 'swap', [r]: 'compare' }, ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], set: seen }); seen.delete(s[l++]); V.l = l; }
             seen.add(s[r]);
             sn(`Add <b>${s[r]}</b>. Window “${s.slice(l, r + 1)}” has length ${r - l + 1}.`, 'grow', { cls: { ...win(l, r), [r]: 'new' }, ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], set: seen });
             if (r - l + 1 > best) { best = r - l + 1; bs = l; }
+            V.best = best;
             sn(`Best length so far: <b>${best}</b>.`, 'best', { cls: win(l, r), ptrs: [{ name: 'l', slot: l }, { name: 'r', slot: r, cls: 'c2' }], set: seen, note: `best = ${best}` });
           }
           sn(`Longest substring without repeats: “<b>${s.slice(bs, bs + best)}</b>” (length ${best}).`, 'done', { cls: win(bs, bs + best - 1), set: seen, note: `answer = ${best}`, nc: 'big found' });

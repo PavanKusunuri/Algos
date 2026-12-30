@@ -1,4 +1,4 @@
-import { sc, fr, need } from '../kit.js';
+import { sc, fr, need, rnd, numberList, randomList } from '../kit.js';
 const X = (i) => 110 + i * 84, Y = 140, MAX = 8;
 
 // The line view: items in arrival order, front/rear tags, size, and what has been served so far.
@@ -196,18 +196,27 @@ print("deque.popleft():", round((time.perf_counter() - t) * 1000), "ms")`,
   ],
   create() {
     let uid = 0, items;
-    const setup = () => { uid = 0; items = [3, 7, 1, 9].map((v) => ({ id: uid++, v })); };
+    const fill = (values) => { uid = 0; items = values.map((v) => ({ id: uid++, v })); };
+    const setup = () => fill([3, 7, 1, 9]);
     setup();
     return {
       scene: () => view(items),
       reset: setup,
+      data: {
+        ops: ['enqueue', 'dequeue', 'peek', 'drain'], label: 'queue (front to back)', hint: 'Up to 7 whole numbers. Leave it empty to start with an empty queue.',
+        get: () => items.map((x) => x.v).join(', '),
+        set(str) { fill(numberList(str, { min: 0, max: MAX - 1 })); },
+        random() { fill(randomList(rnd(2, 6))); },
+      },
       run(op, a) {
-        const F = [], snap = (msg, tag, o) => F.push(fr(view(items, o), msg, tag));
+        const V = {};
+        const F = [], snap = (msg, tag, o) => F.push(fr(view(items, o), msg, tag, V));
         switch (op) {
           case 'enqueue': {
             need(items.length < MAX, `The queue is full (${MAX} in this demo). Dequeue first.`);
             const it = { id: uid++, v: a.value };
             items.push(it);
+            Object.assign(V, { value: a.value, size: items.length });
             snap(`<b>${a.value}</b> arrives and goes to the <b>back</b> of the line, behind ${items.length > 1 ? `<b>${items[items.length - 2].v}</b>` : 'nobody'}. Nobody else moves.`, 'add', { newId: it.id, cls: { [it.id]: 'new' } });
             snap(`<code>rear</code> now points at <b>${a.value}</b> and the size is ${items.length}. One write, so enqueue is <b>O(1)</b>.`, 'rear', { cls: { [it.id]: 'found' } });
             break;
@@ -215,16 +224,20 @@ print("deque.popleft():", round((time.perf_counter() - t) * 1000), "ms")`,
           case 'dequeue': {
             if (!items.length) { snap(`The queue is empty: nobody to serve. Always check <code>isEmpty()</code> first.`, 'empty'); break; }
             const it = items[0];
+            V.size = items.length;
             snap(`Check the queue isn't empty: it has ${items.length} item${items.length > 1 ? 's' : ''}.`, 'empty');
+            V.front = it.v;
             snap(`Read the <b>front</b>: <b>${it.v}</b> has waited longest, so it is served first.`, 'read', { cls: { [it.id]: 'active' } });
             if (items.length > 1) snap(`Warning: with <code>items.shift()</code> the other ${items.length - 1} item${items.length > 2 ? 's' : ''} would each move one slot left. That is <b>O(n)</b>.`, 'shift', { cls: { [it.id]: 'active', ...Object.fromEntries(items.slice(1).map((x) => [x.id, 'compare'])) } });
             items.shift();
+            Object.assign(V, { item: it.v, front: items[0]?.v, size: items.length });
             snap(`Instead, move the <code>head</code> index forward by one. <b>${it.v}</b> is gone and ${items.length ? `<b>${items[0].v}</b> is the new front` : 'the queue is now empty'}. <b>O(1)</b>.`, 'remove', { out: 'dequeued → ' + it.v, cls: items.length ? { [items[0].id]: 'found' } : {} });
             snap(`Return <b>${it.v}</b>.`, 'done', { out: 'dequeued → ' + it.v });
             break;
           }
           case 'peek': {
             if (!items.length) { snap(`Empty queue: there is nothing to peek at.`, 'empty'); break; }
+            Object.assign(V, { front: items[0].v, size: items.length });
             snap(`The queue isn't empty, so there is a front item.`, 'empty');
             snap(`Peek returns <b>${items[0].v}</b>, the next to be served. Unlike dequeue, it stays in the queue.`, 'peek', { cls: { [items[0].id]: 'active' } });
             break;
@@ -236,8 +249,10 @@ print("deque.popleft():", round((time.perf_counter() - t) * 1000), "ms")`,
             snap(`Serve everyone. The arrival order was ${order}.`, 'loop', { served });
             while (items.length) {
               const it = items[0];
+              Object.assign(V, { item: it.v, size: items.length, served: served.map((x) => x.v) });
               snap(`${items.length} left. Front is <b>${it.v}</b>.`, 'loop', { served, cls: { [it.id]: 'active' } });
               items.shift(); served.push(it);
+              Object.assign(V, { size: items.length, served: served.map((x) => x.v) });
               snap(`Dequeue <b>${it.v}</b> and add it to the served list (${served.length} served).`, 'remove', { served });
             }
             snap(`Done. Served order ${served.map((x) => x.v).join(', ')} matches the arrival order: <b>first in, first out</b>. This is exactly how BFS visits nodes.`, 'done', { served, out: 'FIFO ✓' });
@@ -246,7 +261,7 @@ print("deque.popleft():", round((time.perf_counter() - t) * 1000), "ms")`,
           case 'circular': {
             const slots = new Array(CAP).fill(null);
             let head = 0, tail = 0, count = 0;
-            const R = (msg, tag, o) => F.push(fr(ring(slots, head, tail, count, o), msg, tag));
+            const R = (msg, tag, o) => F.push(fr(ring(slots, head, tail, count, o), msg, tag, { head, tail, count }));
             R(`A ring buffer of capacity ${CAP}. <code>head</code> is the front, <code>tail</code> the next free slot. Both start at 0.`, 'add');
             const enq = (v) => {
               slots[tail] = v;

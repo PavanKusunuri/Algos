@@ -113,18 +113,21 @@ print(missing([3, 0, 1]))                          # 2`,
         if (op === 'single') {
           const a = String(x.nums || '').split(/[,\s]+/).filter(Boolean).map(Number); need(a.length >= 1 && a.length <= 9 && a.every((v) => Number.isInteger(v) && v >= 0 && v < 256), 'Enter up to 9 numbers 0–255, e.g. 4,1,2,1,2.');
           let acc = 0;
-          const sn = (m, t, ...rows) => F.push(fr(sc(rows.flat().concat([{ id: 'ar', shape: 'text', x: 430, y: 24, text: a.join('  ,  '), cls: 'idx', fs: 14 }]), [], 860, 240), m, t));
+          const V = { x: 0 };
+          const sn = (m, t, ...rows) => F.push(fr(sc(rows.flat().concat([{ id: 'ar', shape: 'text', x: 430, y: 24, text: a.join('  ,  '), cls: 'idx', fs: 14 }]), [], 860, 240), m, t, V));
           sn('Start with <code>x = 0</code>. XOR every number in: equal bits cancel, so pairs vanish.', 'init', row('a', 'x', 0, 80, 'c1'));
           a.forEach((v) => {
             const prev = acc, nx = prev ^ v, diff = {}; bits(v).forEach((_, i) => { diff[i] = bits(prev)[i] !== bits(v)[i] ? 'new' : ''; });
+            V.v = v;
             sn(`Read <b>${v}</b>.`, 'loop', row('a', 'x', prev, 80), row('b', `v = ${v}`, v, 140, 'compare'));
             acc = nx;
+            V.x = acc;
             sn(`x ^= ${v}  →  ${prev} ^ ${v} = <b>${acc}</b>. Bits that were equal become 0, bits that differ become 1.`, 'xor', row('a', 'x', prev, 80), row('b', `v = ${v}`, v, 140), row('c', 'result', acc, 200, '', Object.fromEntries(bits(acc).map((b, i) => [i, b ? 'found' : 'dim']))));
           });
           sn(`Every number that appears twice cancelled itself. The loner is <b>${acc}</b>.`, 'done', row('a', 'answer', acc, 100, '', Object.fromEntries(bits(acc).map((b, i) => [i, b ? 'found' : 'dim']))));
         } else {
           let n = Math.round(x.n); need(n >= 0 && n < 256, 'Pick 0–255.');
-          let c = 0; const sn = (m, t, ...rows) => F.push(fr(sc(rows.flat().concat([{ id: 'cnt', shape: 'text', x: 780, y: 24, text: `count = ${c}`, cls: 'big found', fs: 16 }]), [], 860, 280), m, t));
+          let c = 0; const sn = (m, t, ...rows) => F.push(fr(sc(rows.flat().concat([{ id: 'cnt', shape: 'text', x: 780, y: 24, text: `count = ${c}`, cls: 'big found', fs: 16 }]), [], 860, 280), m, t, { n, count: c }));
           sn(`Count the 1-bits of <b>${n}</b> (binary ${n.toString(2)}). Idea: each step deletes exactly one 1-bit.`, 'init', row('n', 'n', n, 80));
           while (n) {
             const m = n - 1, r = n & m;
